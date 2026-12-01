@@ -5,12 +5,17 @@
  */
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import type { Report } from "../api/contract";
+import type { Report, ReportRow } from "../api/contract";
 import { reportLinkHref } from "../lib/links";
 import { formatReportCell } from "../lib/render";
 
-export function ReportTable({ report }: { report: Report }) {
-  const lines = report.rows.filter((r) => r.kind === "line");
+export function ReportTable({ report, rows = report.rows, emptyMessage = "Tidak ada data untuk periode ini." }: {
+  report: Report;
+  /** The rows to show, when a search narrows the report's own. */
+  rows?: ReportRow[];
+  emptyMessage?: string;
+}) {
+  const lines = rows.filter((r) => r.kind === "line");
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -27,7 +32,7 @@ export function ReportTable({ report }: { report: Report }) {
           </tr>
         </thead>
         <tbody>
-          {report.rows.map((row, i) => {
+          {rows.map((row, i) => {
             const href = reportLinkHref(row.link, report.period);
             return (
               <tr
@@ -61,7 +66,7 @@ export function ReportTable({ report }: { report: Report }) {
         </tbody>
       </table>
       {lines.length === 0 && (
-        <p className="p-4 text-sm text-ink-muted">Tidak ada data untuk periode ini.</p>
+        <p className="p-4 text-sm text-ink-muted">{emptyMessage}</p>
       )}
     </div>
   );

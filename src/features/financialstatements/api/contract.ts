@@ -139,10 +139,17 @@ export interface GeneralLedgerPage {
   to: string;
   openingBalance: number;
   lines: GeneralLedgerLine[];
+  /** Lines matching the search and direction, on every page. */
   total: number;
   limit: number;
   offset: number;
+  /** Debit and credit of every matching line, on every page. */
+  totalDebit: number;
+  totalCredit: number;
 }
+
+/** "in" is debit lines (money into a kas/bank account), "out" credit lines. */
+export type LedgerDirection = "in" | "out";
 
 /** `external:<uuid>`, `prior_period` or `prior_year` -- same grammar the
  *  backend's own `compare` query param uses everywhere it appears. */
@@ -179,6 +186,9 @@ export interface FinancialStatementsApi {
     to: string;
     limit?: number;
     offset?: number;
+    /** Journal number, description or the source document's number. */
+    search?: string;
+    direction?: LedgerDirection;
   }): Promise<GeneralLedgerPage>;
   /** Downloads the .xlsx package the backend renders, as a browser save. */
   downloadPackage(input: {

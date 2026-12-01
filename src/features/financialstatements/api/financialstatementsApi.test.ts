@@ -47,3 +47,28 @@ describe("statement formats (parity P4)", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("Buku Besar search", () => {
+  it("sends the search and direction, and reads the matched totals", async () => {
+    getOne.mockResolvedValue({
+      account_code: "112.01", account_name: "Bank BNI", from: "2026-11-01", to: "2026-11-30", opening_balance: 0,
+      lines: [], total: 3, limit: 100, offset: 100, total_debit: 776, total_credit: 388,
+    });
+    const page = await api.getGeneralLedger({
+      accountId: "a1", from: "2026-11-01", to: "2026-11-30", limit: 100, offset: 100, search: "  ayu ilmi ", direction: "in",
+    });
+    const params = new URL(`http://x${getOne.mock.calls[0][0] as string}`).searchParams;
+    expect(params.get("search")).toBe("ayu ilmi");
+    expect(params.get("direction")).toBe("in");
+    expect(params.get("offset")).toBe("100");
+    expect(page).toMatchObject({ total: 3, totalDebit: 776, totalCredit: 388 });
+  });
+
+  it("leaves both out when there is nothing to narrow by", async () => {
+    getOne.mockResolvedValue({ lines: null, total: 0, limit: 100, offset: 0 });
+    await api.getGeneralLedger({ accountId: "a1", from: "2026-11-01", to: "2026-11-30", search: "   " });
+    const url = getOne.mock.calls[0][0] as string;
+    expect(url).not.toContain("search=");
+    expect(url).not.toContain("direction=");
+  });
+});

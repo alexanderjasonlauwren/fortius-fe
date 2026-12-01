@@ -110,7 +110,7 @@ export function ImportBankStatementDialog({ open, onClose, onImported }: ImportB
             </Field>
           </div>
 
-          <Field label="Berkas" htmlFor="bsi-file" hint="XLSX atau CSV ekspor dari internet banking.">
+          <Field label="Berkas" htmlFor="bsi-file" hint="XLSX atau CSV ekspor dari internet banking. Berkas .xls (Excel lama) buka dulu di Excel, lalu Simpan Sebagai .xlsx.">
             <FileDrop
               file={file}
               onFile={setFile}

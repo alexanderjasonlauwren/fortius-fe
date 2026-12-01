@@ -26,12 +26,13 @@ import {
   type PeriodState,
 } from "@/features/financereports/lib/period";
 import { reportPeriodLabel, reportPrintHtml } from "@/features/financereports/lib/render";
+import { searchReportRows } from "@/features/financereports/lib/search";
 import { useScope } from "@/features/tenancy/useScope";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
 import { PERMISSIONS } from "@/features/rbac/permissions";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, PanelHeader, Skeleton } from "@/components/common/Panel";
-import { Field, SegmentedControl, SelectInput, TextInput } from "@/components/common/Field";
+import { Field, SearchInput, SegmentedControl, SelectInput, TextInput } from "@/components/common/Field";
 import { Button } from "@/components/ui/button";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { printDocument } from "@/lib/export";
@@ -84,6 +85,9 @@ export function FinanceReportPage() {
     queryFn: () => getFinanceReport(key, query),
     enabled: !!def && (!needsProduct || !!productId),
   });
+  // Narrows the rows on screen only; Cetak and Unduh Excel stay the whole report.
+  const [search, setSearch] = useState("");
+  const found = report.data && search.trim() ? searchReportRows(report.data, search) : undefined;
 
   const exportMutation = useDeskMutation({
     mutationFn: () => downloadFinanceReport(key, query),
@@ -238,7 +242,10 @@ export function FinanceReportPage() {
       <Panel>
         <PanelHeader
           title={report.data?.company.legalName ?? def?.title ?? ""}
-          hint={report.data ? `${reportPeriodLabel(report.data)}${def?.branched ? ` · ${branchLabel ?? ""}` : ""}` : undefined}
+          hint={report.data ? `${reportPeriodLabel(report.data)}${def?.branched ? ` · ${branchLabel ?? ""}` : ""}${found ? ` · ${found.matched.toLocaleString("id-ID")} baris cocok` : ""}` : undefined}
+          actions={report.data && (
+            <SearchInput value={search} onChange={setSearch} placeholder="Cari di laporan ini" className="w-56" />
+          )}
         />
         {needsProduct && !productId ? (
           <p className="p-4 text-sm text-ink-muted">Pilih produk untuk melihat kartu stoknya.</p>
@@ -247,7 +254,8 @@ export function FinanceReportPage() {
         ) : report.isError ? (
           <p className="p-4 text-sm text-rust-ink">Laporan gagal dimuat. Coba lagi, atau ubah periodenya.</p>
         ) : report.data ? (
-          <ReportTable report={report.data} />
+          <ReportTable report={report.data} rows={found?.rows}
+            emptyMessage={found ? "Tidak ada baris yang cocok dengan pencarian." : undefined} />
         ) : null}
         {report.data && report.data.notes.length > 0 && (
           <ul className="space-y-0.5 border-t border-line p-4 text-xs text-ink-muted">
