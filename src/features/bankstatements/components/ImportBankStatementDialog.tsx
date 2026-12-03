@@ -79,7 +79,7 @@ export function ImportBankStatementDialog({ open, onClose, onImported }: ImportB
         <DialogHeader>
           <DialogTitle>Impor rekening koran</DialogTitle>
           <DialogDescription>
-            Kolom dibaca dengan format BNI. Bila berkas memakai susunan kolom lain, atur di Pemetaan kolom di bawah.
+            Ekspor mutasi BNI internet banking (.xls, kolom Amount dan Db/Cr) dikenali otomatis, begitu juga berkas dengan kolom Tanggal, Keterangan, Debet, Kredit, Saldo. Bila susunan kolomnya lain, atur di Pemetaan kolom di bawah.
           </DialogDescription>
         </DialogHeader>
 
@@ -110,12 +110,12 @@ export function ImportBankStatementDialog({ open, onClose, onImported }: ImportB
             </Field>
           </div>
 
-          <Field label="Berkas" htmlFor="bsi-file" hint="XLSX atau CSV ekspor dari internet banking. Berkas .xls (Excel lama) buka dulu di Excel, lalu Simpan Sebagai .xlsx.">
+          <Field label="Berkas" htmlFor="bsi-file" hint="Ekspor dari internet banking: XLS, XLSX atau CSV. Saldo awal dan akhir sama dengan yang tertulis di berkas.">
             <FileDrop
               file={file}
               onFile={setFile}
-              accept=".xlsx,.csv"
-              hint="XLSX atau CSV, maksimal 10 MB"
+              accept=".xls,.xlsx,.csv"
+              hint="XLS, XLSX atau CSV, maksimal 10 MB"
               label="Letakkan berkas di sini atau pilih dari komputer"
               disabled={importMutation.isPending}
             />
