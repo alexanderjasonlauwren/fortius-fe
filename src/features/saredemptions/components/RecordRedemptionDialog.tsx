@@ -124,7 +124,10 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
   const breakdownSum = breakdown.reduce<number>((s, v) => s + (v ?? 0), 0);
   const breakdownOff = breakdownGiven && Math.abs(breakdownSum - total) > 0.005;
   const fileTooBig = !!file && file.size > ATTACHMENT_MAX_BYTES;
-  const blockedByReading = !!reading && (!reading.executed || (reading.needsReview && !reviewed));
+  // A reference already on file would be refused as a duplicate; a changed
+  // reference (typed over the reading) is the person's call.
+  const blockedByReading = !!reading && (!reading.executed || (reading.needsReview && !reviewed) ||
+    (reading.alreadyRecorded && reference.trim() === (reading.draft.transactionReference ?? "")));
 
   const save = useDeskMutation({
     mutationFn: async () => {
