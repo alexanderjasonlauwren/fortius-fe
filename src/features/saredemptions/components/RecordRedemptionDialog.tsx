@@ -1,17 +1,19 @@
 /**
- * "Catat penebusan": one BNI Pops "Product Allocation" PDF, typed in as it
- * reads (partner doc C6). The header is the transfer; the table is its
- * "Transfer Information Detail", one row per delivery date. Each row's share
- * of the total debit is shown as it will be booked, and the PDF is attached
- * to the penebusan as its evidence once saved.
+ * "Catat penebusan": one BNI Pops "Product Allocation" PDF (partner doc C6).
+ * "Baca dari PDF" has the receipt engine read it and fills the form
+ * (PENEBUSAN_SA.md); the person checks it against the PDF and saves, and the
+ * PDF is attached by the server. It can still be typed in by hand, with the
+ * PDF attached after. The header is the transfer; the table is its
+ * "Transfer Information Detail", one row per delivery date, each with its
+ * share of the total debit as it will be booked.
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Plus, Trash2 } from "lucide-react";
+import { FileSearch, FileUp, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { getProducts } from "@/features/products/api/productApi";
 import { getBankAccounts } from "@/features/bankaccounts/api/bankAccountApi";
-import { recordRedemption } from "@/features/saredemptions/api/saRedemptionApi";
-import type { RedemptionView } from "@/features/saredemptions/api/saRedemptionApi";
+import { readRedemptionPdf, recordRedemption } from "@/features/saredemptions/api/saRedemptionApi";
+import type { RedemptionReading, RedemptionView } from "@/features/saredemptions/api/saRedemptionApi";
 import { splitByQuantity } from "@/features/saredemptions/lib/split";
 import { ATTACHMENT_ACCEPT, ATTACHMENT_MAX_BYTES, uploadAttachment } from "@/features/attachments/api/attachmentApi";
 import { useScope } from "@/features/tenancy/useScope";
@@ -32,6 +34,8 @@ interface Row {
   quantity: number;
   deliveryNumber: string;
   description: string;
+  /** The PDF's own line, when the engine read this row. */
+  evidence?: string;
 }
 
 let rowKeySeq = 0;
@@ -70,6 +74,8 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<Row[]>(() => [emptyRow()]);
   const [file, setFile] = useState<File | null>(null);
+  const [reading, setReading] = useState<RedemptionReading | null>(null);
+  const [reviewed, setReviewed] = useState(false);
 
   const products = useQuery({ queryKey: [...scopeKey(), "products"], queryFn: () => getProducts({ onlyActive: true }), enabled: open });
   const banks = useQuery({ queryKey: [...scopeKey(), "bank-accounts"], queryFn: getBankAccounts, enabled: open });
@@ -81,8 +87,32 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
   const reset = () => {
     setSANumber(initialSA ?? ""); setReference(""); setPaidOn(todayIso()); setBankAccountId(""); setProductId("");
     setNetPrice(""); setPpn(""); setPbbkb(""); setPph(""); setTotalDebit(""); setDepot(""); setNotes("");
-    setRows([emptyRow()]); setFile(null);
+    setRows([emptyRow()]); setFile(null); setReading(null); setReviewed(false);
   };
+
+  // The engine's reading fills the form; every field stays editable.
+  const applyReading = (read: RedemptionReading) => {
+    const d = read.draft;
+    const money = (v?: number) => (v === undefined ? "" : String(v));
+    setReading(read); setReviewed(false); setFile(null);
+    setSANumber(d.saNumber ?? ""); setReference(d.transactionReference ?? ""); setPaidOn(d.paidOn ?? todayIso());
+    setBankAccountId(d.bankAccountId ?? ""); setNetPrice(money(d.netPrice)); setPpn(money(d.ppn));
+    setPbbkb(money(d.pbbkb)); setPph(money(d.pph)); setTotalDebit(money(d.totalDebit)); setDepot(d.depot ?? "");
+    const product = read.deliveries.find((l) => l.productId)?.productId;
+    if (product) setProductId(product);
+    setRows(read.deliveries.length > 0
+      ? read.deliveries.map((l) => {
+        rowKeySeq += 1;
+        return { key: rowKeySeq, deliveryDate: l.deliveryDate ?? "", quantity: l.quantity ?? 0,
+          deliveryNumber: l.deliveryNumber ?? "", description: l.description ?? "", evidence: l.evidence };
+      })
+      : [emptyRow()]);
+  };
+  const readPdf = useDeskMutation({
+    mutationFn: (pdf: File) => readRedemptionPdf(pdf),
+    errorTitle: "PDF tidak terbaca",
+    onDone: (read) => applyReading(read),
+  });
   const update = (key: number, patch: Partial<Row>) =>
     setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
@@ -94,6 +124,7 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
   const breakdownSum = breakdown.reduce<number>((s, v) => s + (v ?? 0), 0);
   const breakdownOff = breakdownGiven && Math.abs(breakdownSum - total) > 0.005;
   const fileTooBig = !!file && file.size > ATTACHMENT_MAX_BYTES;
+  const blockedByReading = !!reading && (!reading.executed || (reading.needsReview && !reviewed));
 
   const save = useDeskMutation({
     mutationFn: async () => {
@@ -107,6 +138,7 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
           productId: product, deliveryDate: r.deliveryDate, quantity: r.quantity,
           deliveryNumber: r.deliveryNumber, description: r.description,
         })),
+        readingId: reading?.id, reviewed: reading ? reviewed : undefined,
       });
       // The PDF is the penebusan's evidence; a failed upload leaves the
       // penebusan recorded and is said so, rather than undoing it.
@@ -132,7 +164,7 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
 
   const rowOk = (r: Row) => !!r.deliveryDate && r.quantity > 0;
   const canSubmit = !!branchId && saNumber.trim() !== "" && reference.trim() !== "" && !!paidOn && !!product &&
-    total > 0 && rows.length > 0 && rows.every(rowOk) && !breakdownOff && !fileTooBig;
+    total > 0 && rows.length > 0 && rows.every(rowOk) && !breakdownOff && !fileTooBig && !blockedByReading;
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) { reset(); onClose(); } }}>
@@ -140,13 +172,58 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
         <DialogHeader>
           <DialogTitle>Catat penebusan SA</DialogTitle>
           <DialogDescription>
-            Isi dari PDF BNI Pops "Product Allocation". Pembayaran masuk ke Uang Muka Pembelian pada
+            Baca PDF BNI Pops "Product Allocation", atau isi manual. Pembayaran masuk ke Uang Muka Pembelian pada
             tanggal bayar; tiap baris pindah ke Persediaan pada tanggal kirimnya. Baris yang tanggalnya
             belum tiba diterima nanti.
           </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
+          <div className="space-y-2 rounded-md border border-line bg-panel-sunk p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink">Baca dari PDF</p>
+                <p className="text-xs text-ink-muted">
+                  {reading
+                    ? `${reading.fileName} · dibaca ${reading.readMethod === "ocr" ? "dengan OCR (scan/foto)" : "dari teks PDF"} · mesin ${reading.engineVersion}`
+                    : "Unggah PDF BNI Pops (atau foto/scan-nya); isian di bawah terisi otomatis dan bisa diubah."}
+                </p>
+              </div>
+              <label htmlFor="pnb-read" className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm ${readPdf.isPending ? "pointer-events-none opacity-60" : "hover:bg-panel"}`}>
+                <FileSearch className="h-4 w-4" />
+                {readPdf.isPending ? "Membaca…" : reading ? "Baca PDF lain" : "Pilih PDF"}
+              </label>
+              <input id="pnb-read" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="sr-only"
+                disabled={readPdf.isPending}
+                onChange={(e) => { const pdf = e.target.files?.[0]; e.target.value = ""; if (pdf) readPdf.mutate(pdf); }} />
+            </div>
+            {reading && !reading.executed && (
+              <p role="alert" className="flex items-start gap-1.5 text-xs text-rust-ink">
+                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                BNI belum menjalankan transfer ini (status bukan "Berhasil Dijalankan"). Penebusan ini tidak dapat dicatat.
+              </p>
+            )}
+            {reading && reading.warnings.filter((w) => !w.startsWith("BNI belum")).map((w) => (
+              <p key={w} className="flex items-start gap-1.5 text-xs text-signal-ink">
+                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />{w}
+              </p>
+            ))}
+            {reading?.needsReview && reading.executed && (
+              <div className="space-y-1.5 border-t border-line pt-2">
+                <p className="text-xs font-medium text-ink">Perlu dicocokkan dengan PDF sebelum disimpan</p>
+                {reading.reviewReasons.length > 0 && (
+                  <ul className="list-disc space-y-0.5 pl-5 text-xs text-ink-muted">
+                    {reading.reviewReasons.map((r) => <li key={r}>{r}</li>)}
+                  </ul>
+                )}
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+                  Sudah saya cocokkan dengan PDF-nya
+                </label>
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label="Schedule Agreement" htmlFor="pnb-sa" required>
               <TextInput id="pnb-sa" mono maxLength={100} value={saNumber} placeholder="3107050"
@@ -229,6 +306,9 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
                       <td className="py-1.5 pr-2">
                         <TextInput aria-label={`Keterangan baris ${i + 1}`} maxLength={500} value={r.description}
                           placeholder="Otomatis bila kosong" onChange={(e) => update(r.key, { description: e.target.value })} />
+                        {r.evidence && (
+                          <p className="data mt-1 text-2xs text-ink-muted" title="Baris ini seperti terbaca di PDF">PDF: {r.evidence}</p>
+                        )}
                       </td>
                       <td className="data whitespace-nowrap py-3 pr-2 text-right">{formatRupiah(shares[i] ?? 0)}</td>
                       <td className="py-1.5">
@@ -255,15 +335,21 @@ export function RecordRedemptionDialog({ open, saNumber: initialSA, onClose, onS
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="PDF BNI Pops" htmlFor="pnb-file" hint="Disimpan sebagai bukti penebusan."
-              error={fileTooBig ? "Berkas lebih dari 10 MB" : undefined}>
-              <label htmlFor="pnb-file" className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-line px-3 py-2 text-sm text-ink-muted hover:text-ink">
-                <FileUp className="h-4 w-4" />
-                <span className="truncate">{file ? file.name : "Pilih PDF atau foto"}</span>
-              </label>
-              <input id="pnb-file" type="file" accept={ATTACHMENT_ACCEPT} className="sr-only"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-            </Field>
+            {reading ? (
+              <Field label="PDF BNI Pops" htmlFor="pnb-file-read" hint="PDF yang dibaca dilampirkan otomatis saat disimpan.">
+                <p id="pnb-file-read" className="truncate rounded-md border border-line px-3 py-2 text-sm text-ink">{reading.fileName}</p>
+              </Field>
+            ) : (
+              <Field label="PDF BNI Pops" htmlFor="pnb-file" hint="Disimpan sebagai bukti penebusan."
+                error={fileTooBig ? "Berkas lebih dari 10 MB" : undefined}>
+                <label htmlFor="pnb-file" className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-line px-3 py-2 text-sm text-ink-muted hover:text-ink">
+                  <FileUp className="h-4 w-4" />
+                  <span className="truncate">{file ? file.name : "Pilih PDF atau foto"}</span>
+                </label>
+                <input id="pnb-file" type="file" accept={ATTACHMENT_ACCEPT} className="sr-only"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              </Field>
+            )}
             <Field label="Catatan" htmlFor="pnb-notes">
               <TextareaInput id="pnb-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </Field>

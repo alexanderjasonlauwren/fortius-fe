@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const send = vi.fn();
+const upload = vi.fn();
 
 vi.mock("@/lib/api", () => ({
   getOne: vi.fn(),
   getPage: vi.fn(),
   send: (...args: unknown[]) => send(...args),
+  upload: (...args: unknown[]) => upload(...args),
 }));
 
 const { saRedemptionApiHttp } = await import("./saRedemptionApi.http");
@@ -53,5 +55,45 @@ describe("saRedemptionApi.http", () => {
     send.mockResolvedValue(wire);
     await saRedemptionApiHttp.receiveDeliveries("r1", ["d1"]);
     expect(send).toHaveBeenCalledWith("post", "/sa-redemptions/r1/receive", { delivery_ids: ["d1"] });
+  });
+});
+
+describe("reading a penebusan PDF", () => {
+  beforeEach(() => { upload.mockReset(); send.mockReset(); });
+
+  it("uploads to the read endpoint with room for an OCR read, and maps nulls away", async () => {
+    upload.mockResolvedValue({
+      id: "rd1", file_name: "SA.pdf", engine_version: "V9.5", read_method: "ocr", executed: true,
+      needs_review: true, review_reasons: ["Read by OCR from a scan or photo"], already_recorded: false,
+      draft: {
+        sa_number: "3107050", transaction_reference: "202611141976389298", paid_on: "2026-11-14",
+        bank_account_id: null, net_price: 26333412, ppn: 3234590, pbbkb: 0, pph: 88214, dn_cn_value: 0,
+        total_debit: 29656216, depot: "235G-SPBE", ship_to: null,
+      },
+      deliveries: [{ product_id: "p1", delivery_date: "2026-11-16", quantity: 560, amount: 6487297,
+        delivery_number: "23448709", description: "Terima 560 LPG MIXED SA 3107050 DN 23448709", evidence: "A05 560" }],
+      warnings: null,
+    });
+    const file = new File(["%PDF"], "SA.pdf", { type: "application/pdf" });
+    const reading = await saRedemptionApiHttp.readRedemptionPdf(file);
+    const [path, sent, field, timeout] = upload.mock.calls[0];
+    expect(path).toBe("/sa-redemptions/read");
+    expect(sent).toBe(file);
+    expect(field).toBe("file");
+    expect(timeout).toBeGreaterThanOrEqual(90_000);
+    expect(reading).toMatchObject({ id: "rd1", needsReview: true, readMethod: "ocr", warnings: [] });
+    expect(reading.draft.bankAccountId).toBeUndefined();
+    expect(reading.draft.totalDebit).toBe(29656216);
+    expect(reading.deliveries[0]).toMatchObject({ productId: "p1", quantity: 560, amount: 6487297, evidence: "A05 560" });
+  });
+
+  it("saves with the reading and the reviewer's confirmation", async () => {
+    send.mockResolvedValue(wire);
+    await saRedemptionApiHttp.recordRedemption({
+      branchId: "b1", saNumber: "3107050", transactionReference: "202611141976389298", paidOn: "2026-11-14",
+      totalDebit: 29656216, deliveries: [{ productId: "p1", deliveryDate: "2026-11-16", quantity: 560 }],
+      readingId: "rd1", reviewed: true,
+    });
+    expect(send.mock.calls[0][2]).toMatchObject({ reading_id: "rd1", reviewed: true });
   });
 });
