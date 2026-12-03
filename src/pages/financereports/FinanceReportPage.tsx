@@ -36,7 +36,7 @@ import { Field, SearchInput, SegmentedControl, SelectInput, TextInput } from "@/
 import { Button } from "@/components/ui/button";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { printDocument } from "@/lib/export";
-import { formatRupiah } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
 import { scopeKey } from "@/lib/scope";
 
 const MONTHS = [
@@ -242,7 +242,7 @@ export function FinanceReportPage() {
       <Panel>
         <PanelHeader
           title={report.data?.company.legalName ?? def?.title ?? ""}
-          hint={report.data ? `${reportPeriodLabel(report.data)}${def?.branched ? ` · ${branchLabel ?? ""}` : ""}${found ? ` · ${found.matched.toLocaleString("id-ID")} baris cocok` : ""}` : undefined}
+          hint={report.data ? `${reportPeriodLabel(report.data)}${def?.branched ? ` · ${branchLabel ?? ""}` : ""}${found ? ` · ${formatNumber(found.matched)} baris cocok` : ""}` : undefined}
           actions={report.data && (
             <SearchInput value={search} onChange={setSearch} placeholder="Cari di laporan ini" className="w-56" />
           )}

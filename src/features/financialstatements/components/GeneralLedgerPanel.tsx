@@ -6,7 +6,7 @@ import { SearchInput, SelectInput } from "@/components/common/Field";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useResettableState } from "@/hooks/useResettableState";
-import { formatDateId, formatRupiah } from "@/lib/format";
+import { formatDateId, formatNumber, formatRupiah } from "@/lib/format";
 import { scopeKey } from "@/lib/scope";
 import { getGeneralLedger } from "../api/financialstatementsApi";
 import type { LedgerDirection } from "../api/contract";
@@ -114,7 +114,7 @@ export function GeneralLedgerPanel({ account, period }: {
               <tfoot>
                 <tr className="border-t-2 border-line">
                   <td colSpan={3} className="py-2 font-semibold text-ink">
-                    {narrowed ? `Jumlah ${page.total.toLocaleString("id-ID")} transaksi yang cocok` : "Jumlah periode ini"}
+                    {narrowed ? `Jumlah ${formatNumber(page.total)} transaksi yang cocok` : "Jumlah periode ini"}
                   </td>
                   <td className="data py-2 text-right font-semibold text-ink">{formatRupiah(page.totalDebit)}</td>
                   <td className="data py-2 text-right font-semibold text-ink">{formatRupiah(page.totalCredit)}</td>
@@ -128,7 +128,7 @@ export function GeneralLedgerPanel({ account, period }: {
           )}
           {page && page.total > page.limit && (
             <div className="mt-3 flex items-center justify-end gap-2 text-xs text-ink-muted">
-              <span className="data">Baris {first.toLocaleString("id-ID")}–{last.toLocaleString("id-ID")} dari {page.total.toLocaleString("id-ID")}</span>
+              <span className="data">Baris {formatNumber(first)}–{formatNumber(last)} dari {formatNumber(page.total)}</span>
               <Button variant="outline" size="sm" disabled={offset === 0 || gl.isFetching}
                 onClick={() => setOffset(Math.max(0, offset - LEDGER_PAGE_SIZE))} aria-label="Halaman sebelumnya">
                 <ChevronLeft className="h-3.5 w-3.5" />
