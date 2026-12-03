@@ -152,6 +152,9 @@ export function CashBankPage() {
   const [reconBankAccountId, setReconBankAccountId] = useState("");
   const [reconAsOf, setReconAsOf] = useState(() => new Date().toISOString().slice(0, 10));
   const bankAccounts = useQuery({ queryKey: [...scopeKey(), "cash-bank", "bank-accounts"], queryFn: getBankAccounts });
+  // Reconciliation, statement imports and the account filters all name a
+  // registered rekening; until one exists they have nothing to offer.
+  const noBankAccounts = bankAccounts.isSuccess && bankAccounts.data.length === 0;
   const reconciliation = useQuery({
     queryKey: [...scopeKey(), "cash-bank", "reconciliation", reconBankAccountId, reconAsOf],
     queryFn: () => getReconciliation(reconBankAccountId, reconAsOf),
@@ -254,9 +257,14 @@ export function CashBankPage() {
           {imports.isLoading ? (
             <Skeleton className="h-64 w-full" />
           ) : (imports.data ?? []).length === 0 ? (
-            <p className="p-6 text-center text-sm text-ink-muted">
-              Belum ada rekening koran yang diimpor.
-            </p>
+            noBankAccounts ? (
+              <NoBankAccounts onOpen={canSeeAccounts ? () => setTab("rekening") : undefined}
+                purpose="Rekening koran diimpor ke salah satu rekening yang terdaftar." />
+            ) : (
+              <p className="p-6 text-center text-sm text-ink-muted">
+                Belum ada rekening koran yang diimpor.
+              </p>
+            )
           ) : (
             <ul className="divide-y divide-line">
               {(imports.data ?? []).map((row) => (
@@ -304,7 +312,10 @@ export function CashBankPage() {
             </Field>
           </div>
 
-          {!reconBankAccountId ? (
+          {noBankAccounts ? (
+            <NoBankAccounts onOpen={canSeeAccounts ? () => setTab("rekening") : undefined}
+              purpose="Rekonsiliasi membandingkan rekening koran dengan buku besar per rekening." />
+          ) : !reconBankAccountId ? (
             <p className="p-6 text-sm text-ink-muted">Pilih akun kas/bank di atas untuk melihat rekonsiliasinya.</p>
           ) : reconciliation.isLoading ? (
             <Skeleton className="h-40 w-full" />
@@ -379,6 +390,18 @@ export function CashBankPage() {
         onImported={() => void imports.refetch()}
       />
       <BankStatementDetailDialog importId={detailImportId} onClose={() => setDetailImportId(null)} />
+    </div>
+  );
+}
+
+function NoBankAccounts({ purpose, onOpen }: { purpose: string; onOpen?: () => void }) {
+  return (
+    <div role="status" className="space-y-2 p-6 text-sm">
+      <p className="font-medium text-ink">Belum ada rekening kas/bank yang terdaftar.</p>
+      <p className="text-ink-muted">
+        {purpose} Daftarkan rekening bank dan kas di tab Rekening{onOpen ? "" : " (minta admin keuangan)"}; saldo yang sudah ada di buku besar ikut pindah ke rekening itu.
+      </p>
+      {onOpen && <Button variant="outline" size="sm" onClick={onOpen}>Buka tab Rekening</Button>}
     </div>
   );
 }

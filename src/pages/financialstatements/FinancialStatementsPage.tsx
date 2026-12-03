@@ -11,11 +11,11 @@ import {
   downloadPackage,
   getBalanceSheet,
   getBalanceSheetNotes,
-  getGeneralLedger,
   getLayouts,
   getProfitAndLoss,
 } from "@/features/financialstatements/api/financialstatementsApi";
 import { StatementTable } from "@/features/financialstatements/components/StatementTable";
+import { GeneralLedgerPanel } from "@/features/financialstatements/components/GeneralLedgerPanel";
 import { KomparasiPanel } from "@/features/financialstatements/components/KomparasiPanel";
 import { GeneralKeterangan } from "@/features/financialstatements/components/GeneralKeterangan";
 import { statementPrintHtml } from "@/features/financialstatements/lib/print";
@@ -155,11 +155,6 @@ export function FinancialStatementsPage() {
     queryKey: [...scopeKey(), "financial-statements", "notes", period.asOf, bsLayout],
     queryFn: () => getBalanceSheetNotes({ asOf: period.asOf, layout: bsLayout || undefined }),
     enabled: tab === "penjelasan",
-  });
-  const gl = useQuery({
-    queryKey: [...scopeKey(), "financial-statements", "gl", glAccount?.id, glPeriod.from, glPeriod.to],
-    queryFn: () => getGeneralLedger({ accountId: glAccount!.id, from: glPeriod.from, to: glPeriod.to }),
-    enabled: tab === "buku-besar" && !!glAccount,
   });
 
   const externalStatements = useQuery({
@@ -484,52 +479,7 @@ export function FinancialStatementsPage() {
         }}
       />
 
-      {tab === "buku-besar" && (
-        <Panel>
-          <PanelHeader
-            title="Buku Besar"
-            hint={glAccount ? `Akun ${glAccount.code || gl.data?.accountCode || ""}${gl.data?.accountName ? ` ${gl.data.accountName}` : ""}, periode ${formatDateId(glPeriod.from)} - ${formatDateId(glPeriod.to)}` : "Pilih akun dari Laba Rugi atau Neraca"}
-          />
-          {!glAccount ? (
-            <p className="p-4 text-sm text-ink-muted">
-              Klik salah satu akun pada tab Laba Rugi atau Neraca untuk melihat rinciannya di sini.
-            </p>
-          ) : gl.isLoading ? (
-            <Skeleton className="h-96 w-full" />
-          ) : (
-            <div className="overflow-x-auto p-4">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-line">
-                    <th className="pb-2 text-ink-muted">Tanggal</th>
-                    <th className="pb-2 text-ink-muted">No. Jurnal</th>
-                    <th className="pb-2 text-ink-muted">Keterangan</th>
-                    <th className="pb-2 text-right text-ink-muted">Debit</th>
-                    <th className="pb-2 text-right text-ink-muted">Kredit</th>
-                    <th className="pb-2 text-right text-ink-muted">Saldo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b border-line bg-panel-sunk">
-                    <td colSpan={5} className="py-1.5 text-ink-muted">Saldo awal</td>
-                    <td className="data py-1.5 text-right text-ink">{formatRupiah(gl.data?.openingBalance ?? 0)}</td>
-                  </tr>
-                  {(gl.data?.lines ?? []).map((l) => (
-                    <tr key={l.journalId + l.date} className="border-b border-line">
-                      <td className="py-1.5 text-ink">{formatDateId(l.date)}</td>
-                      <td className="data py-1.5 text-ink-muted">{l.journalNumber}</td>
-                      <td className="py-1.5 text-ink-muted">{l.description}</td>
-                      <td className="data py-1.5 text-right text-ink">{l.debit ? formatRupiah(l.debit) : ""}</td>
-                      <td className="data py-1.5 text-right text-ink">{l.credit ? formatRupiah(l.credit) : ""}</td>
-                      <td className="data py-1.5 text-right font-semibold text-ink">{formatRupiah(l.balance)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Panel>
-      )}
+      {tab === "buku-besar" && <GeneralLedgerPanel account={glAccount} period={glPeriod} />}
     </div>
   );
 }

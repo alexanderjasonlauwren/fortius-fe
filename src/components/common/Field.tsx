@@ -330,7 +330,8 @@ export function SearchInput({
         // A hint wider than its box is cut mid-word and reads as a typo
         // ("penerir"); an ellipsis says there is more, and the title shows it.
         title={placeholder}
-        className={cn(CONTROL, "pr-8 text-ellipsis")}
+        // The browser's own clear button would sit beside ours: two crosses.
+        className={cn(CONTROL, "pr-8 text-ellipsis [&::-webkit-search-cancel-button]:appearance-none")}
       />
       {value && (
         <button

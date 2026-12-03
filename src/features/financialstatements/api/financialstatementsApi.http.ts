@@ -14,6 +14,7 @@ import type {
   ExtraCompareLine,
   FinancialStatementsApi,
   GeneralLedgerPage,
+  LedgerDirection,
   NotesStatement,
   ProfitAndLossStatement,
   StatementLine,
@@ -209,6 +210,8 @@ interface GeneralLedgerResponse {
   total: number;
   limit: number;
   offset: number;
+  total_debit: number;
+  total_credit: number;
 }
 
 async function getGeneralLedger(input: {
@@ -217,10 +220,15 @@ async function getGeneralLedger(input: {
   to: string;
   limit?: number;
   offset?: number;
+  search?: string;
+  direction?: LedgerDirection;
 }): Promise<GeneralLedgerPage> {
   const params = new URLSearchParams({ account_id: input.accountId, date_from: input.from, date_to: input.to });
   if (input.limit) params.set("limit", String(input.limit));
   if (input.offset) params.set("offset", String(input.offset));
+  const search = input.search?.trim();
+  if (search) params.set("search", search);
+  if (input.direction) params.set("direction", input.direction);
   const row = await getOne<GeneralLedgerResponse>(`/financial-statements/general-ledger?${params}`);
   return {
     accountCode: row.account_code,
@@ -242,6 +250,8 @@ async function getGeneralLedger(input: {
     total: row.total,
     limit: row.limit,
     offset: row.offset,
+    totalDebit: row.total_debit ?? 0,
+    totalCredit: row.total_credit ?? 0,
   };
 }
 
