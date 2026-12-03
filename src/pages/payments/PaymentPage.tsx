@@ -24,6 +24,7 @@ import { useOpenReceipt } from "@/features/ocr/hooks/useOpenReceipt";
 import { IN_FLIGHT_POLL_MS, isInFlight } from "@/features/ocr/lib/status";
 import { TransferProofPanel } from "@/features/finance/components/TransferProofPanel";
 import { isRecordable, prefillFromProof, type ProofPrefill } from "@/features/finance/lib/transferProof";
+import { reviewSecondsSince, reviewStartedNow } from "@/features/ocr/lib/reviewTime";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { useResettableState } from "@/hooks/useResettableState";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
@@ -41,6 +42,7 @@ import {
   TextInput,
   TextareaInput,
 } from "@/components/common/Field";
+import { NumberInput } from "@/components/common/NumberInput";
 import {
   Dialog,
   DialogContent,
@@ -578,16 +580,12 @@ function AllocateDialog({
                       {formatRupiah(inv.sisa)}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      <TextInput
-                        type="number"
-                        mono
-                        min={0}
-                        max={inv.sisa}
+                      <NumberInput
                         aria-label={`Alokasi untuk ${inv.nomor}`}
                         className="w-24 py-1 text-right text-xs sm:w-32"
                         value={rows[inv.id] ?? ""}
-                        onChange={(e) =>
-                          setRows({ ...rows, [inv.id]: Number(e.target.value) })
+                        onValueChange={(value) =>
+                          setRows({ ...rows, [inv.id]: value })
                         }
                       />
                     </td>
@@ -649,6 +647,9 @@ function RecordPaymentDialog({
   // form from it supplied.
   const [proofId, setProofId] = useState<string | undefined>(initialProofId || undefined);
   const [fromProof, setFromProof] = useState<ProofPrefill | null>(null);
+  // When the proof's values were put in the form: the cashier's review of
+  // what the engine read starts there (review_seconds).
+  const [proofAppliedAt, setProofAppliedAt] = useState<number | undefined>();
   // Polls only while the engine reads it, as the receipt queue does.
   const proof = useQuery({
     queryKey: [...scopeKey(), "transfer-proof", proofId],
@@ -737,10 +738,12 @@ function RecordPaymentDialog({
       metodeId: transfer?.id ?? rest.metodeId,
     });
     setFromProof(filled);
+    setProofAppliedAt(reviewStartedNow());
   };
   const changeProof = (id: string | undefined) => {
     setProofId(id);
     setFromProof(null);
+    setProofAppliedAt(undefined);
   };
   const close = () => {
     // A recorded proof is archived; carrying it, or this receipt's values,
@@ -755,6 +758,7 @@ function RecordPaymentDialog({
       submitPayment({
         ...form,
         buktiTransfer: proofId,
+        buktiReviewSeconds: reviewSecondsSince(proofAppliedAt),
         metodeId: method?.id,
         rekeningTujuanId: form.rekeningTujuanId || defaultAccount?.id,
         alokasi: Object.entries(alokasi)
@@ -811,13 +815,10 @@ function RecordPaymentDialog({
             </SelectInput>
           </Field>
           <Field label="Jumlah diterima" htmlFor="p-jml" required>
-            <TextInput
+            <NumberInput
               id="p-jml"
-              type="number"
-              mono
-              min={1}
               value={form.jumlah}
-              onChange={(e) => setForm({ ...form, jumlah: Number(e.target.value) })}
+              onValueChange={(value) => setForm({ ...form, jumlah: value })}
             />
           </Field>
           <Field label="Tanggal" htmlFor="p-tgl" required>
@@ -931,15 +932,11 @@ function RecordPaymentDialog({
                           {formatRupiah(inv.sisa)}
                         </td>
                         <td className="px-3 py-1.5 text-right">
-                          <TextInput
-                            type="number"
-                            mono
-                            min={0}
-                            max={inv.sisa}
+                          <NumberInput
                             aria-label={`Alokasi untuk ${inv.nomor}`}
                             className="w-28 py-1 text-right text-xs"
                             value={alokasi[inv.id] ?? ""}
-                            onChange={(e) => setAlokasi({ ...alokasi, [inv.id]: Number(e.target.value) })}
+                            onValueChange={(value) => setAlokasi({ ...alokasi, [inv.id]: value })}
                           />
                         </td>
                       </tr>

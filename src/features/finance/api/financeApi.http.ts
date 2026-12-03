@@ -27,6 +27,7 @@ import type {
   AgingReport,
   AgingRow,
   AllocationLine,
+  ChartRemapResult,
   ChartUpgradeResult,
   CreateAccountInput,
   CreateManualInvoiceInput,
@@ -517,6 +518,7 @@ async function submitPayment(input: RecordPaymentInput): Promise<PaymentView> {
     notes: input.keterangan,
     destination_bank_account_id: input.rekeningTujuanId || undefined,
     ocr_extraction_id: input.buktiTransfer || undefined,
+    proof_review_seconds: input.buktiTransfer ? input.buktiReviewSeconds : undefined,
   });
   const lines = (input.alokasi ?? []).filter((a) => a.jumlah > 0);
   if (lines.length === 0) return toPaymentView(created, outlets);
@@ -750,7 +752,17 @@ const SOURCE_TYPE: Record<string, JournalView["sourceType"]> = {
   asset_acquisition: "assetAcquisition",
   asset_disposal: "assetDisposal",
   payment_refund: "paymentRefund",
+  stock_count: "stockCount",
+  sa_redemption: "saRedemption",
+  sa_redemption_receipt: "saRedemptionReceipt",
+  inventory_revaluation: "inventoryRevaluation",
+  import: "import",
 };
+
+/** The wire value of a source type, for filtering the list by it. */
+export function journalSourceWire(type: JournalView["sourceType"]): string | undefined {
+  return Object.entries(SOURCE_TYPE).find(([, view]) => view === type)?.[0];
+}
 
 function toJournalView(row: JournalResponse): JournalView {
   const lines = row.lines ?? [];
@@ -789,6 +801,8 @@ async function getJournals(range?: DateRange, query?: JournalQuery, page = 1): P
   if (range?.from) filters.push({ field: "journal_date", operator: "gte", value: range.from });
   if (range?.to) filters.push({ field: "journal_date", operator: "lte", value: range.to });
   if (query?.accountId) filters.push({ field: "account_id", operator: "eq", value: query.accountId });
+  const sourceWire = query?.sourceType && journalSourceWire(query.sourceType);
+  if (sourceWire) filters.push({ field: "source_type", operator: "eq", value: sourceWire });
   // The list carries each journal's lines and its source document, so a page
   // is one request.
   return getPage<JournalResponse, JournalView>("/journals", {
@@ -1004,7 +1018,7 @@ async function getProfitAndLoss(range: { from: string; to: string }): Promise<Pr
  *  controlAccountModule, purchase's controlRoles). */
 const CONTROL_ROLES = new Set([
   "receivable", "registration_receivable", "transport_receivable", "customer_deposit",
-  "payable", "payable_pertamina", "inventory", "output_vat", "retained_earnings", "opening_balance_equity", "cash", "bank",
+  "payable", "payable_pertamina", "purchase_advance", "inventory", "output_vat", "retained_earnings", "opening_balance_equity", "cash", "bank",
 ]);
 
 /** Ids of accounts that carry a control role or sit under one. */
@@ -1090,6 +1104,31 @@ async function upgradeChart(dryRun = true): Promise<ChartUpgradeResult> {
   };
 }
 
+interface ChartRemapApiResponse {
+  dry_run: boolean;
+  actions: { from: string; to: string; kind: "rename" | "merge" | "retire"; balance: number }[] | null;
+  unmapped: string[] | null;
+  accounts_added: string[] | null;
+  layouts_added: string[] | null;
+  conflicts: ChartUpgradeConflictResponse[] | null;
+  reclass_journal_id?: number;
+}
+
+async function remapChart(dryRun = true): Promise<ChartRemapResult> {
+  const result = await send<ChartRemapApiResponse>("post", "/accounts/chart-remap", {
+    dry_run: dryRun,
+  });
+  return {
+    dryRun: result.dry_run,
+    aksi: (result.actions ?? []).map((a) => ({ dari: a.from, ke: a.to, jenis: a.kind, saldo: a.balance })),
+    tidakDipetakan: result.unmapped ?? [],
+    akunDitambahkan: result.accounts_added ?? [],
+    layoutDitambahkan: result.layouts_added ?? [],
+    konflik: (result.conflicts ?? []).map((c) => ({ kode: c.code, alasan: c.reason })),
+    jurnalReklasId: result.reclass_journal_id,
+  };
+}
+
 export const financeApiHttp: FinanceApi = {
   getInvoices,
   getAgingReport,
@@ -1118,4 +1157,5 @@ export const financeApiHttp: FinanceApi = {
   getChartOfAccounts,
   createAccount,
   upgradeChart,
+  remapChart,
 };

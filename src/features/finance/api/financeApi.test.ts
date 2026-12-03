@@ -34,6 +34,7 @@ vi.mock("@/features/outlet/api/outletApi", () => ({
 }));
 
 const { financeApiHttp } = await import("./financeApi.http");
+const { journalSourceHref } = await import("@/features/finance/lib/journalSource");
 
 const OUTLET_ID = "11111111-1111-4111-8111-111111111111";
 const INVOICE_ID = "22222222-2222-4222-8222-222222222222";
@@ -403,6 +404,7 @@ describe("payments", () => {
       // the reference, a pangkalan's second payment would read as the first.
       expect(body.bank_reference).toBeUndefined();
       expect(body.ocr_extraction_id).toBeUndefined();
+      expect(body.proof_review_seconds).toBeUndefined();
     });
 
     it("records a receipt from its bukti transfer, and reads the proof back", async () => {
@@ -411,9 +413,12 @@ describe("payments", () => {
       const p = await financeApiHttp.submitPayment({
         outletId: OUTLET_ID, jumlah: 640_000, tanggal: "2026-11-08", bank: "BNI", noRekening: "",
         metodeId: "m-transfer", referensi: "202611080930112233445566778", buktiTransfer: "x-1",
+        buktiReviewSeconds: 30,
       });
       const [, , body] = send.mock.calls[0];
-      expect(body).toMatchObject({ ocr_extraction_id: "x-1", bank_reference: "202611080930112233445566778" });
+      expect(body).toMatchObject({
+        ocr_extraction_id: "x-1", bank_reference: "202611080930112233445566778", proof_review_seconds: 30,
+      });
       expect(p.buktiTransfer).toBe("x-1");
     });
 
@@ -598,6 +603,27 @@ describe("journals", () => {
     expect(journals.map((j) => j.sourceType)).toEqual(["expense", "transportationClaim", "assetAcquisition", "assetDisposal"]);
   });
 
+  // Partner doc C7: stock movements' journals showed as manual entries,
+  // unlabelled and offered the reverse action.
+  it("names every stock movement's journal and filters the list by it", async () => {
+    getList.mockResolvedValueOnce({
+      items: [
+        journalWire({ id: "j-1", source_type: "stock_count" }),
+        journalWire({ id: "j-2", source_type: "sa_redemption" }),
+        journalWire({ id: "j-3", source_type: "sa_redemption_receipt", source_id: "r-1", source_number: "PNB-0001" }),
+        journalWire({ id: "j-4", source_type: "inventory_revaluation" }),
+        journalWire({ id: "j-5", source_type: "import" }),
+      ],
+      pagination: { page: 1, page_size: 100, has_next: false, has_prev: false },
+    });
+    const { items: journals } = await financeApiHttp.getJournals(undefined, { sourceType: "saRedemptionReceipt" });
+    expect(journals.map((j) => j.sourceType)).toEqual([
+      "stockCount", "saRedemption", "saRedemptionReceipt", "inventoryRevaluation", "import",
+    ]);
+    expect(journalSourceHref("saRedemptionReceipt", "r-1")).toBe("/purchases/penebusan/r-1");
+    expect(getList.mock.calls[0][1].filters).toContainEqual({ field: "source_type", operator: "eq", value: "sa_redemption_receipt" });
+  });
+
   it("narrows the list by account and search, and names each journal's branch", async () => {
     getList.mockResolvedValueOnce({
       items: [journalWire({ branch_id: "br-1", branch_name: "Pool Salatiga" })],
@@ -769,6 +795,38 @@ describe("chart of accounts: create + upgrade (phase P1)", () => {
     await financeApiHttp.upgradeChart();
 
     expect(send).toHaveBeenCalledWith("post", "/accounts/chart-upgrade", { dry_run: true });
+  });
+
+  it("previews the chart v4 remap by default and maps every action", async () => {
+    send.mockResolvedValue({
+      dry_run: true,
+      actions: [
+        { from: "1-1000", to: "111.02", kind: "rename", balance: -100 },
+        { from: "5-3200", to: "522.14", kind: "merge", balance: 50 },
+        { from: "3-3000", to: "", kind: "retire", balance: 0 },
+      ],
+      unmapped: null,
+      accounts_added: ["111", "116.03"],
+      layouts_added: ["laba_rugi_v3"],
+      conflicts: null,
+    });
+
+    const result = await financeApiHttp.remapChart();
+
+    expect(send).toHaveBeenCalledWith("post", "/accounts/chart-remap", { dry_run: true });
+    expect(result).toEqual({
+      dryRun: true,
+      aksi: [
+        { dari: "1-1000", ke: "111.02", jenis: "rename", saldo: -100 },
+        { dari: "5-3200", ke: "522.14", jenis: "merge", saldo: 50 },
+        { dari: "3-3000", ke: "", jenis: "retire", saldo: 0 },
+      ],
+      tidakDipetakan: [],
+      akunDitambahkan: ["111", "116.03"],
+      layoutDitambahkan: ["laba_rugi_v3"],
+      konflik: [],
+      jurnalReklasId: undefined,
+    });
   });
 
   // Caught live posting a manual journal to "5-4000 Beban Umum dan

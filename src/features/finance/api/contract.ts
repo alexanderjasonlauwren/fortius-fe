@@ -168,6 +168,8 @@ export interface RecordPaymentInput {
   /** The bukti transfer (OCR extraction id) to record this receipt from; its
    *  photo becomes the payment's proof. */
   buktiTransfer?: string;
+  /** How long the form was open with that proof (its review_seconds). */
+  buktiReviewSeconds?: number;
   keterangan?: string;
   /** Payment method; omitted means bank transfer. */
   metodeId?: string;
@@ -283,6 +285,8 @@ export interface JournalQuery {
   search?: string;
   /** Only journals with a line on this account. */
   accountId?: string;
+  /** Only journals this kind of document posted. */
+  sourceType?: JournalSourceType;
 }
 
 export interface ManualJournalLineInput {
@@ -402,6 +406,10 @@ export interface FinanceApi {
    *  current chart-v2 seed (financial-statements plan, phase P1). dryRun
    *  defaults true: preview before writing. Only ever adds. */
   upgradeChart(dryRun?: boolean): Promise<ChartUpgradeResult>;
+  /** Renumbers this tenant's chart to the consultant's codes (chart v4) in
+   *  place: renames, merges with one reclass journal, retires, then adds
+   *  what is missing. dryRun defaults true; any conflict refuses the apply. */
+  remapChart(dryRun?: boolean): Promise<ChartRemapResult>;
 }
 
 export interface CreateAccountInput {
@@ -415,6 +423,24 @@ export interface CreateAccountInput {
 export interface ChartUpgradeConflict {
   kode: string;
   alasan: string;
+}
+
+export interface ChartRemapAction {
+  dari: string;
+  ke: string;
+  jenis: "rename" | "merge" | "retire";
+  saldo: number;
+}
+
+export interface ChartRemapResult {
+  dryRun: boolean;
+  aksi: ChartRemapAction[];
+  tidakDipetakan: string[];
+  akunDitambahkan: string[];
+  layoutDitambahkan: string[];
+  konflik: ChartUpgradeConflict[];
+  /** The reclass journal a merge posted; absent when nothing had a balance. */
+  jurnalReklasId?: number;
 }
 
 export interface ChartUpgradeResult {
