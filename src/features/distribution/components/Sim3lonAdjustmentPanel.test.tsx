@@ -141,6 +141,21 @@ describe("Catat susulan", () => {
     late.crew.vehicleId = "trk";
   });
 
+  it("takes the day's crew even when it loads after the dialog opens", () => {
+    const panel = (crew: typeof late.crew) => (
+      <Sim3lonAdjustmentPanel plan={plan} adjustment={missed} isLoading={false} isApplying={false}
+        onApply={vi.fn()} onOpenPlan={vi.fn()} late={{ ...late, crew }} />
+    );
+    const view = render(panel({ driverId: "", vehicleId: "", kernetId: "" }));
+    fireEvent.click(screen.getByRole("button", { name: "Catat susulan" }));
+    view.rerender(panel({ driverId: "drv", vehicleId: "trk", kernetId: "" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Alasan" }), {
+      target: { value: "Terkirim, belum dicatat" },
+    });
+    expect((within(dialog).getByRole("button", { name: "Catat 150 tabung" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("is the manager's button too", () => {
     auth.canApprove = false;
     show(missed);

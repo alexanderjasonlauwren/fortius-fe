@@ -48,17 +48,18 @@ export function LateDeliveryDialog({
   entry: LateEntryProps;
   onClose: () => void;
 }) {
-  const [driverId, setDriverId] = useState(entry.crew.driverId);
-  const [vehicleId, setVehicleId] = useState(entry.crew.vehicleId);
-  const [kernetId, setKernetId] = useState(entry.crew.kernetId);
+  // null until the manager picks: the day's crew may load after the dialog opens.
+  const [driverId, setDriverId] = useState<string | null>(null);
+  const [vehicleId, setVehicleId] = useState<string | null>(null);
+  const [kernetId, setKernetId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const rows = adjustment.rows.filter((row) => row.add > 0);
   const day = formatDateLong(adjustment.tanggal);
   // A crew member who has since left is not offered, so is not preselected.
   const offered = (options: PlanOption[], id: string) => (options.some((o) => o.id === id) ? id : "");
-  const driver = offered(entry.drivers, driverId);
-  const vehicle = offered(entry.vehicles, vehicleId);
-  const kernet = offered(entry.kernets, kernetId);
+  const driver = offered(entry.drivers, driverId ?? entry.crew.driverId);
+  const vehicle = offered(entry.vehicles, vehicleId ?? entry.crew.vehicleId);
+  const kernet = offered(entry.kernets, kernetId ?? entry.crew.kernetId);
   const ready = !!driver && !!vehicle && reason.trim().length >= REASON_MIN && !entry.isSaving;
 
   return (
