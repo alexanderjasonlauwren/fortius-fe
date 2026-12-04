@@ -1,5 +1,7 @@
-import { getOne, getPage, send, type Paged } from "@/lib/api";
-import type { DeliveryStatus, RecordRedemptionInput, RedemptionApi, RedemptionView } from "./contract";
+import { getOne, getPage, send, upload, type Paged } from "@/lib/api";
+import type {
+  DeliveryStatus, RecordRedemptionInput, RedemptionApi, RedemptionReading, RedemptionView,
+} from "./contract";
 
 interface DeliveryResponse {
   id: string;
@@ -124,7 +126,75 @@ async function recordRedemption(input: RecordRedemptionInput): Promise<Redemptio
       delivery_number: blank(d.deliveryNumber),
       description: blank(d.description),
     })),
+    reading_id: input.readingId || undefined,
+    reviewed: input.reviewed || undefined,
   }));
+}
+
+interface ReadingResponse {
+  id: string;
+  file_name: string;
+  engine_version: string;
+  read_method: string;
+  executed: boolean;
+  needs_review: boolean;
+  review_reasons: string[] | null;
+  already_recorded: boolean;
+  draft: {
+    sa_number: string | null;
+    transaction_reference: string | null;
+    paid_on: string | null;
+    bank_account_id: string | null;
+    net_price: number | null;
+    ppn: number | null;
+    pbbkb: number | null;
+    pph: number | null;
+    dn_cn_value: number | null;
+    total_debit: number | null;
+    depot: string | null;
+    ship_to: string | null;
+  };
+  deliveries: {
+    product_id: string | null;
+    delivery_date: string | null;
+    quantity: number | null;
+    amount: number | null;
+    delivery_number: string | null;
+    description: string | null;
+    evidence: string;
+  }[] | null;
+  warnings: string[] | null;
+}
+
+const orUndefined = <T,>(v: T | null | undefined): T | undefined => (v === null ? undefined : v);
+
+/** The engine reads up to 15 MB; an OCR fallback can take half a minute. */
+async function readRedemptionPdf(file: File): Promise<RedemptionReading> {
+  const r = await upload<ReadingResponse>("/sa-redemptions/read", file, "file", 95_000);
+  const d = r.draft;
+  return {
+    id: r.id,
+    fileName: r.file_name,
+    engineVersion: r.engine_version,
+    readMethod: r.read_method,
+    executed: r.executed,
+    needsReview: r.needs_review,
+    reviewReasons: r.review_reasons ?? [],
+    alreadyRecorded: r.already_recorded,
+    draft: {
+      saNumber: orUndefined(d.sa_number), transactionReference: orUndefined(d.transaction_reference),
+      paidOn: orUndefined(d.paid_on), bankAccountId: orUndefined(d.bank_account_id),
+      netPrice: orUndefined(d.net_price), ppn: orUndefined(d.ppn), pbbkb: orUndefined(d.pbbkb), pph: orUndefined(d.pph),
+      dnCnValue: orUndefined(d.dn_cn_value), totalDebit: orUndefined(d.total_debit),
+      depot: orUndefined(d.depot), shipTo: orUndefined(d.ship_to),
+    },
+    deliveries: (r.deliveries ?? []).map((l) => ({
+      productId: orUndefined(l.product_id), deliveryDate: orUndefined(l.delivery_date), quantity: orUndefined(l.quantity),
+      amount: orUndefined(l.amount), deliveryNumber: orUndefined(l.delivery_number),
+      description: orUndefined(l.description), evidence: l.evidence,
+    })),
+    warnings: r.warnings ?? [],
+  };
 }
 
 async function receiveDeliveries(id: string, deliveryIds?: string[]): Promise<RedemptionView> {
@@ -133,5 +203,5 @@ async function receiveDeliveries(id: string, deliveryIds?: string[]): Promise<Re
 }
 
 export const saRedemptionApiHttp: RedemptionApi = {
-  getRedemptions, getRedemption, recordRedemption, receiveDeliveries,
+  getRedemptions, getRedemption, recordRedemption, receiveDeliveries, readRedemptionPdf,
 };

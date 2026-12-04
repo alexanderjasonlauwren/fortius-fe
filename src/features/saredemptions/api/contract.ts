@@ -35,6 +35,52 @@ export interface RecordRedemptionInput {
   shipTo?: string;
   notes?: string;
   deliveries: DeliveryInput[];
+  /** The engine reading this form was filled from; its PDF is attached on save. */
+  readingId?: string;
+  /** The person compared the form with the PDF (required when the reading needs review). */
+  reviewed?: boolean;
+}
+
+/** One delivery as the engine read it, with the PDF's own line. */
+export interface ReadLine {
+  productId?: string;
+  deliveryDate?: string;
+  quantity?: number;
+  amount?: number;
+  deliveryNumber?: string;
+  description?: string;
+  evidence: string;
+}
+
+/** The receipt engine's reading of a BNI Pops PDF, as a draft of the form. */
+export interface RedemptionReading {
+  id: string;
+  fileName: string;
+  engineVersion: string;
+  /** text_layer = the PDF itself; ocr = a scan or photo, always to be checked. */
+  readMethod: string;
+  /** false: BNI did not run the transfer; it cannot be saved. */
+  executed: boolean;
+  needsReview: boolean;
+  /** The engine's own reasons, in English. */
+  reviewReasons: string[];
+  alreadyRecorded: boolean;
+  draft: {
+    saNumber?: string;
+    transactionReference?: string;
+    paidOn?: string;
+    bankAccountId?: string;
+    netPrice?: number;
+    ppn?: number;
+    pbbkb?: number;
+    pph?: number;
+    dnCnValue?: number;
+    totalDebit?: number;
+    depot?: string;
+    shipTo?: string;
+  };
+  deliveries: ReadLine[];
+  warnings: string[];
 }
 
 export interface DeliveryView {
@@ -85,4 +131,6 @@ export interface RedemptionApi {
   recordRedemption(input: RecordRedemptionInput): Promise<RedemptionView>;
   /** Receives the deliveries whose date has come; none named = every one due. */
   receiveDeliveries(id: string, deliveryIds?: string[]): Promise<RedemptionView>;
+  /** Has the receipt engine read a penebusan PDF; nothing is posted. */
+  readRedemptionPdf(file: File): Promise<RedemptionReading>;
 }
