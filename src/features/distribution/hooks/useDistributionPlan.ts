@@ -50,9 +50,10 @@ export function useDistributionPlan() {
   // has a plan selected. Via an effect the panel rendered once with nothing
   // selected, which flashed the empty state on every load.
   //
-  // The list is the only dependency: an explicit selection survives a refetch
-  // because setSelectedPlanId replaces the value without disturbing the seed,
-  // and only a genuinely new list re-runs the choice.
+  // A changed list re-runs the choice, and a write usually changes the list.
+  // The planner's own pick therefore stands for as long as the list holds it,
+  // so a save -- or Catat susulan opening the plan it made -- is not overridden
+  // by the default. A pick from another branch is not in the list, so lapses.
   //
   // A link that names a plan (`?plan=`, as a SIM3LON notice sends) opens that
   // one; it is read by id on its own, so it need not be on the list's page.
@@ -60,18 +61,19 @@ export function useDistributionPlan() {
   // pull them back to it.
   const [searchParams] = useSearchParams();
   const linkedPlan = searchParams.get("plan");
-  const [pickedAway, setPickedAway] = useResettableState([linkedPlan], () => false);
+  const [picked, setPicked] = useResettableState<string | null>([linkedPlan], () => null);
   const [selectedPlanId, selectPlan] = useResettableState<string | null>(
     [planList.data, linkedPlan],
     () => {
-      if (linkedPlan && !pickedAway) return linkedPlan;
+      if (linkedPlan && !picked) return linkedPlan;
       const plans = planList.data;
       if (!plans?.length) return null;
+      if (picked && plans.some((p) => p.id === picked)) return picked;
       return (plans.find((p) => p.status === "Draf") ?? plans[0]).id;
     },
   );
   const setSelectedPlanId = (planId: string | null) => {
-    setPickedAway(true);
+    setPicked(planId);
     selectPlan(planId);
   };
 
