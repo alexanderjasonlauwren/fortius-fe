@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { scopeKey } from "@/lib/scope";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
-import { formatNumber } from "@/lib/format";
-import { applySim3lonAdjustment, getSim3lonAdjustment } from "../api/sim3lonAdjustment";
+import { formatDateLong, formatNumber } from "@/lib/format";
+import { applySim3lonAdjustment, getSim3lonAdjustment, recordLateDelivery } from "../api/sim3lonAdjustment";
+import type { LateDelivery } from "../api/sim3lonAdjustment.contract";
 import type { DistributionPlan } from "../types";
 
 /**
@@ -41,5 +42,19 @@ export function useSim3lonAdjustment(plan: DistributionPlan | undefined, onOpenP
     },
   });
 
-  return { adjustment, applyMutation, enabled };
+  const lateMutation = useDeskMutation({
+    mutationFn: ({ planId, late }: { planId: string; late: LateDelivery }) => recordLateDelivery(planId, late),
+    errorTitle: "Catat susulan gagal",
+    success: (result) => ({
+      title: "Pengiriman susulan dicatat",
+      description: result.topup
+        ? `${formatNumber(result.topup.totalUnit ?? 0)} tabung dicatat di ${result.topup.kode}, bertanggal ${formatDateLong(result.tanggal)}.`
+        : undefined,
+    }),
+    onDone: (result) => {
+      if (result.topup) onOpenPlan(result.topup.id);
+    },
+  });
+
+  return { adjustment, applyMutation, lateMutation, enabled };
 }

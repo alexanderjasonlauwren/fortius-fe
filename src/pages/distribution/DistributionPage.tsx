@@ -38,6 +38,19 @@ function tomorrowIso() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** The day's driver, truck and kernet, only when every stop shares them. */
+function dayCrew(rows: PlanRow[]) {
+  const only = (values: (string | null | undefined)[]) => {
+    const set = new Set(values.filter((v): v is string => !!v));
+    return set.size === 1 ? [...set][0] : "";
+  };
+  return {
+    driverId: only(rows.map((r) => r.driverId)),
+    vehicleId: only(rows.map((r) => r.vehicleId)),
+    kernetId: only(rows.map((r) => r.kernetId)),
+  };
+}
+
 export function DistributionPage() {
   const {
     intakePolicy,
@@ -65,7 +78,7 @@ export function DistributionPage() {
     printMutation,
   } = useDistributionPlan();
 
-  const { adjustment, applyMutation: adjustMutation, enabled: adjustmentShown } =
+  const { adjustment, applyMutation: adjustMutation, lateMutation, enabled: adjustmentShown } =
     useSim3lonAdjustment(selectedPlan, setSelectedPlanId);
 
   const [creating, setCreating] = useState(false);
@@ -159,6 +172,14 @@ export function DistributionPage() {
           isApplying={adjustMutation.isPending}
           onApply={(current) => adjustMutation.mutate({ planId: current.planId, fingerprint: current.fingerprint })}
           onOpenPlan={setSelectedPlanId}
+          late={{
+            drivers: driverOptions,
+            vehicles: vehicleOptions,
+            kernets: kernetOptions,
+            crew: dayCrew(planDetail),
+            isSaving: lateMutation.isPending,
+            onRecord: (planId, late) => lateMutation.mutate({ planId, late }),
+          }}
         />
       ) : null}
 

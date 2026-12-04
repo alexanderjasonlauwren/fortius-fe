@@ -7,9 +7,20 @@
  *   from stops not yet sent.
  * - `over_only`: more already left than SIM3LON now shows; nothing to press,
  *   a person settles it.
+ * - `late`: the day has passed and SIM3LON holds more than was recorded;
+ *   "Catat susulan" files the difference as delivered on that day.
  * - `in_sync`, `draft` (a draft follows SIM3LON on its own), `past`.
  */
-export type AdjustmentState = "in_sync" | "adjustable" | "over_only" | "draft" | "past";
+export type AdjustmentState = "in_sync" | "adjustable" | "over_only" | "draft" | "past" | "late";
+
+/** Who carried the late tabung, and why they were not recorded at the time. */
+export interface LateDelivery {
+  fingerprint: string;
+  driverId: string;
+  vehicleId: string;
+  kernetId?: string;
+  reason: string;
+}
 
 export interface AdjustmentRow {
   outletId: string;
@@ -53,6 +64,7 @@ export interface Sim3lonAdjustment {
 export interface Sim3lonAdjustmentApi {
   getAdjustment(planId: string): Promise<Sim3lonAdjustment>;
   applyAdjustment(planId: string, fingerprint: string): Promise<Sim3lonAdjustment>;
+  recordLateDelivery(planId: string, late: LateDelivery): Promise<Sim3lonAdjustment>;
 }
 
 /** The button's name says what pressing it does. */

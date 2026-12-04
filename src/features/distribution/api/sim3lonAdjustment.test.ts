@@ -25,6 +25,16 @@ describe("SIM3LON adjustment API", () => {
     expect(after.topup).toEqual({ id: "t", kode: "RD-2", status: undefined, totalUnit: undefined });
   });
 
+  it("posts a late delivery in the service's field names, leaving an absent kernet out", async () => {
+    api.send.mockResolvedValue({ ...wire, state: "in_sync", add_qty: 0, rows: [] });
+    await sim3lonAdjustmentHttp.recordLateDelivery("plan", {
+      fingerprint: "a".repeat(64), driverId: "d", vehicleId: "v", reason: "Terkirim, belum dicatat",
+    });
+    expect(api.send).toHaveBeenLastCalledWith("post", "/distribution/orders/plan/late-delivery", {
+      fingerprint: "a".repeat(64), driver_id: "d", vehicle_id: "v", reason: "Terkirim, belum dicatat",
+    });
+  });
+
   it("refuses a comparison it cannot read rather than offering a button", async () => {
     for (const bad of [{ ...wire, state: "weird" }, { ...wire, fingerprint: "short" }, { ...wire, rows: null }]) {
       api.getOne.mockResolvedValue(bad);

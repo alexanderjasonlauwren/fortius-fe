@@ -36,7 +36,7 @@ interface AdjustmentResponse {
   topup?: PlanRefResponse;
 }
 
-const STATES: AdjustmentState[] = ["in_sync", "adjustable", "over_only", "draft", "past"];
+const STATES: AdjustmentState[] = ["in_sync", "adjustable", "over_only", "draft", "past", "late"];
 
 function link(ref?: PlanRefResponse): PlanLink | undefined {
   return ref ? { id: ref.id, kode: ref.order_number, status: ref.order_status, totalUnit: ref.total_qty } : undefined;
@@ -83,5 +83,16 @@ export const sim3lonAdjustmentHttp: Sim3lonAdjustmentApi = {
   },
   async applyAdjustment(planId, fingerprint) {
     return toAdjustment(await send<AdjustmentResponse>("post", `/distribution/orders/${planId}/sim3lon-adjustment`, { fingerprint }));
+  },
+  async recordLateDelivery(planId, late) {
+    return toAdjustment(
+      await send<AdjustmentResponse>("post", `/distribution/orders/${planId}/late-delivery`, {
+        fingerprint: late.fingerprint,
+        driver_id: late.driverId,
+        vehicle_id: late.vehicleId,
+        ...(late.kernetId ? { kernet_id: late.kernetId } : {}),
+        reason: late.reason,
+      }),
+    );
   },
 };

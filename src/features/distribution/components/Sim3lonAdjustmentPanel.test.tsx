@@ -32,10 +32,19 @@ const grown: Sim3lonAdjustment = {
   ],
 };
 
+const late = {
+  drivers: [{ id: "drv", label: "Budi" }],
+  vehicles: [{ id: "trk", label: "H 1234 AB" }],
+  kernets: [{ id: "krn", label: "Sari" }],
+  crew: { driverId: "drv", vehicleId: "trk", kernetId: "" },
+  isSaving: false,
+  onRecord: vi.fn(),
+};
+
 function show(adjustment: Sim3lonAdjustment, onApply = vi.fn(), onOpenPlan = vi.fn(), shownPlan = plan) {
   render(
     <Sim3lonAdjustmentPanel plan={shownPlan} adjustment={adjustment} isLoading={false} isApplying={false}
-      onApply={onApply} onOpenPlan={onOpenPlan} />,
+      onApply={onApply} onOpenPlan={onOpenPlan} late={late} />,
   );
   return { onApply, onOpenPlan };
 }
@@ -88,8 +97,54 @@ describe("Tambah dari SIM3LON", () => {
   it("stays out of the way when the day matches SIM3LON and there is no extra plan", () => {
     const { container } = render(
       <Sim3lonAdjustmentPanel plan={plan} adjustment={{ ...grown, state: "in_sync", add: 0, rows: [] }}
-        isLoading={false} isApplying={false} onApply={vi.fn()} onOpenPlan={vi.fn()} />,
+        isLoading={false} isApplying={false} onApply={vi.fn()} onOpenPlan={vi.fn()} late={late} />,
     );
     expect(container.textContent).toBe("");
+  });
+});
+
+// 21 Nov 2026: 360 in SIM3LON and delivered, 210 recorded, the day gone.
+const missed: Sim3lonAdjustment = { ...grown, tanggal: "2026-11-21", state: "late" };
+
+describe("Catat susulan", () => {
+  afterEach(() => late.onRecord.mockClear());
+
+  it("records only after a reason, with the day's own crew", () => {
+    show(missed);
+    expect(screen.queryByRole("button", { name: "Tambah dari SIM3LON" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Catat susulan" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("ELIYA")).toBeTruthy();
+    const save = within(dialog).getByRole("button", { name: "Catat 150 tabung" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Alasan" }), { target: { value: "lupa      " } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Alasan" }), {
+      target: { value: " Terkirim, belum dicatat " },
+    });
+    fireEvent.click(save);
+    expect(late.onRecord).toHaveBeenCalledWith("plan-1", {
+      fingerprint: "f".repeat(64), driverId: "drv", vehicleId: "trk", kernetId: undefined,
+      reason: "Terkirim, belum dicatat",
+    });
+  });
+
+  it("does not preselect a truck that is no longer offered", () => {
+    late.crew.vehicleId = "sold";
+    show(missed);
+    fireEvent.click(screen.getByRole("button", { name: "Catat susulan" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Alasan" }), {
+      target: { value: "Terkirim, belum dicatat" },
+    });
+    expect((within(dialog).getByRole("button", { name: "Catat 150 tabung" }) as HTMLButtonElement).disabled).toBe(true);
+    late.crew.vehicleId = "trk";
+  });
+
+  it("is the manager's button too", () => {
+    auth.canApprove = false;
+    show(missed);
+    expect(screen.queryByRole("button", { name: "Catat susulan" })).toBeNull();
+    expect(screen.getByText(/Minta manajer menekan Catat susulan/)).toBeTruthy();
   });
 });

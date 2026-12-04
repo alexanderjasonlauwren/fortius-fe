@@ -13,6 +13,7 @@ import {
 import { formatDateLong, formatNumber } from "@/lib/format";
 import { adjustmentAction, type Sim3lonAdjustment } from "../api/sim3lonAdjustment.contract";
 import type { DistributionPlan } from "../types";
+import { LateDeliveryDialog, type LateEntryProps } from "./LateDeliveryDialog";
 
 /**
  * What SIM3LON moved on a day whose plan has left draft, and the one button
@@ -30,6 +31,7 @@ export function Sim3lonAdjustmentPanel({
   isApplying,
   onApply,
   onOpenPlan,
+  late,
 }: {
   plan: DistributionPlan;
   adjustment?: Sim3lonAdjustment;
@@ -38,6 +40,7 @@ export function Sim3lonAdjustmentPanel({
   isApplying: boolean;
   onApply: (adjustment: Sim3lonAdjustment) => void;
   onOpenPlan: (planId: string) => void;
+  late: LateEntryProps;
 }) {
   const [reviewing, setReviewing] = useState(false);
   const links = <PlanLinks plan={plan} onOpenPlan={onOpenPlan} />;
@@ -58,6 +61,44 @@ export function Sim3lonAdjustmentPanel({
         {links}
       </section>
     ) : null;
+  }
+
+  if (adjustment.state === "late") {
+    return (
+      <section aria-label="Pengiriman belum tercatat" className="rounded-lg border border-signal/40 bg-signal-soft/40 p-4 text-sm text-ink">
+        {links}
+        <p className="label text-xs text-signal-ink">Belum tercatat dari SIM3LON</p>
+        <p className="mt-1">
+          SIM3LON mencatat <span className="data">{formatNumber(adjustment.sim3lon)}</span> tabung untuk{" "}
+          {formatDateLong(adjustment.tanggal)}; yang tercatat{" "}
+          <span className="data">{formatNumber(adjustment.committed)}</span>. Selisih{" "}
+          <span className="data">{formatNumber(adjustment.add)}</span> tabung untuk{" "}
+          {adjustment.rows.filter((r) => r.add > 0).length} pangkalan.
+        </p>
+        <p className="mt-1 text-xs text-ink-muted">
+          Tanggalnya sudah lewat. Bila tabung itu memang terkirim hari itu, catat susulan; bila tidak, biarkan.
+        </p>
+        {adjustment.reduce + adjustment.over > 0 ? (
+          <p className="mt-1 text-xs text-rust-ink">
+            <span className="data">{formatNumber(adjustment.reduce + adjustment.over)}</span> tabung di pangkalan lain
+            tercatat melebihi SIM3LON dan tidak diubah; periksa di halaman SA.
+          </p>
+        ) : null}
+        <div className="mt-3">
+          <CanAccess
+            permission={PERMISSIONS.DISTRIBUTION_APPROVE}
+            fallback={<p className="text-xs text-ink-muted">Minta manajer menekan Catat susulan pada rencana ini.</p>}
+          >
+            <Button size="sm" disabled={late.isSaving} onClick={() => setReviewing(true)}>
+              Catat susulan
+            </Button>
+          </CanAccess>
+        </div>
+        {reviewing ? (
+          <LateDeliveryDialog adjustment={adjustment} entry={late} onClose={() => setReviewing(false)} />
+        ) : null}
+      </section>
+    );
   }
 
   const actionable = adjustment.state === "adjustable";
