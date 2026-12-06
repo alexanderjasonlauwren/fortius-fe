@@ -126,7 +126,25 @@ describe("Catat susulan", () => {
     expect(late.onRecord).toHaveBeenCalledWith("plan-1", {
       fingerprint: "f".repeat(64), driverId: "drv", vehicleId: "trk", kernetId: undefined,
       reason: "Terkirim, belum dicatat",
+      empties: [{ outletId: "a", qty: 60 }, { outletId: "b", qty: 90 }],
     });
+  });
+
+  it("starts the empties at the tabung delivered and sends what the manager counts", () => {
+    show(missed);
+    fireEvent.click(screen.getByRole("button", { name: "Catat susulan" }));
+    const dialog = screen.getByRole("dialog");
+    const eliya = within(dialog).getByRole("textbox", { name: "Tabung kosong kembali ELIYA" }) as HTMLInputElement;
+    expect(eliya.value).toBe("90");
+    fireEvent.focus(eliya);
+    fireEvent.change(eliya, { target: { value: "" } });
+    fireEvent.change(eliya, { target: { value: "85" } });
+    fireEvent.blur(eliya);
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Alasan" }), {
+      target: { value: "Terkirim, belum dicatat" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Catat 150 tabung" }));
+    expect(late.onRecord.mock.calls[0][1].empties).toEqual([{ outletId: "a", qty: 60 }, { outletId: "b", qty: 85 }]);
   });
 
   it("does not preselect a truck that is no longer offered", () => {

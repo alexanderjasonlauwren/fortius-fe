@@ -92,6 +92,7 @@ export const sim3lonAdjustmentHttp: Sim3lonAdjustmentApi = {
         vehicle_id: late.vehicleId,
         ...(late.kernetId ? { kernet_id: late.kernetId } : {}),
         reason: late.reason,
+        empties: late.empties.map((e) => ({ outlet_id: e.outletId, empties_collected: e.qty })),
       }),
     );
   },

@@ -20,6 +20,8 @@ export interface LateDelivery {
   vehicleId: string;
   kernetId?: string;
   reason: string;
+  /** Tabung kosong each pangkalan handed back. */
+  empties: { outletId: string; qty: number }[];
 }
 
 export interface AdjustmentRow {

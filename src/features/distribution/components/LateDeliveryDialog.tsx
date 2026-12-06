@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field, SelectInput, TextareaInput } from "@/components/common/Field";
+import { NumberInput } from "@/components/common/NumberInput";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -53,8 +54,11 @@ export function LateDeliveryDialog({
   const [vehicleId, setVehicleId] = useState<string | null>(null);
   const [kernetId, setKernetId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  // Only what the manager changed: the rest is one empty back per full tabung.
+  const [counted, setCounted] = useState<Record<string, number>>({});
   const rows = adjustment.rows.filter((row) => row.add > 0);
   const day = formatDateLong(adjustment.tanggal);
+  const emptiesOf = (row: (typeof rows)[number]) => counted[row.outletId] ?? row.add;
   // A crew member who has since left is not offered, so is not preselected.
   const offered = (options: PlanOption[], id: string) => (options.some((o) => o.id === id) ? id : "");
   const driver = offered(entry.drivers, driverId ?? entry.crew.driverId);
@@ -72,33 +76,46 @@ export function LateDeliveryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <table className="w-full text-sm">
-          <thead className="text-left text-xs text-ink-muted">
-            <tr>
-              <th className="py-1 pr-2 font-normal">Pangkalan</th>
-              <th className="py-1 pr-2 text-right font-normal">SIM3LON</th>
-              <th className="py-1 pr-2 text-right font-normal">Tercatat</th>
-              <th className="py-1 text-right font-normal">Susulan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.outletId} className="border-t border-line">
-                <td className="py-1.5 pr-2">
-                  {row.outletName}
-                  <span className="block text-xs text-ink-muted data">{row.outletCode}</span>
-                </td>
-                <td className="py-1.5 pr-2 text-right data">{formatNumber(row.sim3lon)}</td>
-                <td className="py-1.5 pr-2 text-right data">{formatNumber(row.committed)}</td>
-                <td className="py-1.5 text-right data">+{formatNumber(row.add)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-ink-muted">
+              <tr>
+                <th className="py-1 pr-2 font-normal">Pangkalan</th>
+                <th className="py-1 pr-2 text-right font-normal">SIM3LON</th>
+                <th className="py-1 pr-2 text-right font-normal">Tercatat</th>
+                <th className="py-1 pr-2 text-right font-normal">Susulan</th>
+                <th className="py-1 text-right font-normal">Kosong kembali</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.outletId} className="border-t border-line">
+                  <td className="py-1.5 pr-2">
+                    {row.outletName}
+                    <span className="block text-xs text-ink-muted data">{row.outletCode}</span>
+                  </td>
+                  <td className="py-1.5 pr-2 text-right data">{formatNumber(row.sim3lon)}</td>
+                  <td className="py-1.5 pr-2 text-right data">{formatNumber(row.committed)}</td>
+                  <td className="py-1.5 pr-2 text-right data">+{formatNumber(row.add)}</td>
+                  <td className="py-1.5 text-right">
+                    <NumberInput
+                      aria-label={`Tabung kosong kembali ${row.outletName}`}
+                      decimals={0}
+                      value={emptiesOf(row)}
+                      onValueChange={(value) => setCounted((prev) => ({ ...prev, [row.outletId]: value }))}
+                      className="ml-auto w-16"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <p className="text-xs text-ink-muted">
           Yang dibukukan, semuanya bertanggal {day}: surat jalan berstatus terkirim, tagihan, pelunasan dari SIM3LON,
-          stok keluar, dan jurnalnya. Nama penerima dan foto bukti tidak ikut tercatat.
+          stok keluar, dan jurnalnya. Isi tabung kosong sesuai yang benar-benar dibawa pulang. Nama penerima dan foto
+          bukti tidak ikut tercatat.
         </p>
 
         <div className="grid gap-3 sm:grid-cols-3">
@@ -156,6 +173,7 @@ export function LateDeliveryDialog({
                 vehicleId: vehicle,
                 kernetId: kernet || undefined,
                 reason: reason.trim(),
+                empties: rows.map((row) => ({ outletId: row.outletId, qty: emptiesOf(row) })),
               });
               onClose();
             }}

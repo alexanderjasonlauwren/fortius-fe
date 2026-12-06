@@ -29,9 +29,11 @@ describe("SIM3LON adjustment API", () => {
     api.send.mockResolvedValue({ ...wire, state: "in_sync", add_qty: 0, rows: [] });
     await sim3lonAdjustmentHttp.recordLateDelivery("plan", {
       fingerprint: "a".repeat(64), driverId: "d", vehicleId: "v", reason: "Terkirim, belum dicatat",
+      empties: [{ outletId: "o", qty: 48 }],
     });
     expect(api.send).toHaveBeenLastCalledWith("post", "/distribution/orders/plan/late-delivery", {
       fingerprint: "a".repeat(64), driver_id: "d", vehicle_id: "v", reason: "Terkirim, belum dicatat",
+      empties: [{ outlet_id: "o", empties_collected: 48 }],
     });
   });
 
