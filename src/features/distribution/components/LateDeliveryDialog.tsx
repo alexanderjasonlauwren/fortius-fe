@@ -81,8 +81,8 @@ export function LateDeliveryDialog({
             <thead className="text-left text-xs text-ink-muted">
               <tr>
                 <th className="py-1 pr-2 font-normal">Pangkalan</th>
-                <th className="py-1 pr-2 text-right font-normal">SIM3LON</th>
-                <th className="py-1 pr-2 text-right font-normal">Tercatat</th>
+                <th className="hidden py-1 pr-2 text-right font-normal sm:table-cell">SIM3LON</th>
+                <th className="hidden py-1 pr-2 text-right font-normal sm:table-cell">Tercatat</th>
                 <th className="py-1 pr-2 text-right font-normal">Susulan</th>
                 <th className="py-1 text-right font-normal">Kosong kembali</th>
               </tr>
@@ -94,8 +94,8 @@ export function LateDeliveryDialog({
                     {row.outletName}
                     <span className="block text-xs text-ink-muted data">{row.outletCode}</span>
                   </td>
-                  <td className="py-1.5 pr-2 text-right data">{formatNumber(row.sim3lon)}</td>
-                  <td className="py-1.5 pr-2 text-right data">{formatNumber(row.committed)}</td>
+                  <td className="hidden py-1.5 pr-2 text-right data sm:table-cell">{formatNumber(row.sim3lon)}</td>
+                  <td className="hidden py-1.5 pr-2 text-right data sm:table-cell">{formatNumber(row.committed)}</td>
                   <td className="py-1.5 pr-2 text-right data">+{formatNumber(row.add)}</td>
                   <td className="py-1.5 text-right">
                     <NumberInput
