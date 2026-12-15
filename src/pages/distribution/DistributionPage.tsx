@@ -1,15 +1,27 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { Loader2, RefreshCw } from "lucide-react";
 import { scopeKey } from "@/lib/scope";
+import { useDeskMutation } from "@/hooks/useDeskMutation";
+import { syncLivePenyaluran } from "@/features/sa/api/saApi";
+import { currentJakartaMonth } from "@/features/sa/lib/period";
+import { PERMISSIONS } from "@/features/rbac/permissions";
 import { useDistributionPlan } from "@/features/distribution/hooks/useDistributionPlan";
 import { PlanListPanel } from "@/features/distribution/components/PlanListPanel";
 import { PlanDetailPanel } from "@/features/distribution/components/PlanDetailPanel";
 import { AllocationMatrixPanel } from "@/features/distribution/components/AllocationMatrixPanel";
 import { SourcePlanStatus } from "@/features/distribution/components/SourcePlanStatus";
 import { Sim3lonAdjustmentPanel } from "@/features/distribution/components/Sim3lonAdjustmentPanel";
+import { UnplannedFakultatifBanner } from "@/features/distribution/components/UnplannedFakultatifBanner";
+import { LateSourcePlanDialog, type LateSourceDay } from "@/features/distribution/components/LateSourcePlanDialog";
 import { useSim3lonAdjustment } from "@/features/distribution/hooks/useSim3lonAdjustment";
 import { getCreditApprovers } from "@/features/distribution/api/distributionApi";
-import { creditBreachOf, type CreditBreach } from "@/features/distribution/lib/creditBreach";
+import { getSourcePlanReview } from "@/features/distribution/api/sourcePlanReview";
+import { sourcePlanMessage } from "@/features/distribution/api/sourcePlanReview.contract";
+import type { CreditOverrideInput } from "@/features/distribution/api/contract";
+import type { ApplyAdjustmentOptions, Sim3lonAdjustment } from "@/features/distribution/api/sim3lonAdjustment.contract";
+import { busyCrewOf, creditBreachOf, type BusyCrewBlock, type CreditBreach } from "@/features/distribution/lib/creditBreach";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { ApiError } from "@/lib/api";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -26,7 +38,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatDateLong, formatNumber } from "@/lib/format";
 import type { PlanRow } from "@/features/distribution/types";
-import { unitLabel } from "@/lib/lexicon";
+import { outletLabel, unitLabel } from "@/lib/lexicon";
 
 /** How the dispatch refuses the approver named, rather than the run. */
 const APPROVER_REFUSALS = new Set(["CONFLICT", "CONSTRAINT_VIOLATED"]);
@@ -70,10 +82,13 @@ export function DistributionPage() {
     saProductOptions,
     driverOptions,
     saOptions,
+    unplannedFakultatif,
     saveDraftMutation,
     confirmPlanMutation,
     dispatchTripMutation,
     createPlanMutation,
+    createFakultatifSourceMutation,
+    recordLateSourcePlanMutation,
     cancelPlanMutation,
     printMutation,
   } = useDistributionPlan();
@@ -82,25 +97,54 @@ export function DistributionPage() {
     useSim3lonAdjustment(selectedPlan, setSelectedPlanId);
 
   const [creating, setCreating] = useState(false);
+  const [lateEntry, setLateEntry] = useState<{ day: LateSourceDay; sourceKind: "normal" | "fakultatif" } | null>(null);
   const [view, setView] = useState<"daily" | "allocation">("daily");
   const [newDate, setNewDate] = useState(tomorrowIso());
   const [newSaId, setNewSaId] = useState("");
   /**
-   * A credit-limit breach a dispatch attempt refused, waiting on a second
-   * approver — D3 A-Step 2/3. The refusal names the outlet
-   * (CREDIT_LIMIT_BREACHED, `outlet_id` in its details).
+   * A credit-limit breach a dispatch or mid-rit append refused, waiting on a
+   * second approver (D3 A-Step 2/3). Accumulates overrides across multi-stop
+   * retries so each resolved breach stays included on the next attempt.
    */
-  const [overrideDialog, setOverrideDialog] = useState<{
-    tripId: string;
-    breach: CreditBreach;
-    message: string;
-  } | null>(null);
+  const [overrideDialog, setOverrideDialog] = useState<
+    | { kind: "dispatch"; tripId: string; breach: CreditBreach; message: string; overrides: CreditOverrideInput[] }
+    | {
+        kind: "append";
+        planId: string;
+        fingerprint: string;
+        options: ApplyAdjustmentOptions;
+        breach: CreditBreach;
+        message: string;
+        overrides: CreditOverrideInput[];
+      }
+    | null
+  >(null);
+  const [busyBlock, setBusyBlock] = useState<BusyCrewBlock | null>(null);
   const [secondApproverId, setSecondApproverId] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
 
   // Exactly the people the dispatch accepts, less the signed-in user: naming
   // yourself is refused (ck_deliveries_credit_override).
   const me = useAuthStore((s) => s.user?.id);
+  const canSyncSIM3LON = useAuthStore((s) => s.hasPermission(PERMISSIONS.SA_IMPORT));
+  const canApproveDistribution = useAuthStore((s) => s.hasPermission(PERMISSIONS.DISTRIBUTION_APPROVE));
+  const syncPeriod = selectedPlan?.tanggal?.slice(0, 7) || currentJakartaMonth();
+  const quickSyncMutation = useDeskMutation({
+    mutationFn: (period: string) => syncLivePenyaluran(period),
+    errorTitle: "Sinkronisasi SIM3LON gagal",
+    success: (candidate) => ({
+      title: candidate.appliedToSA ? "Data SIM3LON terbaru diterapkan" : "Data SIM3LON ditarik",
+      description: candidate.appliedToSA
+        ? "Perbandingan rencana hari ini diperbarui otomatis."
+        : candidate.reviewReason || "Periksa tarikan terbaru di halaman SA.",
+      ...(candidate.appliedToSA ? {} : { tone: "warning" as const }),
+    }),
+  });
+  const newPlanReview = useQuery({
+    queryKey: [...scopeKey(), "source-plan-review", newSaId, newDate],
+    queryFn: () => getSourcePlanReview(newSaId, newDate),
+    enabled: creating && !intakePolicy.allowsManualIntake && !!newSaId && !!newDate,
+  });
   const approvers = useQuery({
     queryKey: [...scopeKey(), "credit-approvers"],
     queryFn: getCreditApprovers,
@@ -112,7 +156,24 @@ export function DistributionPage() {
 
   const total = planDetail.reduce((s, r) => s + r.jumlahUnit, 0);
   const drafts = planList.filter((p) => p.status === "Draf").length;
-  const sourceBlocked = !intakePolicy.allowsManualIntake && (!sourceReview.isSuccess || sourceReview.data.status !== "ready");
+  const isManualNonBasePlan =
+    !!selectedPlan &&
+    !selectedPlan.sourceManaged &&
+    (selectedPlan.agreementType?.toLowerCase() === "fakultatif" ||
+      selectedPlan.agreementType?.toLowerCase() === "doping");
+  const allowsManualDemand =
+    !selectedPlan?.sourceManaged && (intakePolicy.allowsManualIntake || isManualNonBasePlan);
+  const sourceBlocked =
+    !intakePolicy.allowsManualIntake &&
+    !isManualNonBasePlan &&
+    (!sourceReview.isSuccess || sourceReview.data.status !== "ready");
+  const selectedNewSa = saOptions.find((s) => s.id === newSaId);
+  const selectedNewSaKind = selectedNewSa?.agreementType?.toLowerCase();
+  const isSelectedNewSaNonBase = selectedNewSaKind === "fakultatif" || selectedNewSaKind === "doping";
+  const matchingPastUnplanned = unplannedFakultatif.find(
+    (day) => day.isPast && day.date === newDate && day.agreementId === newSaId,
+  );
+  const newPlanReviewQty = (newPlanReview.data?.rows ?? []).reduce((sum, row) => sum + row.jumlah, 0);
 
   const handleSaveDraft = (rows: PlanRow[]) => {
     if (selectedPlan) {
@@ -126,12 +187,40 @@ export function DistributionPage() {
   };
 
   const handleDispatchTrip = (tripId: string) => {
+    setBusyBlock(null);
     dispatchTripMutation.mutate(
       { tripId },
       {
         onError: (error) => {
           const breach = creditBreachOf(error);
-          if (breach) setOverrideDialog({ tripId, breach, message: error.message });
+          if (breach) {
+            setOverrideDialog({ kind: "dispatch", tripId, breach, message: error.message, overrides: [] });
+            return;
+          }
+          const busy = busyCrewOf(error);
+          if (busy) setBusyBlock(busy);
+        },
+      },
+    );
+  };
+
+  const handleApplyAdjustment = (current: Sim3lonAdjustment, options?: ApplyAdjustmentOptions) => {
+    adjustMutation.mutate(
+      { planId: current.planId, fingerprint: current.fingerprint, options },
+      {
+        onError: (error) => {
+          const breach = creditBreachOf(error);
+          if (breach && options?.targetTripId) {
+            setOverrideDialog({
+              kind: "append",
+              planId: current.planId,
+              fingerprint: current.fingerprint,
+              options,
+              breach,
+              message: error.message,
+              overrides: [],
+            });
+          }
         },
       },
     );
@@ -143,6 +232,23 @@ export function DistributionPage() {
         eyebrow="Operasi harian"
         title="Perencanaan Distribusi"
         description="Tinjau alokasi dan tetapkan armada untuk satu hari pengiriman. Menyimpan titik singgah mereservasi kuota SA; surat jalan diterbitkan saat trip diberangkatkan."
+        actions={
+          canSyncSIM3LON && !intakePolicy.allowsManualIntake ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={quickSyncMutation.isPending}
+              onClick={() => quickSyncMutation.mutate(syncPeriod)}
+            >
+              {quickSyncMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )}
+              {quickSyncMutation.isPending ? "Menarik SIM3LON…" : "Sinkronkan SIM3LON"}
+            </Button>
+          ) : undefined
+        }
         meta={
           <span className="text-xs text-ink-muted">
             {planList.length} rencana tercatat · {drafts} masih draf
@@ -150,7 +256,48 @@ export function DistributionPage() {
         }
       />
 
-      {selectedPlan?.saId ? <SourcePlanStatus
+      {busyBlock ? (
+        <section
+          role="alert"
+          aria-label="Rit masih berjalan"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rust/40 bg-rust-soft/30 px-4 py-3 text-sm text-ink"
+        >
+          <p className="min-w-0 flex-1">
+            {busyBlock.message}
+            {busyBlock.orderNumber ? (
+              <span className="ml-1 text-xs text-ink-muted">
+                (Rencana <span className="data text-ink">{busyBlock.orderNumber}</span>)
+              </span>
+            ) : null}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/monitoring">Buka Rit {busyBlock.tripNo} di Monitoring</Link>
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setBusyBlock(null)}>
+              Tutup
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      {!intakePolicy.allowsManualIntake && unplannedFakultatif.length > 0 ? (
+        <UnplannedFakultatifBanner
+          days={unplannedFakultatif}
+          isCreating={createFakultatifSourceMutation.isPending}
+          creatingKey={
+            createFakultatifSourceMutation.variables
+              ? `${createFakultatifSourceMutation.variables.batchId}:${createFakultatifSourceMutation.variables.tanggal}`
+              : null
+          }
+          onCreatePlan={(day) =>
+            createFakultatifSourceMutation.mutate({ batchId: day.batchId, tanggal: day.date })
+          }
+          onRecordLate={(day) => setLateEntry({ day, sourceKind: "fakultatif" })}
+        />
+      ) : null}
+
+      {selectedPlan?.saId && !isManualNonBasePlan ? <SourcePlanStatus
         review={sourceReview.data}
         isLoading={sourceReview.isLoading}
         error={sourceReview.error}
@@ -170,7 +317,7 @@ export function DistributionPage() {
           isLoading={adjustment.isLoading}
           error={adjustment.error}
           isApplying={adjustMutation.isPending}
-          onApply={(current) => adjustMutation.mutate({ planId: current.planId, fingerprint: current.fingerprint })}
+          onApply={handleApplyAdjustment}
           onOpenPlan={setSelectedPlanId}
           late={{
             drivers: driverOptions,
@@ -219,7 +366,7 @@ export function DistributionPage() {
 
           <div className="lg:col-span-9">
             <PlanDetailPanel
-              allowsManualDemand={intakePolicy.allowsManualIntake && !selectedPlan?.sourceManaged}
+              allowsManualDemand={allowsManualDemand}
               sourceBlocked={sourceBlocked || fillSourceMutation.isPending}
               plan={selectedPlan}
               rows={planDetail}
@@ -287,6 +434,88 @@ export function DistributionPage() {
                 ))}
               </SelectInput>
             </Field>
+
+            {!intakePolicy.allowsManualIntake && newSaId && newDate ? (
+              <div className="rounded-md border border-line bg-panel-sunk/60 p-3 text-xs">
+                {newPlanReview.isLoading ? (
+                  <p className="text-ink-muted">Memeriksa jadwal SIM3LON untuk tanggal ini…</p>
+                ) : newPlanReview.isError ? (
+                  <p className="text-rust-ink">{(newPlanReview.error as Error).message}</p>
+                ) : newPlanReview.data?.status === "ready" ? (
+                  <p className="text-pine-ink">
+                    Siap dari SIM3LON
+                    {newPlanReview.data.sourceKind === "fakultatif" ? " (Fakultatif)" : ""}:{" "}
+                    <span className="data font-semibold">{formatNumber(newPlanReview.data.rows.length)}</span>{" "}
+                    {outletLabel()} ·{" "}
+                    <span className="data font-semibold">{formatNumber(newPlanReviewQty)}</span> {unitLabel()}.
+                  </p>
+                ) : newPlanReview.data ? (
+                  <div className="space-y-2">
+                    <p className="text-ink-muted">{sourcePlanMessage(newPlanReview.data)}</p>
+                    {newPlanReview.data.reason === "historical_external_actual" &&
+                    matchingPastUnplanned &&
+                    canApproveDistribution ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setCreating(false);
+                          setLateEntry({ day: matchingPastUnplanned, sourceKind: "fakultatif" });
+                        }}
+                      >
+                        Catat susulan Fakultatif ({formatNumber(matchingPastUnplanned.totalQty)} {unitLabel()})
+                      </Button>
+                    ) : null}
+                    {newPlanReview.data.reason === "historical_external_actual" &&
+                    newPlanReview.data.sourceKind !== "fakultatif" &&
+                    newPlanReview.data.batchId &&
+                    newPlanReview.data.rows.length > 0 &&
+                    canApproveDistribution ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setCreating(false);
+                          setLateEntry({
+                            sourceKind: "normal",
+                            day: {
+                              date: newDate,
+                              batchId: newPlanReview.data.batchId!,
+                              agreementNumber: selectedNewSa?.label ?? "",
+                              totalQty: newPlanReviewQty,
+                              rows: newPlanReview.data.rows,
+                            },
+                          });
+                        }}
+                      >
+                        Catat susulan ({formatNumber(newPlanReviewQty)} {unitLabel()})
+                      </Button>
+                    ) : null}
+                    {isSelectedNewSaNonBase &&
+                    newPlanReview.data.reason !== "historical_external_actual" ? (
+                      <div className="border-t border-line pt-2">
+                        <p className="mb-1.5 text-2xs text-ink-muted">
+                          Belum muncul di SIM3LON tapi pengiriman harus segera jalan?
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={createPlanMutation.isPending}
+                          onClick={() =>
+                            createPlanMutation.mutate(
+                              { tanggal: newDate, saId: newSaId, manual: true },
+                              { onSuccess: () => setCreating(false) },
+                            )
+                          }
+                        >
+                          Buat draf {selectedNewSaKind === "doping" ? "Doping" : "Fakultatif"} manual
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <DialogFooter>
@@ -294,7 +523,13 @@ export function DistributionPage() {
               Batal
             </Button>
             <Button
-              disabled={!newDate || !newSaId || createPlanMutation.isPending}
+              disabled={
+                !newDate ||
+                !newSaId ||
+                createPlanMutation.isPending ||
+                (!intakePolicy.allowsManualIntake &&
+                  (!newPlanReview.isSuccess || newPlanReview.data.status !== "ready"))
+              }
               onClick={() =>
                 createPlanMutation.mutate(
                   { tanggal: newDate, saId: newSaId },
@@ -302,11 +537,26 @@ export function DistributionPage() {
                 )
               }
             >
-              Buat rencana
+              {newPlanReview.data?.sourceKind === "fakultatif"
+                ? "Buat rencana Fakultatif"
+                : "Buat rencana"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {lateEntry ? (
+        <LateSourcePlanDialog
+          day={lateEntry.day}
+          sourceKind={lateEntry.sourceKind}
+          drivers={driverOptions}
+          vehicles={vehicleOptions}
+          kernets={kernetOptions}
+          isSaving={recordLateSourcePlanMutation.isPending}
+          onRecord={(input) => recordLateSourcePlanMutation.mutate(input)}
+          onClose={() => setLateEntry(null)}
+        />
+      ) : null}
 
       {/* Confirm — spell out what confirmation actually does. */}
       <ConfirmDialog
@@ -433,44 +683,51 @@ export function DistributionPage() {
               disabled={
                 !secondApproverId ||
                 !overrideReason.trim() ||
-                dispatchTripMutation.isPending
+                dispatchTripMutation.isPending ||
+                adjustMutation.isPending
               }
               onClick={() => {
                 if (!overrideDialog) return;
-                dispatchTripMutation.mutate(
+                const nextOverrides: CreditOverrideInput[] = [
+                  ...overrideDialog.overrides,
                   {
-                    tripId: overrideDialog.tripId,
-                    overrides: [
-                      {
-                        outletId: overrideDialog.breach.outletId,
-                        secondApproverId,
-                        reason: overrideReason,
-                      },
-                    ],
+                    outletId: overrideDialog.breach.outletId,
+                    secondApproverId,
+                    reason: overrideReason,
                   },
-                  {
-                    onSuccess: () => {
-                      setOverrideDialog(null);
-                      setSecondApproverId("");
-                      setOverrideReason("");
+                ];
+                const handleSuccess = () => {
+                  dispatchTripMutation.dismissError();
+                  adjustMutation.dismissError();
+                  setOverrideDialog(null);
+                  setSecondApproverId("");
+                  setOverrideReason("");
+                };
+                const handleError = (error: unknown) => {
+                  const next = creditBreachOf(error);
+                  if (next) {
+                    setOverrideDialog({ ...overrideDialog, breach: next, message: (error as Error).message, overrides: nextOverrides });
+                    setSecondApproverId("");
+                    setOverrideReason("");
+                  } else if (!(error instanceof ApiError && APPROVER_REFUSALS.has(error.code))) {
+                    setOverrideDialog(null);
+                  }
+                };
+                if (overrideDialog.kind === "append") {
+                  adjustMutation.mutate(
+                    {
+                      planId: overrideDialog.planId,
+                      fingerprint: overrideDialog.fingerprint,
+                      options: { ...overrideDialog.options, creditOverrides: nextOverrides },
                     },
-                    onError: (error) => {
-                      // Another breached stop on the same run: move the
-                      // dialog to it. An unauthorised or self-named approver
-                      // comes back as a plain conflict or a constraint; the
-                      // toast names it and the dialog stays so the choice can
-                      // be corrected. Anything else has no override path.
-                      const next = creditBreachOf(error);
-                      if (next) {
-                        setOverrideDialog({ tripId: overrideDialog.tripId, breach: next, message: error.message });
-                        setSecondApproverId("");
-                        setOverrideReason("");
-                      } else if (!(error instanceof ApiError && APPROVER_REFUSALS.has(error.code))) {
-                        setOverrideDialog(null);
-                      }
-                    },
-                  },
-                );
+                    { onSuccess: handleSuccess, onError: handleError },
+                  );
+                } else {
+                  dispatchTripMutation.mutate(
+                    { tripId: overrideDialog.tripId, overrides: nextOverrides },
+                    { onSuccess: handleSuccess, onError: handleError },
+                  );
+                }
               }}
             >
               Kirim persetujuan

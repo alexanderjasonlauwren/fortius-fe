@@ -42,7 +42,6 @@ interface FormState {
   email: string;
   role: Role;
   telepon: string;
-  cabang: string;
   /** Which truck a `driver` account drives. */
   driverId?: string;
   /** The initial password, on create only. */
@@ -54,7 +53,6 @@ const EMPTY: FormState = {
   email: "",
   role: "staff",
   telepon: "",
-  cabang: "Pool Salatiga",
 };
 
 export function UserListPage() {
@@ -211,7 +209,6 @@ export function UserListPage() {
                 email: row.email,
                 role: row.role,
                 telepon: row.telepon,
-                cabang: row.cabang,
                 driverId: row.driverId,
               })
             }
@@ -362,13 +359,6 @@ export function UserListPage() {
                   />
                 </Field>
 
-                <Field label="Cabang" htmlFor="u-cabang">
-                  <TextInput
-                    id="u-cabang"
-                    value={editing.cabang}
-                    onChange={(e) => setEditing({ ...editing, cabang: e.target.value })}
-                  />
-                </Field>
               </div>
             )}
 

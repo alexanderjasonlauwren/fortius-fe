@@ -15,16 +15,18 @@ import {
   getOutletOptions,
   getProductOptions,
   getSAProductOptions,
+  getUnplannedFakultatif,
   getVehicleOptions,
   applyAssignment,
   getPlan,
   getPlanDetail,
   getPlanList,
   printRouteSheet,
+  recordLateSourcePlan,
   saveDraft,
 } from "../api/distributionApi";
 import type { CreditOverrideInput } from "../api/contract";
-import type { DistributionPlan, PlanRow } from "../types";
+import type { DistributionPlan, LateSourcePlanInput, PlanRow } from "../types";
 import { compareStops } from "../lib/stopOrder";
 import { outletLabel, unitLabel } from "@/lib/lexicon";
 import { useResettableState } from "@/hooks/useResettableState";
@@ -130,9 +132,14 @@ export function useDistributionPlan() {
   });
 
   const driverOptions = useQuery({
-    queryKey: [...scopeKey(), "driver-options", selectedPlanId],
-    queryFn: () => getDriverOptions(selectedPlanId!),
-    enabled: !!selectedPlanId,
+    queryKey: [...scopeKey(), "driver-options", selectedPlanId ?? "branch"],
+    queryFn: () => getDriverOptions(selectedPlanId ?? undefined),
+  });
+
+  const unplannedFakultatif = useQuery({
+    queryKey: [...scopeKey(), "unplanned-fakultatif"],
+    queryFn: () => getUnplannedFakultatif(),
+    enabled: intakePolicy.data === "external_schedule",
   });
 
   const vehicleOptions = useQuery({
@@ -274,7 +281,7 @@ export function useDistributionPlan() {
   });
 
   const createPlanMutation = useDeskMutation({
-    mutationFn: async (input: Parameters<typeof createPlan>[0]) => {
+    mutationFn: async (input: Parameters<typeof createPlan>[0] & { manual?: boolean }) => {
       // Capture scope when the operator starts the write. React Query may call
       // the latest onSuccess options after a rerender, so a render-time scope
       // comparison can accidentally compare tenant B with tenant B even though
@@ -285,9 +292,10 @@ export function useDistributionPlan() {
           throw new Error("Perusahaan yang aktif sudah berganti. Buat rencananya dari perusahaan yang benar.");
         }
       };
-      if (intakePolicy.data === "manual") {
-        const plan = await createPlan(input);
-        return { plan, originScope, sourceBacked: false };
+      if (intakePolicy.data === "manual" || input.manual) {
+        const plan = await createPlan({ tanggal: input.tanggal, saId: input.saId });
+        assertOriginScope();
+        return { plan, originScope, sourceBacked: false, manualFallback: !!input.manual };
       }
       if (intakePolicy.data !== "external_schedule") {
         throw new Error("Pengaturan sumber rencana belum termuat. Muat ulang halaman sebelum membuat rencana.");
@@ -302,9 +310,13 @@ export function useDistributionPlan() {
           review.rows.length === 0 || review.unresolvedRegistrationCodes.length > 0) {
         throw new Error(sourcePlanMessage(review));
       }
-      const plan = await createSourcePlan({ batchId: review.batchId, tanggal: input.tanggal });
+      const plan = await createSourcePlan({
+        batchId: review.batchId,
+        tanggal: input.tanggal,
+        ...(review.sourceKind === "fakultatif" ? { sourceKind: "fakultatif" as const } : {}),
+      });
       assertOriginScope();
-      return { plan, originScope, sourceBacked: true };
+      return { plan, originScope, sourceBacked: true, manualFallback: false };
     },
     errorTitle: "Rencana tidak dibuat",
     success: ({ plan, sourceBacked }) => ({
@@ -313,10 +325,54 @@ export function useDistributionPlan() {
         ? "Rencana dibuat lengkap dengan alokasi pangkalan dan kuota yang dipesan dari SA."
         : "Rencana dibuat. Alokasi dapat ditambahkan pada draf.",
     }),
-    onDone: ({ plan, originScope, sourceBacked }) => {
+    onDone: ({ plan, originScope, sourceBacked, manualFallback }) => {
       if (scopeKey().join("|") !== originScope.join("|")) return;
       setSelectedPlanId(plan.id);
-      if (!sourceBacked && plan.saId) fillSourceMutation.mutate(plan);
+      if (!sourceBacked && !manualFallback && plan.saId) fillSourceMutation.mutate(plan);
+    },
+  });
+
+  const createFakultatifSourceMutation = useDeskMutation({
+    mutationFn: async (input: { batchId: string; tanggal: string }) => {
+      const originScope = scopeKey();
+      const plan = await createSourcePlan({
+        batchId: input.batchId,
+        tanggal: input.tanggal,
+        sourceKind: "fakultatif",
+      });
+      if (scopeKey().join("|") !== originScope.join("|")) {
+        throw new Error("Perusahaan yang aktif sudah berganti. Buat rencananya dari perusahaan yang benar.");
+      }
+      return { plan, originScope };
+    },
+    errorTitle: "Rencana Fakultatif tidak dibuat",
+    success: ({ plan }) => ({
+      title: `Rencana Fakultatif ${plan.kode} dibuat`,
+      description: `${plan.jumlahOutlet} ${outletLabel()} · ${formatNumber(plan.totalUnit)} ${unitLabel()} siap ditugaskan ke armada.`,
+    }),
+    onDone: ({ plan, originScope }) => {
+      if (scopeKey().join("|") !== originScope.join("|")) return;
+      setSelectedPlanId(plan.id);
+    },
+  });
+
+  const recordLateSourcePlanMutation = useDeskMutation({
+    mutationFn: async (input: LateSourcePlanInput) => {
+      const originScope = scopeKey();
+      const plan = await recordLateSourcePlan(input);
+      if (scopeKey().join("|") !== originScope.join("|")) {
+        throw new Error("Perusahaan yang aktif sudah berganti.");
+      }
+      return { plan, originScope };
+    },
+    errorTitle: "Susulan tidak tercatat",
+    success: ({ plan }) => ({
+      title: `Susulan ${plan.kode} tercatat`,
+      description: `${formatNumber(plan.totalUnit)} ${unitLabel()} dibukukan sebagai terkirim dengan surat jalan, tagihan, dan pelunasan bertanggal hari pengiriman.`,
+    }),
+    onDone: ({ plan, originScope }) => {
+      if (scopeKey().join("|") !== originScope.join("|")) return;
+      setSelectedPlanId(plan.id);
     },
   });
 
@@ -368,10 +424,13 @@ export function useDistributionPlan() {
     saProductOptions: saProductOptions.data ?? [],
     driverOptions: driverOptions.data ?? [],
     saOptions: saOptions.data ?? [],
+    unplannedFakultatif: unplannedFakultatif.data ?? [],
     saveDraftMutation,
     confirmPlanMutation,
     dispatchTripMutation,
     createPlanMutation,
+    createFakultatifSourceMutation,
+    recordLateSourcePlanMutation,
     cancelPlanMutation,
     addOrdersMutation,
     printMutation,

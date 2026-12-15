@@ -248,6 +248,7 @@ export function PlanDetailPanel({
   const crewEditable = editable && canAssign;
 
   const total = draft.reduce((s, r) => s + r.jumlahUnit, 0);
+  const distinctOutlets = new Set(draft.map((r) => r.outletId)).size;
   /**
    * How much MORE this draft would draw than the plan already has.
    *
@@ -560,6 +561,11 @@ export function PlanDetailPanel({
             <span className="data text-xs normal-case tracking-normal text-ink">
               {plan.kode}
             </span>
+            {plan.agreementType?.toLowerCase() === "fakultatif" ? (
+              <StatusBadge variant="warning" label="Fakultatif" />
+            ) : plan.agreementType?.toLowerCase() === "doping" ? (
+              <StatusBadge variant="warning" label="Doping" />
+            ) : null}
             <StatusBadge variant={getStatusVariant(plan.status)} label={plan.status} />
           </span>
         }
@@ -649,7 +655,15 @@ export function PlanDetailPanel({
 
       {/* Running totals — the ceiling the planner works against. */}
       <div className="grid grid-cols-2 divide-x divide-line border-b border-line sm:grid-cols-4">
-        <Figure label="Titik singgah" value={formatNumber(draft.length)} unit={outletLabel()} />
+        <Figure
+          label="Titik singgah"
+          value={formatNumber(draft.length)}
+          unit={
+            distinctOutlets < draft.length
+              ? `titik (${formatNumber(distinctOutlets)} ${outletLabel()})`
+              : outletLabel()
+          }
+        />
         <Figure
           label="Total muatan"
           value={formatNumber(total)}
@@ -1263,8 +1277,13 @@ function StopRow({
               </div>
             )}
             <div>
-              <span className="block text-sm font-medium text-ink">
-                {row.outlet}
+              <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink">
+                <span>{row.outlet}</span>
+                {row.isSupplemental ? (
+                  <span className="inline-flex items-center rounded-full border border-signal/35 bg-signal-soft/70 px-1.5 py-0.5 text-[10px] font-medium text-signal-ink">
+                    Susulan
+                  </span>
+                ) : null}
               </span>
               <span className="block text-xs text-ink-muted">{row.alamat}</span>
               {row.kirimUlangDari && (
@@ -1439,6 +1458,10 @@ function TripHeader({
   isDispatching?: boolean;
 }) {
   const over = trip.muatan > trip.kapasitas;
+  // A dispatched/completed rit can legitimately exceed single-truck capacity
+  // after a confirmed mid-trip pool reload (Tier 2 susulan); show amber reload
+  // state instead of pre-dispatch overload red.
+  const reloaded = over && !editable && trip.tripStatus !== "planned";
   // Only a confirmed plan has a real trip to dispatch, and only while it is
   // still planned (see runCanBeDispatched).
   const canDispatch =
@@ -1552,10 +1575,15 @@ function TripHeader({
                 {formatNumber(trip.berisiko)} {unitLabel()} belum dibayar
               </span>
             )}
+            {reloaded && (
+              <span className="inline-flex items-center rounded-full border border-signal/35 bg-signal-soft/70 px-1.5 py-0.5 text-[10px] font-medium text-signal-ink">
+                Muat ulang
+              </span>
+            )}
             <span
               className={cn(
                 "data text-2xs font-semibold",
-                over ? "text-rust-ink" : "text-ink-muted",
+                reloaded ? "text-signal-ink" : over ? "text-rust-ink" : "text-ink-muted",
               )}
             >
               {formatNumber(trip.muatan)} / {formatNumber(trip.kapasitas)}
@@ -1566,7 +1594,7 @@ function TripHeader({
             className="w-full"
             value={trip.muatan}
             max={Math.max(trip.kapasitas, trip.muatan)}
-            tone={over ? "rust" : "pine"}
+            tone={reloaded ? "signal" : over ? "rust" : "pine"}
             label={`Muatan rit ${trip.tripNo}`}
           />
         </div>

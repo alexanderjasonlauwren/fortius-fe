@@ -42,6 +42,8 @@ export interface RunStop {
    * restart on every run, so two stops can both be number 1.
    */
   rit?: number;
+  /** A second stop at this pangkalan, added after the plan was made. */
+  susulan?: boolean;
   outletId: string;
   outlet: string;
   alamat: string;

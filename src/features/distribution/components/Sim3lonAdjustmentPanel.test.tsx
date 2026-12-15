@@ -26,6 +26,7 @@ const plan = {
 const grown: Sim3lonAdjustment = {
   planId: "plan-1", planKode: "RD-SLT-20261123-0001", tanggal: "2026-11-23", state: "adjustable",
   sim3lon: 360, committed: 210, add: 150, reduce: 0, over: 0, fingerprint: "f".repeat(64),
+  activeTrips: [],
   rows: [
     { outletId: "a", outletCode: "4507001", outletName: "SRI KANAH", sim3lon: 120, committed: 60, sent: 60, add: 60, reduce: 0, over: 0 },
     { outletId: "b", outletCode: "4507002", outletName: "ELIYA", sim3lon: 90, committed: 0, sent: 0, add: 90, reduce: 0, over: 0 },
@@ -75,9 +76,16 @@ describe("Tambah dari SIM3LON", () => {
 
   it("offers nothing to press when only what already left exceeds SIM3LON", () => {
     show({ ...grown, state: "over_only", add: 0, over: 30, sim3lon: 180,
-      rows: [{ ...grown.rows[0], sim3lon: 30, add: 0, over: 30 }] });
+      rows: [{ ...grown.rows[0], sim3lon: 30, sent: 60, add: 0, over: 30 }] });
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText(/sudah terkirim melebihi SIM3LON/)).toBeTruthy();
+  });
+
+  it("does not call an excess that never left the depot sent", () => {
+    show({ ...grown, state: "over_only", add: 0, over: 20, sim3lon: 60,
+      rows: [{ ...grown.rows[0], sim3lon: 60, sent: 0, add: 0, over: 20 }] });
+    expect(screen.queryByText(/sudah terkirim melebihi/)).toBeNull();
+    expect(screen.getByText(/Lepas dananya di Alokasi Dana/)).toBeTruthy();
   });
 
   it("names a decrease Sesuaikan", () => {
@@ -100,6 +108,83 @@ describe("Tambah dari SIM3LON", () => {
         isLoading={false} isApplying={false} onApply={vi.fn()} onOpenPlan={vi.fn()} late={late} />,
     );
     expect(container.textContent).toBe("");
+  });
+
+  it("defaults to appending directly onto an active rit when capacity fits without reload", () => {
+    const withTrip: Sim3lonAdjustment = {
+      ...grown,
+      activeTrips: [{
+        tripId: "trip-1", tripNo: 1, tripStatus: "dispatched", driverName: "Ishak", plate: "K 8530 HS",
+        capacityQty: 560, cumulativeLoadQty: 210, activeLoadQty: 210, remainingActiveQty: 350, addedQty: 150,
+        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+      }],
+    };
+    const { onApply } = show(withTrip);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah dari SIM3LON" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/Tidak perlu tutup rit/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Susulkan ke Rit 1" }));
+    expect(onApply).toHaveBeenCalledWith(withTrip, { targetTripId: "trip-1", confirmMidTripReload: undefined });
+  });
+
+  it("requires explicit pool-reload confirmation when a dispatched rit fits only after earlier drops", () => {
+    const withReloadTrip: Sim3lonAdjustment = {
+      ...grown,
+      activeTrips: [{
+        tripId: "trip-1", tripNo: 1, tripStatus: "dispatched", driverName: "Ishak", plate: "K 8530 HS",
+        capacityQty: 560, cumulativeLoadQty: 560, activeLoadQty: 260, remainingActiveQty: 300, addedQty: 150,
+        fitsWithoutReload: false, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+      }],
+    };
+    const { onApply } = show(withReloadTrip);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah dari SIM3LON" }));
+    const dialog = screen.getByRole("dialog");
+    const ritRadio = within(dialog).getByDisplayValue("trip-1") as HTMLInputElement;
+    expect(ritRadio.checked).toBe(false);
+    fireEvent.click(ritRadio);
+    const submit = within(dialog).getByRole("button", { name: "Susulkan ke Rit 1" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    expect(onApply).toHaveBeenCalledWith(withReloadTrip, { targetTripId: "trip-1", confirmMidTripReload: true });
+  });
+
+  it("allows appending a supplemental stop onto a dispatched rit when the pangkalan is already on the plan", () => {
+    const withSupplemental: Sim3lonAdjustment = {
+      ...grown,
+      activeTrips: [{
+        tripId: "trip-1", tripNo: 1, tripStatus: "dispatched", driverName: "Ishak", plate: "K 8530 HS",
+        capacityQty: 560, cumulativeLoadQty: 210, activeLoadQty: 210, remainingActiveQty: 350, addedQty: 150,
+        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+        supplementalOutletNames: ["SRI KANAH"], mergedOutletNames: [],
+      }],
+    };
+    const { onApply } = show(withSupplemental);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah dari SIM3LON" }));
+    const dialog = screen.getByRole("dialog");
+    const ritRadio = within(dialog).getByDisplayValue("trip-1") as HTMLInputElement;
+    expect(ritRadio.disabled).toBe(false);
+    expect(ritRadio.checked).toBe(true);
+    expect(within(dialog).getByText(/SRI KANAH sudah ada di rencana ini — tambahan terbit sebagai surat jalan susulan terpisah pada Rit 1/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Susulkan ke Rit 1" }));
+    expect(onApply).toHaveBeenCalledWith(withSupplemental, { targetTripId: "trip-1", confirmMidTripReload: undefined });
+  });
+
+  it("explains in-place merge when appending onto a planned rit carrying the same pangkalan", () => {
+    const withMerged: Sim3lonAdjustment = {
+      ...grown,
+      activeTrips: [{
+        tripId: "trip-1", tripNo: 1, tripStatus: "planned", driverName: "Ishak", plate: "K 8530 HS",
+        capacityQty: 560, cumulativeLoadQty: 210, activeLoadQty: 210, remainingActiveQty: 350, addedQty: 150,
+        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+        supplementalOutletNames: [], mergedOutletNames: ["SRI KANAH"],
+      }],
+    };
+    show(withMerged);
+    fireEvent.click(screen.getByRole("button", { name: "Tambah dari SIM3LON" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/Tambahan untuk SRI KANAH digabung ke muatan Rit 1 sebelum berangkat/)).toBeTruthy();
   });
 });
 

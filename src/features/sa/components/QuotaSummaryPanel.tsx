@@ -85,6 +85,7 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
 }) {
   const unit = unitLabel();
   const hasReference = summary.referenceQty !== null;
+  const hasFakultatif = summary.days.some((day) => (day.fakultatifQty ?? 0) > 0);
   const peak = Math.max(0, ...summary.days.map((day) => Math.max(day.qty, day.referenceQty ?? 0)));
   // SIM3LON already holds a schedule for coming dates. Shown apart
   // from what was distributed, never added to it: until the date passes it is
@@ -122,7 +123,7 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
             into unreadable slivers or widening the page. */}
         <div className="overflow-x-auto">
           <ol
-            className="grid min-w-[720px] gap-px"
+            className="grid min-w-[660px] gap-px"
             style={{ gridTemplateColumns: `repeat(${summary.days.length}, minmax(0, 1fr))` }}
           >
             {summary.days.map((day) => {
@@ -134,6 +135,12 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
               // PDF's figure for the date. An unscheduled future date is open,
               // not short.
               const isShort = day.referenceQty !== null && day.qty < day.referenceQty && (!isFuture || isScheduled);
+              const fakQty = day.fakultatifQty ?? 0;
+              const baseQty = day.baseQty ?? Math.max(0, day.qty - fakQty);
+              const splitText =
+                fakQty > 0
+                  ? ` (Base ${formatNumber(baseQty)} + Fakultatif ${formatNumber(fakQty)})`
+                  : "";
               const target = day.referenceQty !== null && day.referenceQty > 0
                 ? `, target Acuan SA ${formatNumber(day.referenceQty)}`
                 : "";
@@ -143,7 +150,8 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
                   : isFuture
                     ? "belum ada jadwal"
                     : `${formatNumber(day.qty)} ${unit}`
-              }${target}`;
+              }${splitText}${target}`;
+              const barHeight = peak === 0 || (isFuture && !isScheduled) ? 0 : `${(day.qty / peak) * 100}%`;
               return (
                 <li key={day.date} className="flex flex-col items-center gap-1" title={label} aria-label={label}>
                   <span
@@ -156,18 +164,45 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
                     {isScheduled ? formatNumber(day.qty) : isFuture ? "·" : day.qty === 0 ? "–" : formatNumber(day.qty)}
                   </span>
                   <span className="relative flex h-12 w-full items-end justify-center">
-                    <span
-                      data-kind={isScheduled ? "scheduled" : isFuture ? "open" : "distributed"}
-                      className={cn(
-                        "w-3/4 rounded-t-sm",
-                        isScheduled
-                          ? "border border-b-0 border-dashed border-ink-muted"
-                          : isToday
-                            ? "bg-signal"
-                            : "bg-ink/60",
-                      )}
-                      style={{ height: peak === 0 || (isFuture && !isScheduled) ? 0 : `${(day.qty / peak) * 100}%` }}
-                    />
+                    {fakQty > 0 && day.qty > 0 ? (
+                      <span
+                        data-kind={isScheduled ? "scheduled" : isFuture ? "open" : "distributed"}
+                        className={cn(
+                          "flex w-3/4 flex-col-reverse overflow-hidden rounded-t-sm",
+                          isScheduled && "border border-b-0 border-dashed border-signal-ink/70",
+                        )}
+                        style={{ height: barHeight }}
+                      >
+                        {baseQty > 0 && (
+                          <span
+                            data-segment="base"
+                            className={cn(
+                              "w-full",
+                              isScheduled ? "bg-ink/25" : isToday ? "bg-pine" : "bg-ink/60",
+                            )}
+                            style={{ height: `${(baseQty / day.qty) * 100}%` }}
+                          />
+                        )}
+                        <span
+                          data-segment="fakultatif"
+                          className={cn("w-full", isScheduled ? "bg-signal/60" : "bg-signal")}
+                          style={{ height: `${(fakQty / day.qty) * 100}%` }}
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        data-kind={isScheduled ? "scheduled" : isFuture ? "open" : "distributed"}
+                        className={cn(
+                          "w-3/4 rounded-t-sm",
+                          isScheduled
+                            ? "border border-b-0 border-dashed border-ink-muted"
+                            : isToday
+                              ? "bg-signal"
+                              : "bg-ink/60",
+                        )}
+                        style={{ height: barHeight }}
+                      />
+                    )}
                     {day.referenceQty !== null && day.referenceQty > 0 && peak > 0 && (
                       <span
                         data-kind="target"
@@ -195,6 +230,7 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
           Tanggal mendatang yang sudah terjadwal di SIM3LON tampil bergaris putus-putus dan belum dihitung tersalurkan;
           tanggal mendatang tanpa jadwal kosong (·); hari tanpa penyaluran, misalnya Minggu, tercatat 0 (–).
           {hasReference && " Garis melintang adalah target Acuan SA tanggal itu; angka merah berarti di bawah target."}
+          {hasFakultatif && " Segmen kuning pada batang menandakan tambahan kuota Fakultatif di tanggal tersebut."}
         </p>
         {scheduledQty > 0 && (
           <p className="text-xs text-ink">

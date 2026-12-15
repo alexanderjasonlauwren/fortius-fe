@@ -6,6 +6,7 @@ import { supplierLabel, unitLabel } from "@/lib/lexicon";
 // said "unit" to an agency that counts "tabung" (Round 1 G27).
 export const uploadSASchema = z.object({
   nomorSA: z.string().min(1, "Nomor SA wajib diisi"),
+  jenisSA: z.enum(["base", "fakultatif"]).optional(),
   supplier: z.string().min(1, { error: () => `${supplierLabel()} wajib dipilih` }),
   periodeMulai: z.string().min(1, "Periode mulai wajib diisi"),
   periodeBerakhir: z.string().min(1, "Periode berakhir wajib diisi"),

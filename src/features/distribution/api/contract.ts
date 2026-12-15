@@ -12,9 +12,11 @@ import type {
   DistributionMonthGrid,
   DistributionPaymentBoard,
   DriverOption,
+  LateSourcePlanInput,
   PlanOption,
   PlanRow,
   SAOutletPlanRow,
+  UnplannedFakultatifDay,
   VehicleOption,
 } from "../types";
 
@@ -113,7 +115,14 @@ export interface DistributionApi {
    * `docs/technical-gaps.md`.
    */
   createPlan(input: { tanggal: string; saId: string }): Promise<DistributionPlan>;
-  createSourcePlan(input: { batchId: string; tanggal: string; notes?: string }): Promise<DistributionPlan>;
+  createSourcePlan(input: {
+    batchId: string;
+    tanggal: string;
+    sourceKind?: "normal" | "fakultatif";
+    notes?: string;
+  }): Promise<DistributionPlan>;
+  recordLateSourcePlan(input: LateSourcePlanInput): Promise<DistributionPlan>;
+  getUnplannedFakultatif(month?: string): Promise<UnplannedFakultatifDay[]>;
 
   /**
    * Saves the plan's stops.
@@ -139,7 +148,7 @@ export interface DistributionApi {
    * for an SA typed by hand with no product quota recorded yet.
    */
   getSAProductOptions(saId: string): Promise<ProductOption[]>;
-  getDriverOptions(planId: string): Promise<DriverOption[]>;
+  getDriverOptions(planId?: string): Promise<DriverOption[]>;
   /** Kernets at the branch, for the seat beside a run's driver. */
   getKernetOptions(): Promise<PlanOption[]>;
   /** The trucks a run can be put on. Capacity lives here, not on the driver. */

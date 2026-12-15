@@ -50,4 +50,42 @@ describe("SIM3LON adjustment API", () => {
     expect(adjustmentAction({ ...base, reduce: 5 })).toBe("Sesuaikan dengan SIM3LON");
     expect(adjustmentAction({ ...base, add: 5, reduce: 5 })).toBe("Sesuaikan dengan SIM3LON");
   });
+
+  it("maps supplemental and merged outlet metadata on active trips and appended trip results", async () => {
+    api.getOne.mockResolvedValue({
+      ...wire,
+      active_trips: [{
+        trip_id: "trip-1", trip_no: 1, trip_status: "dispatched", driver_name: "Ishak", plate: "K 8530 HS",
+        capacity_qty: 560, cumulative_load_qty: 210, active_load_qty: 210, remaining_active_qty: 350, added_qty: 60,
+        fits_without_reload: true, fits_with_reload: true, eligible_for_all_additions: true,
+        supplemental_outlet_names: ["SRI KANAH"], merged_outlet_names: [],
+      }],
+    });
+    const view = await sim3lonAdjustmentHttp.getAdjustment("plan");
+    expect(view.activeTrips[0]).toMatchObject({
+      tripId: "trip-1",
+      supplementalOutletNames: ["SRI KANAH"],
+      mergedOutletNames: [],
+    });
+
+    api.send.mockResolvedValue({
+      ...wire,
+      state: "in_sync",
+      add_qty: 0,
+      rows: [],
+      appended_trip: {
+        trip_id: "trip-1", trip_no: 1, trip_status: "dispatched",
+        added_stops: 1, merged_stops: 0, supplemental_stops: 1, added_qty: 60, issued_count: 1,
+        delivery_numbers: ["SJ-SLT-20261123-0002"],
+      },
+    });
+    const applied = await sim3lonAdjustmentHttp.applyAdjustment("plan", view.fingerprint, { targetTripId: "trip-1" });
+    expect(applied.appendedTrip).toMatchObject({
+      addedStops: 1,
+      mergedStops: 0,
+      supplementalStops: 1,
+      issuedCount: 1,
+      deliveryNumbers: ["SJ-SLT-20261123-0002"],
+    });
+  });
 });

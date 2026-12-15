@@ -25,3 +25,11 @@ it("names the unit in the tenant's own word, read when the field fails", () => {
   setLexicon({ satuan: "tabung" }, "tenant-sa-schema-test");
   expect(messageFor({ ...valid, totalKuota: 0 }, "totalKuota")).toBe("Kuota minimal 1 tabung");
 });
+
+it("accepts fakultatif as jenisSA alongside base", () => {
+  const parsed = uploadSASchema.safeParse({ ...valid, produkId: "prod-1", jenisSA: "fakultatif" });
+  expect(parsed.success).toBe(true);
+  if (parsed.success) {
+    expect(parsed.data.jenisSA).toBe("fakultatif");
+  }
+});
