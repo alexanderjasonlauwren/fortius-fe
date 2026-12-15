@@ -1,0 +1,202 @@
+/**
+ * Pinjaman Tabung: the tally of tabung the field operators borrow from the SPBE
+ * and hand back. The client's worry is a loan slipping out of the count, so the
+ * page leads with what is still out and since when, and keeps every entry (and
+ * every correction) in the history to compare with the SPBE's own record.
+ * Quantity only: a free, same-day loan carries no rupiah and no journal.
+ */
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Undo2, HandCoins, FileSpreadsheet } from "lucide-react";
+import {
+  getLoanBalances, getLoanEntries, type LoanEntry, type LoanKind,
+} from "@/features/cylinderloans/api/cylinderLoanApi";
+import { RecordLoanDialog } from "@/features/cylinderloans/components/RecordLoanDialog";
+import { MonthlyStatementDialog } from "@/features/cylinderloans/components/MonthlyStatementDialog";
+import { ReverseLoanDialog } from "@/features/cylinderloans/components/ReverseLoanDialog";
+import { CanAccess } from "@/features/rbac/components/CanAccess";
+import { PERMISSIONS } from "@/features/rbac/permissions";
+import { PageHeader } from "@/components/common/PageHeader";
+import { Panel, PanelHeader, Skeleton } from "@/components/common/Panel";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { formatDateId, formatNumber } from "@/lib/format";
+import { scopeKey } from "@/lib/scope";
+
+interface Recording {
+  kind: LoanKind;
+  prefill?: { supplierId: string; productId: string };
+}
+
+const EVENT_LABEL = { borrow: "Pinjam", return: "Kembali", reversal: "Koreksi" } as const;
+const EVENT_VARIANT = { borrow: "warning", return: "success", reversal: "draft" } as const;
+
+export function CylinderLoansPage() {
+  const [recording, setRecording] = useState<Recording | null>(null);
+  const [reversing, setReversing] = useState<LoanEntry | null>(null);
+  const [page, setPage] = useState(1);
+  const [statementOpen, setStatementOpen] = useState(false);
+
+  const balances = useQuery({ queryKey: [...scopeKey(), "cylinder-loans", "balances"], queryFn: getLoanBalances });
+  const entries = useQuery({ queryKey: [...scopeKey(), "cylinder-loans", "entries", page], queryFn: () => getLoanEntries(page) });
+
+  const open = balances.data ?? [];
+  const totalOut = open.reduce((sum, b) => sum + b.outstanding, 0);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Persediaan"
+        title="Pinjaman Tabung"
+        description="Tabung yang dipinjam dari SPBE dan dikembalikan. Catat setiap kali pinjam dan setiap kali kembali, lalu cocokkan dengan catatan SPBE. Tidak ada nilai uang."
+        actions={
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setStatementOpen(true)}>
+              <FileSpreadsheet className="h-4 w-4" /> Rekap bulanan
+            </Button>
+            <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_CREATE}>
+              <Button variant="outline" onClick={() => setRecording({ kind: "return" })}>
+                <Undo2 className="h-4 w-4" /> Catat kembali
+              </Button>
+              <Button onClick={() => setRecording({ kind: "borrow" })}>
+                <HandCoins className="h-4 w-4" /> Catat pinjam
+              </Button>
+            </CanAccess>
+          </div>
+        }
+      />
+
+      <Panel>
+        <PanelHeader
+          title="Belum dikembalikan"
+          hint={open.length === 0 ? undefined : `${formatNumber(totalOut)} tabung masih di luar`}
+        />
+        {balances.isError ? (
+          <p className="p-6 text-center text-sm text-rust-ink">
+            Daftar pinjaman tidak dapat dimuat: {balances.error.message}
+          </p>
+        ) : balances.isLoading ? (
+          <Skeleton className="h-24 w-full" />
+        ) : open.length === 0 ? (
+          <p className="p-6 text-center text-sm text-ink-muted">Semua tabung sudah kembali.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-2xs uppercase tracking-wide text-ink-muted">
+                  <th className="px-4 py-2 text-left font-semibold">Pemberi pinjaman</th>
+                  <th className="px-4 py-2 text-left font-semibold">Produk</th>
+                  <th className="px-4 py-2 text-right font-semibold">Belum kembali</th>
+                  <th className="px-4 py-2 text-left font-semibold">Sejak</th>
+                  <th className="px-4 py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {open.map((b) => (
+                  <tr key={`${b.supplierId}:${b.productId}`} className="border-b border-line">
+                    <td className="px-4 py-2 text-ink">{b.supplierName}</td>
+                    <td className="px-4 py-2 text-ink">{b.productName}</td>
+                    <td className="data px-4 py-2 text-right text-ink">{formatNumber(b.outstanding)}</td>
+                    <td className="px-4 py-2">
+                      <span className="mr-2 text-xs text-ink-muted">{formatDateId(b.openSince)}</span>
+                      {b.daysOpen >= 1 ? (
+                        <StatusBadge variant="danger" label={`Lewat ${b.daysOpen} hari`} />
+                      ) : (
+                        <StatusBadge variant="warning" label="Hari ini" />
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_CREATE}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-label={`Kembalikan ${b.productName} ke ${b.supplierName}`}
+                          onClick={() => setRecording({ kind: "return", prefill: { supplierId: b.supplierId, productId: b.productId } })}
+                        >
+                          Kembalikan
+                        </Button>
+                      </CanAccess>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      <Panel>
+        <PanelHeader title="Riwayat" hint="Setiap catatan dan koreksi, terbaru di atas. Tidak ada yang dihapus." />
+        {entries.isError ? (
+          <p className="p-6 text-center text-sm text-rust-ink">
+            Riwayat tidak dapat dimuat: {entries.error.message}
+          </p>
+        ) : entries.isLoading ? (
+          <Skeleton className="h-40 w-full" />
+        ) : (entries.data?.items ?? []).length === 0 ? (
+          <p className="p-6 text-center text-sm text-ink-muted">Belum ada pinjaman tabung yang dicatat.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-2xs uppercase tracking-wide text-ink-muted">
+                  <th className="px-4 py-2 text-left font-semibold">Tanggal</th>
+                  <th className="px-4 py-2 text-left font-semibold">Jenis</th>
+                  <th className="px-4 py-2 text-right font-semibold">Jumlah</th>
+                  <th className="px-4 py-2 text-left font-semibold">Pemberi pinjaman · produk</th>
+                  <th className="px-4 py-2 text-left font-semibold">Dicatat oleh</th>
+                  <th className="px-4 py-2 text-left font-semibold">Keterangan</th>
+                  <th className="px-4 py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {entries.data!.items.map((e) => (
+                  <tr key={e.id} className={cn("border-b border-line", e.reversed && "text-ink-muted")}>
+                    <td className="px-4 py-2 text-xs">{formatDateId(e.eventDate)}</td>
+                    <td className="px-4 py-2">
+                      <StatusBadge variant={EVENT_VARIANT[e.eventType]} label={EVENT_LABEL[e.eventType]} />
+                    </td>
+                    <td className={cn("data px-4 py-2 text-right", e.reversed && "line-through")}>{formatNumber(e.quantity)}</td>
+                    <td className="px-4 py-2">{e.supplierName} · {e.productName}</td>
+                    <td className="px-4 py-2 text-xs">{e.recordedBy ?? "—"}</td>
+                    <td className="px-4 py-2 text-xs">
+                      {e.reversed && <span className="mr-2 text-ink-muted">dikoreksi</span>}
+                      {e.recordedLate && <span className="mr-2 text-signal-ink">dicatat terlambat</span>}
+                      {e.notes}
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      {e.eventType !== "reversal" && !e.reversed && (
+                        <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_VOID}>
+                          <Button size="sm" variant="ghost" aria-label={`Koreksi catatan ${formatDateId(e.eventDate)}`} onClick={() => setReversing(e)}>
+                            Koreksi
+                          </Button>
+                        </CanAccess>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-ink-muted">
+              <Button size="sm" variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>Sebelumnya</Button>
+              <span>Halaman {page}</span>
+              <Button size="sm" variant="outline" disabled={!entries.data?.hasNext} onClick={() => setPage(page + 1)}>Berikutnya</Button>
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      <RecordLoanDialog
+        key={recording ? `${recording.kind}:${recording.prefill?.supplierId ?? ""}:${recording.prefill?.productId ?? ""}` : "closed"}
+        open={recording !== null}
+        kind={recording?.kind ?? "borrow"}
+        balances={open}
+        prefill={recording?.prefill}
+        onClose={() => setRecording(null)}
+      />
+      <ReverseLoanDialog key={reversing?.id ?? "none"} entry={reversing} onClose={() => setReversing(null)} />
+      <MonthlyStatementDialog key={statementOpen ? "open" : "closed"} open={statementOpen} onClose={() => setStatementOpen(false)} />
+    </div>
+  );
+}

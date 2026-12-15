@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { RULE_META } from "@/features/notification/types";
 
 /**
  * The HTTP adapter's mapping for notifications and reminder settings,
@@ -53,6 +54,8 @@ function settingsWire(overrides: Record<string, unknown> = {}) {
     plan_unconfirmed_hour: 15,
     order_pending_enabled: true,
     order_pending_threshold: 10,
+    cylinder_loan_enabled: true,
+    cylinder_loan_hour: 17,
     routes: [
       { rule: "sa_expiry", role_codes: [], channels: [] },
       { rule: "payment_pending", role_codes: ["finance_officer"], channels: ["email"] },
@@ -117,10 +120,11 @@ describe("getNotifications", () => {
         wire({ type: "quota", subject_table: "branches" }),
         wire({ type: "reminder", subject_table: "distribution_orders" }),
         wire({ type: "approval", subject_table: "orders" }),
+        wire({ type: "alert", subject_table: "suppliers" }),
       ],
     });
     const { items } = await notificationApiHttp.getNotifications();
-    expect(items.map((n) => n.rule)).toEqual(["stockLow", "quotaLow", "planUnconfirmed", "orderPending"]);
+    expect(items.map((n) => n.rule)).toEqual(["stockLow", "quotaLow", "planUnconfirmed", "orderPending", "cylinderLoan"]);
   });
 
   it("links Buka to the reminder's console path, and to nothing outside the console", async () => {
@@ -188,7 +192,7 @@ describe("unread count and inbox actions", () => {
 });
 
 describe("reminder settings", () => {
-  it("maps all seven rules with their routes; an unrouted rule has no recipients or channels", async () => {
+  it("maps all eight rules with their routes; an unrouted rule has no recipients or channels", async () => {
     settingsReads();
     const settings = await notificationApiHttp.getNotificationSettings();
 
@@ -198,7 +202,21 @@ describe("reminder settings", () => {
     });
     expect(settings.rules.orderPending).toEqual({ aktif: true, ambang: 10, penerima: [], kanal: [] });
     expect(settings.rules.planUnconfirmed.ambang).toBe(15);
+    expect(settings.rules.cylinderLoan).toEqual({ aktif: true, ambang: 17, penerima: [], kanal: [] });
     expect(settings.versi).toEqual({ aturan: 1, kanal: 2 });
+  });
+
+  // A rule the API saves but the page does not list cannot be switched off, and
+  // one the page lists but the API does not save changes nothing: the dead-end
+  // the client reported for Fakultatif.
+  it("lists on the page exactly the rules the API reads and saves", async () => {
+    settingsReads();
+    const settings = await notificationApiHttp.getNotificationSettings();
+    expect(RULE_META.map((r) => r.key).sort()).toEqual(Object.keys(settings.rules).sort());
+  });
+
+  it("says who hears of the tabung rule when no role is picked, because it is not everyone who may read it", () => {
+    expect(RULE_META.find((r) => r.key === "cylinderLoan")?.penerimaBawaan).toMatch(/dispatcher/);
   });
 
   it("reads each channel's availability, so an unavailable one can be shown as such", async () => {
@@ -226,7 +244,11 @@ describe("reminder settings", () => {
     expect(body.version).toBe(6);
     expect(body.sa_expiry_days_before).toBe(14);
     expect(body.order_pending_enabled).toBe(true);
-    expect(body.routes).toHaveLength(7);
+    expect(body.routes).toHaveLength(8);
+    // The rule's hour travels as its threshold, and its route under the backend's own key.
+    expect(body.cylinder_loan_enabled).toBe(true);
+    expect(body.cylinder_loan_hour).toBe(17);
+    expect(body.routes).toContainEqual({ rule: "cylinder_loan_overdue", role_codes: [], channels: [] });
     expect(body.routes).toContainEqual({ rule: "stock_low", role_codes: ["warehouse_staff"], channels: ["email"] });
     expect(saved.versi).toEqual({ aturan: 7, kanal: 5 });
   });

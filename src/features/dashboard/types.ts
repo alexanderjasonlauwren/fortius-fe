@@ -15,6 +15,8 @@ export interface KpiSummary {
   /** Yesterday's realised tonnage, for the day-on-day comparison. */
   previousDayDistributed: number;
   openOrders: number;
+  /** Tabung still owed to the SPBE; null for a role that may not read the tally. */
+  cylinderLoans: { outstanding: number; openSince: string | null; daysOpen: number } | null;
   lateDeliveries: number;
 }
 
