@@ -474,10 +474,15 @@ describe("the planning cutover and SIM3LON variances", () => {
       dry_run: true,
       applied: false,
       scopes: [{
-        batch_id: "batch-1", product_id: "product-1", period_month: "2026-09", quota_total: 20650,
+        batch_id: "batch-1", product_id: "product-1", period_month: "2026-09", source_kind: "normal", quota_total: 20650,
         allocated_before: 560, allocated_after: 10680, used_before: 0, used_after: 10120,
         opening_before: 0, opening_after: 10120,
         outlets: [{ outlet_id: "outlet-1", opening_before: 0, opening_after: 720 }],
+      }, {
+        batch_id: "batch-1", product_id: "product-1", period_month: "2026-09", source_kind: "fakultatif", quota_total: 400,
+        allocated_before: 0, allocated_after: 120, used_before: 0, used_after: 120,
+        opening_before: 0, opening_after: 120,
+        outlets: [{ outlet_id: "outlet-1", opening_before: 0, opening_after: 120 }],
       }],
       blockers: [{ code: "plan_before_cutover", message: "early", plan_id: "plan-1" }],
       warnings: [],
@@ -487,7 +492,8 @@ describe("the planning cutover and SIM3LON variances", () => {
 
     expect(send).toHaveBeenCalledWith("post", "/branches/branch-1/planning-cutover",
       { planning_start_date: "2026-09-26", dry_run: true });
-    expect(report.scopes[0]).toMatchObject({ openingAfter: 10120, allocatedAfter: 10680, usedAfter: 10120 });
+    expect(report.scopes[0]).toMatchObject({ sourceKind: "normal", openingAfter: 10120, allocatedAfter: 10680, usedAfter: 10120 });
+    expect(report.scopes[1]).toMatchObject({ sourceKind: "fakultatif", openingAfter: 120, allocatedAfter: 120, usedAfter: 120 });
     expect(report.scopes[0].outlets[0]).toEqual({ outletId: "outlet-1", openingBefore: 0, openingAfter: 720 });
     expect(report.blockers[0]).toMatchObject({ code: "plan_before_cutover", planId: "plan-1" });
   });

@@ -1,8 +1,9 @@
 import { getOne } from "@/lib/api";
-import type { SourcePlanReviewApi, SourcePlanStatus } from "./sourcePlanReview.contract";
+import type { SourceKind, SourcePlanReviewApi, SourcePlanStatus } from "./sourcePlanReview.contract";
 
 interface ReviewResponse {
   status: SourcePlanStatus;
+  source_kind?: SourceKind;
   batch_id?: string;
   branch_id?: string;
   product_id?: string;
@@ -24,7 +25,7 @@ export const sourcePlanReviewHttp: SourcePlanReviewApi = {
       throw new Error("Alokasi SIM3LON belum lengkap untuk tanggal yang dipilih.");
     }
     return {
-      status: response.status, batchId: response.batch_id, branchId: response.branch_id,
+      status: response.status, sourceKind: response.source_kind, batchId: response.batch_id, branchId: response.branch_id,
       productId: response.product_id, periodMonth: response.period_month, date: response.date,
       reason: response.reason, unresolvedRegistrationCodes: response.unresolved_registration_codes,
       rows: response.rows.map((row) => ({ outletId: row.outlet_id, outlet: row.outlet_name,

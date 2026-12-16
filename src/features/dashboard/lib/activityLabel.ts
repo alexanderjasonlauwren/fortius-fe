@@ -22,6 +22,7 @@ const SENTENCES: Record<string, string> = {
   "distribution/confirm/create": "Rencana distribusi dikonfirmasi",
   "distribution/assignment/update": "Penugasan armada disimpan",
   "distribution/dispatch/create": "Rit diberangkatkan",
+  "distribution/late-delivery/create": "Pengiriman susulan dicatat",
   "deliveries/depart/create": "Sopir berangkat",
   "deliveries/arrive/create": "Sopir tiba di tujuan",
   "deliveries/complete/create": "Pengiriman diselesaikan",

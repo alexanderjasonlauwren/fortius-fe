@@ -22,3 +22,31 @@ export function creditBreachOf(error: unknown): CreditBreach | undefined {
     reason: typeof details.reason === "string" ? details.reason : error.message,
   };
 }
+
+/** The open rit blocking another dispatch of the same truck or driver. */
+export interface BusyCrewBlock {
+  tripId: string;
+  tripNo: number;
+  orderNumber: string;
+  deliveryDate: string;
+  message: string;
+}
+
+export function busyCrewOf(error: unknown): BusyCrewBlock | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  if (error.code !== "VEHICLE_STILL_OUT" && error.code !== "DRIVER_STILL_OUT") return undefined;
+  const details = (error.details ?? {}) as {
+    blocking_trip_id?: unknown;
+    blocking_trip_no?: unknown;
+    blocking_order_number?: unknown;
+    delivery_date?: unknown;
+  };
+  if (typeof details.blocking_trip_id !== "string" || details.blocking_trip_id === "") return undefined;
+  return {
+    tripId: details.blocking_trip_id,
+    tripNo: typeof details.blocking_trip_no === "number" ? details.blocking_trip_no : 1,
+    orderNumber: typeof details.blocking_order_number === "string" ? details.blocking_order_number : "",
+    deliveryDate: typeof details.delivery_date === "string" ? details.delivery_date : "",
+    message: error.message,
+  };
+}

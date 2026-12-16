@@ -12,6 +12,8 @@ export interface DistributionPlan {
   status: PlanStatus;
   saId: string;
   nomorSA: string;
+  /** Agreement kind code ('base', 'fakultatif', 'doping'), when known. */
+  agreementType?: string;
   /** Quota left on the backing agreement, so the planner can see the ceiling. */
   sisaKuotaSA: number;
   catatan?: string;
@@ -57,6 +59,8 @@ export interface PlanRow {
    * pangkalan's deposit at dispatch.
    */
   kirimUlangDari?: string[];
+  /** True when appended mid-rit onto a confirmed/in-progress plan. */
+  isSupplemental?: boolean;
   driverId: string | null;
   driver: string;
   /**
@@ -138,6 +142,34 @@ export interface PlanOption {
   label: string;
   sublabel?: string;
   disabled?: boolean;
+  /** Agreement kind code when this option represents a Schedule Agreement. */
+  agreementType?: string;
+}
+
+/** One date in the latest applied SIM3LON batch with Fakultatif qty not yet planned. */
+export interface UnplannedFakultatifDay {
+  date: string;
+  batchId: string;
+  agreementId: string;
+  agreementNumber: string;
+  productId: string;
+  productName: string;
+  totalQty: number;
+  outletCount: number;
+  isPast: boolean;
+  rows: SAOutletPlanRow[];
+}
+
+/** Input for recording an unplanned past SIM3LON day (Normal or Fakultatif). */
+export interface LateSourcePlanInput {
+  batchId: string;
+  tanggal: string;
+  sourceKind?: "normal" | "fakultatif";
+  driverId: string;
+  vehicleId: string;
+  kernetId?: string;
+  reason: string;
+  empties: { outletId: string; qty: number }[];
 }
 
 /** A truck the dispatcher can put a run on. */
@@ -242,6 +274,15 @@ export interface DistributionMonthGrid {
   totals: { planned: number; required: number; shortfall: number; outlets: number };
 }
 
+export interface PaymentBoardAction {
+  distributionOrderId: string;
+  orderNumber: string;
+  qty: number;
+  paymentId?: string;
+  paymentNumber?: string;
+  hasUnpricedLine: boolean;
+}
+
 export interface DistributionPaymentBoard {
   date: string;
   cutoff: string;
@@ -261,16 +302,10 @@ export interface DistributionPaymentBoard {
     plannedAmount: number;
     fundedAmount: number;
     hasUnpricedLine: boolean;
-    /** Which plan Alokasikan/Lepas would act on. planCount > 1 is the anomaly the
-     *  console must refuse to guess through -- disable both actions and say
-     *  why rather than picking one plan silently. */
-    distributionOrderId: string;
-    planCount: number;
-    /** The receipt currently funding this stop, if any -- what Lepas acts
-     *  on. Set even before the receipt is verified (see fundedAmount, which
-     *  only counts a verified one). */
-    fundingPaymentId?: string;
-    fundingPaymentNumber?: string;
+    /** What can be funded or released, one entry per plan and receipt: fund a
+     *  plan's unpaid stops (no paymentId), or release what that receipt funds
+     *  on it. Empty once every stop has left or is on credit. */
+    actions: PaymentBoardAction[];
     state: "paid" | "partial" | "unpaid" | "credit";
     lastPaymentAt?: string;
     late?: boolean;

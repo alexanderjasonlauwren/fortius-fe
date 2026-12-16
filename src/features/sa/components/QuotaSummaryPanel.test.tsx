@@ -141,4 +141,23 @@ describe("branch quota against the Acuan Base SA", () => {
     expect(screen.getByText(/belum diunggah/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Unggah Acuan SA/ })).toBeNull();
   });
+
+  it("renders stacked Base and Fakultatif segments with split label on Fakultatif days", async () => {
+    const withFakultatif: QuotaSummary = {
+      ...summary,
+      today: "2026-11-11",
+      todayQty: 1120,
+      days: [
+        { date: "2026-11-10", qty: 560, baseQty: 560, fakultatifQty: 0, referenceQty: null },
+        { date: "2026-11-11", qty: 1120, baseQty: 560, fakultatifQty: 560, referenceQty: null },
+      ],
+    };
+    await renderPanel(withFakultatif);
+
+    const fakDay = screen.getByLabelText(/11 November 2026/);
+    expect(fakDay.getAttribute("aria-label")).toContain("Base 560 + Fakultatif 560");
+    expect(fakDay.querySelector('[data-segment="base"]')).not.toBeNull();
+    expect(fakDay.querySelector('[data-segment="fakultatif"]')).not.toBeNull();
+    expect(screen.getByText(/Segmen kuning pada batang menandakan tambahan kuota Fakultatif/)).toBeTruthy();
+  });
 });

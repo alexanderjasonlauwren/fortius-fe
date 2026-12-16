@@ -38,16 +38,16 @@ export interface MatrixRow {
   status: string;
   alokasi: number;
   days: MatrixDayCell[];
-  totalNormal: number;
+  totalNormal?: number;
   totalFakultatif: number;
-  sisaAlokasi: number;
-  grandTotal: number;
+  sisaAlokasi?: number;
+  grandTotal?: number;
 }
 
-/** perencanaan / penyaluran: pangkalan x day grid. */
+/** perencanaan / penyaluran / penyaluran-fakultatif: pangkalan x day grid. */
 export interface MatrixSection {
   label: string;
-  kind: "matrix";
+  kind: "matrix" | "fakultatif_matrix";
   days: MatrixDayHeader[];
   rows: MatrixRow[];
   recordsTotal: number;
@@ -109,6 +109,7 @@ export interface Sim3lonLiveApi {
 export const SECTION_ORDER: ReadonlyArray<{ key: string; label: string }> = [
   { key: "perencanaan", label: "Perencanaan" },
   { key: "penyaluran", label: "Penyaluran" },
+  { key: "penyaluran-fakultatif", label: "Penyaluran (Fakultatif)" },
   { key: "penerimaan-agen", label: "Penerimaan Agen" },
   { key: "pangkalan", label: "Pangkalan" },
   { key: "pesanan", label: "Pesanan" },

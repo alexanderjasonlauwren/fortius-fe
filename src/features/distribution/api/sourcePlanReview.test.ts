@@ -10,10 +10,11 @@ const date = "2026-09-19";
 const response = { status: "ready", date, batch_id: "batch", branch_id: "branch", product_id: "product", period_month: "2026-09", unresolved_registration_codes: [], rows: [{ outlet_id: "outlet", outlet_name: "Pangkalan A", product_id: "product", product_name: "LPG 3kg", planned_qty: 50 }] };
 describe("source plan review", () => {
   it("maps public provenance and per-outlet allocations from the new read endpoint", async () => {
-    getOne.mockResolvedValue(response);
+    getOne.mockResolvedValue({ ...response, source_kind: "fakultatif" });
     const review = await sourcePlanReviewHttp.getSourcePlanReview("sa", date);
     expect(getOne).toHaveBeenCalledWith(`/schedule-agreements/sa/outlet-plan-review?date=${date}`);
-    expect(review).toMatchObject({ batchId: "batch", date, status: "ready", rows: [{ outletId: "outlet", jumlah: 50 }] });
+    expect(review).toMatchObject({ batchId: "batch", date, status: "ready", sourceKind: "fakultatif", rows: [{ outletId: "outlet", jumlah: 50 }] });
+    expect(sourcePlanMessage(review)).toContain("Fakultatif");
     const rows = sourceRowsForEmptyDraft({ status: "Draf", tanggal: date, branchId: "branch" } as DistributionPlan, [], review, []);
     expect(rows).toHaveLength(1);
     expect(rows[0].statusBayar).toBe("Belum Lunas");
