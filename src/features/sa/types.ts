@@ -36,6 +36,8 @@ export interface ScheduleAgreement {
   jumlahRencana: number;
   /** Per-product breakdown behind the totals above. See SAProductQuota. */
   products: SAProductQuota[];
+  /** Agreement type code, e.g. "base" or "fakultatif". */
+  jenis: string;
 }
 
 /** One outlet's allocation as an import recorded it, for the detail screen. */

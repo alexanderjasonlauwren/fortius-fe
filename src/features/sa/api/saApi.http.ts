@@ -153,6 +153,7 @@ function toDomain(row: AgreementResponse): ScheduleAgreement {
   return {
     id: row.id,
     nomorSA: row.sa_number,
+    jenis: row.agreement_type,
     supplier: row.supplier_name ?? "—",
     periodeMulai: row.period_start,
     periodeBerakhir: row.period_end,
