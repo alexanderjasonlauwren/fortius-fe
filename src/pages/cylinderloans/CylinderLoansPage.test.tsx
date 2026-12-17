@@ -157,7 +157,15 @@ describe("Pinjaman Tabung", () => {
     ));
   });
 
+  // Removing it would leave more returned than borrowed.
+  it("offers no correction on a borrow that has partly come back", async () => {
+    renderPage();
+    const undo = await screen.findByRole("button", { name: /Koreksi catatan/ });
+    await waitFor(() => expect((undo as HTMLButtonElement).disabled).toBe(true));
+  });
+
   it("needs a reason before it undoes an entry", async () => {
+    api.getLoanBalances.mockResolvedValue([balance({ outstanding: 200 })]);
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /Koreksi catatan/ }));
     const dialog = await screen.findByRole("dialog");

@@ -15,6 +15,8 @@ import { RecordLoanDialog } from "@/features/cylinderloans/components/RecordLoan
 import { MonthlyStatementDialog } from "@/features/cylinderloans/components/MonthlyStatementDialog";
 import { ReverseLoanDialog } from "@/features/cylinderloans/components/ReverseLoanDialog";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
+import { useAuthStore } from "@/features/auth/store/authStore";
+import { getBranches } from "@/features/tenancy/api/tenancyApi";
 import { PERMISSIONS } from "@/features/rbac/permissions";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, PanelHeader, Skeleton } from "@/components/common/Panel";
@@ -22,7 +24,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatDateId, formatNumber } from "@/lib/format";
-import { scopeKey } from "@/lib/scope";
+import { getActingTenant, scopeKey } from "@/lib/scope";
 
 interface Recording {
   kind: LoanKind;
@@ -41,8 +43,20 @@ export function CylinderLoansPage() {
   const balances = useQuery({ queryKey: [...scopeKey(), "cylinder-loans", "balances"], queryFn: getLoanBalances });
   const entries = useQuery({ queryKey: [...scopeKey(), "cylinder-loans", "entries", page], queryFn: () => getLoanEntries(page) });
 
+  // A group company with no branch of its own has nowhere to file an entry.
+  const canReadBranches = useAuthStore((s) => s.hasPermission(PERMISSIONS.BRANCHES_VIEW));
+  const branches = useQuery({
+    queryKey: ["branches", "registry"],
+    queryFn: () => getBranches(getActingTenant()),
+    enabled: canReadBranches,
+  });
+  const noBranch = branches.data?.length === 0;
+
   const open = balances.data ?? [];
   const totalOut = open.reduce((sum, b) => sum + b.outstanding, 0);
+  const repaid = (e: LoanEntry) =>
+    balances.isSuccess && e.eventType === "borrow" &&
+    e.quantity > (open.find((b) => b.supplierId === e.supplierId && b.productId === e.productId)?.outstanding ?? 0);
 
   return (
     <div className="space-y-5">
@@ -51,21 +65,27 @@ export function CylinderLoansPage() {
         title="Pinjaman Tabung"
         description="Tabung yang dipinjam dari SPBE dan dikembalikan. Catat setiap kali pinjam dan setiap kali kembali, lalu cocokkan dengan catatan SPBE. Tidak ada nilai uang."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setStatementOpen(true)}>
               <FileSpreadsheet className="h-4 w-4" /> Rekap bulanan
             </Button>
             <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_CREATE}>
-              <Button variant="outline" onClick={() => setRecording({ kind: "return" })}>
+              <Button variant="outline" disabled={noBranch} onClick={() => setRecording({ kind: "return" })}>
                 <Undo2 className="h-4 w-4" /> Catat kembali
               </Button>
-              <Button onClick={() => setRecording({ kind: "borrow" })}>
+              <Button disabled={noBranch} onClick={() => setRecording({ kind: "borrow" })}>
                 <HandCoins className="h-4 w-4" /> Catat pinjam
               </Button>
             </CanAccess>
           </div>
         }
       />
+
+      {noBranch && (
+        <p className="rounded-sm border border-signal/30 bg-signal-soft px-3 py-2 text-xs text-signal-ink">
+          Perusahaan ini belum punya cabang. Pindah ke perusahaan operasional untuk mencatat pinjaman.
+        </p>
+      )}
 
       <Panel>
         <PanelHeader
@@ -168,7 +188,16 @@ export function CylinderLoansPage() {
                     <td className="px-4 py-2 text-right">
                       {e.eventType !== "reversal" && !e.reversed && (
                         <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_VOID}>
-                          <Button size="sm" variant="ghost" aria-label={`Koreksi catatan ${formatDateId(e.eventDate)}`} onClick={() => setReversing(e)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Koreksi catatan ${formatDateId(e.eventDate)}`}
+                            // Removing a borrow larger than what is still out would
+                            // leave more returned than borrowed.
+                            disabled={repaid(e)}
+                            title={repaid(e) ? "Sudah dikembalikan. Koreksi pengembaliannya lebih dulu." : undefined}
+                            onClick={() => setReversing(e)}
+                          >
                             Koreksi
                           </Button>
                         </CanAccess>

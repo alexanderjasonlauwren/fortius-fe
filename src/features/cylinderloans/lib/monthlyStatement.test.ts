@@ -72,7 +72,18 @@ describe("the monthly statement", () => {
       ["Koreksi (membatalkan kembali)", 25],
     ]);
     expect(lines[lines.length - 1]).toMatchObject({ kind: "closing", balance: 100 });
-    expect(entries(lines).filter((l) => l.status === "dikoreksi")).toHaveLength(2);
+    expect(entries(lines).filter((l) => l.status.startsWith("dikoreksi"))).toHaveLength(2);
+  });
+
+  // The correction is dated when it was made, often a month after the entry.
+  it("says when a corrected entry was corrected, or that it was after this month", () => {
+    const fixed = entry({ eventDate: "2026-12-02", reversed: true });
+    const later = entry({ eventDate: "2026-12-03", reversed: true });
+    const undo = entry({ eventDate: "2026-12-09", eventType: "reversal", reversalOfId: fixed.id });
+
+    const status = entries(buildMonthlyStatement([fixed, later, undo], "2026-12")).map((l) => l.status);
+
+    expect(status).toEqual(["dikoreksi 09/12/2026", "dikoreksi setelah bulan ini", ""]);
   });
 
   it("keeps each lender and product on its own balance", () => {

@@ -52,6 +52,9 @@ const order = (a: LoanEntry, b: LoanEntry) =>
  */
 export function buildMonthlyStatement(entries: LoanEntry[], month: string): StatementLine[] {
   const byId = new Map(entries.map((e) => [e.id, e]));
+  const correctedOn = new Map(
+    entries.filter((e) => e.reversalOfId).map((e) => [e.reversalOfId, e.eventDate.split("-").reverse().join("/")]),
+  );
   const pairs = new Map<string, LoanEntry[]>();
   for (const entry of [...entries].sort(order)) {
     const key = `${entry.supplierId}|${entry.productId}`;
@@ -81,7 +84,7 @@ export function buildMonthlyStatement(entries: LoanEntry[], month: string): Stat
       lines.push({
         kind: "entry", supplier, product, date: entry.eventDate, label: labelFor(entry, byId),
         change, balance, recordedBy: entry.recordedBy, recordedAt: entry.createdAt, notes: entry.notes,
-        status: [entry.reversed ? "dikoreksi" : "", entry.recordedLate ? "dicatat terlambat" : ""].filter(Boolean).join(", "),
+        status: [entry.reversed ? `dikoreksi ${correctedOn.get(entry.id) ?? "setelah bulan ini"}` : "", entry.recordedLate ? "dicatat terlambat" : ""].filter(Boolean).join(", "),
       });
     }
     lines.push({ kind: "closing", supplier, product, balance });

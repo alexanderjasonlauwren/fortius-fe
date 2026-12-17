@@ -45,7 +45,8 @@ export function MonthlyStatementDialog({ open, onClose }: { open: boolean; onClo
         [
           { header: "Pemberi", value: (l: StatementLine) => l.supplier, width: 24 },
           { header: "Produk", value: (l: StatementLine) => l.product, width: 22 },
-          { header: "Tanggal", value: (l: StatementLine) => (l.kind === "entry" ? l.date : ""), width: 12 },
+          // Local midnight, so the cell is that calendar day in any zone.
+          { header: "Tanggal", value: (l: StatementLine) => (l.kind === "entry" ? new Date(`${l.date}T00:00`) : null), type: "date", width: 12 },
           {
             header: "Keterangan",
             value: (l: StatementLine) =>
