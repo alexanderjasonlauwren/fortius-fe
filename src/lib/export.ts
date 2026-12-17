@@ -5,6 +5,7 @@
  * them in the browser so every "Unduh" button in the console actually produces
  * a file the user can open.
  */
+import { strToU8, zipSync } from "fflate";
 
 function download(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -84,37 +85,78 @@ function xmlEscape(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function excelCell(value: ExcelValue, type: ExcelColumn<unknown>["type"]) {
-  if (value == null || value === "") return `<Cell/>`;
+// Cell formats, by their position in STYLES' cellXfs.
+const STYLE = { header: 1, number: 2, currency: 3, date: 4 };
+
+const STYLES = `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="&quot;Rp&quot;\\ #,##0"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>
+<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF171A16"/></patternFill></fill></fills>
+<borders count="1"><border/></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs>
+<cellXfs count="5">
+<xf applyAlignment="1"><alignment vertical="top"/></xf>
+<xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="165" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="166" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
+</cellXfs>
+</styleSheet>`;
+
+/** A, B, … Z, AA, AB: the letters a spreadsheet names a column by. */
+function columnName(index: number): string {
+  const letter = String.fromCharCode(65 + (index % 26));
+  return index < 26 ? letter : columnName(Math.floor(index / 26) - 1) + letter;
+}
+
+/** Days since 30 December 1899, read off the local calendar and clock. */
+function excelSerial(d: Date): number {
+  const local = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes());
+  return local / 86_400_000 + 25_569;
+}
+
+function textCell(ref: string, text: string, style?: number): string {
+  const s = style ? ` s="${style}"` : "";
+  return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(text)}</t></is></c>`;
+}
+
+function excelCell(ref: string, value: ExcelValue, type: ExcelColumn<unknown>["type"]): string {
+  if (value == null || value === "") return "";
 
   if (type === "number" || type === "currency") {
     const n = typeof value === "number" ? value : Number(value);
-    if (!Number.isFinite(n)) return `<Cell><Data ss:Type="String">${xmlEscape(String(value))}</Data></Cell>`;
-    const style = type === "currency" ? "rp" : "num";
-    return `<Cell ss:StyleID="${style}"><Data ss:Type="Number">${n}</Data></Cell>`;
+    if (!Number.isFinite(n)) return textCell(ref, String(value));
+    return `<c r="${ref}" s="${STYLE[type]}"><v>${n}</v></c>`;
   }
 
   if (type === "date") {
     const d = value instanceof Date ? value : new Date(String(value));
-    if (Number.isNaN(d.getTime()))
-      return `<Cell><Data ss:Type="String">${xmlEscape(String(value))}</Data></Cell>`;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-      d.getHours(),
-    )}:${pad(d.getMinutes())}:00.000`;
-    return `<Cell ss:StyleID="dt"><Data ss:Type="DateTime">${iso}</Data></Cell>`;
+    if (Number.isNaN(d.getTime())) return textCell(ref, String(value));
+    return `<c r="${ref}" s="${STYLE.date}"><v>${excelSerial(d)}</v></c>`;
   }
 
-  return `<Cell><Data ss:Type="String">${xmlEscape(String(value))}</Data></Cell>`;
+  return textCell(ref, String(value));
+}
+
+const RELS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const SHEET_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+
+/** A workbook of one sheet: the parts an .xlsx file is zipped from. */
+function workbook(sheetName: string, sheet: string): Record<string, string> {
+  return {
+    "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${SHEET_TYPE}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${SHEET_TYPE}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${SHEET_TYPE}.styles+xml"/></Types>`,
+    "_rels/.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/_rels/workbook.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RELS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RELS}/styles" Target="styles.xml"/></Relationships>`,
+    "xl/workbook.xml": `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RELS}"><sheets><sheet name="${xmlEscape(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/styles.xml": STYLES,
+    "xl/worksheets/sheet1.xml": sheet,
+  };
 }
 
 /**
- * Writes a real spreadsheet rather than a CSV.
- *
- * Uses SpreadsheetML 2003, which Excel and LibreOffice open natively and which
- * needs no dependency — the point being that numbers arrive as numbers and
+ * Writes a real spreadsheet rather than a CSV: numbers arrive as numbers and
  * dates as dates, so the recipient can sum a column or pivot it without
- * re-typing anything. A CSV loses all of that.
+ * re-typing anything.
  */
 export function exportExcel<T>(
   filename: string,
@@ -122,53 +164,25 @@ export function exportExcel<T>(
   columns: ExcelColumn<T>[],
   rows: T[],
 ) {
-  const header = columns
-    .map((c) => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${xmlEscape(c.header)}</Data></Cell>`)
-    .join("");
-
+  const header = columns.map((c, i) => textCell(`${columnName(i)}1`, c.header, STYLE.header)).join("");
   const body = rows
-    .map(
-      (row) =>
-        `<Row>${columns.map((c) => excelCell(c.value(row), c.type)).join("")}</Row>`,
-    )
+    .map((row, r) => {
+      const cells = columns.map((c, i) => excelCell(`${columnName(i)}${r + 2}`, c.value(row), c.type));
+      return `<row r="${r + 2}">${cells.join("")}</row>`;
+    })
     .join("");
-
   const cols = columns
-    .map((c) => `<Column ss:AutoFitWidth="0" ss:Width="${(c.width ?? 16) * 7}"/>`)
+    .map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.width ?? 16}" customWidth="1"/>`)
     .join("");
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:o="urn:schemas-microsoft-com:office:office"
- xmlns:x="urn:schemas-microsoft-com:office:excel"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Top"/><Font ss:FontName="Calibri" ss:Size="11"/></Style>
-  <Style ss:ID="hdr">
-   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
-   <Interior ss:Color="#171A16" ss:Pattern="Solid"/>
-   <Alignment ss:Vertical="Center"/>
-  </Style>
-  <Style ss:ID="num"><NumberFormat ss:Format="#,##0"/></Style>
-  <Style ss:ID="rp"><NumberFormat ss:Format="&quot;Rp&quot;\\ #,##0"/></Style>
-  <Style ss:ID="dt"><NumberFormat ss:Format="dd/mm/yyyy"/></Style>
- </Styles>
- <Worksheet ss:Name="${xmlEscape(sheetName).slice(0, 31)}">
-  <Table>
-   ${cols}
-   <Row ss:Height="20">${header}</Row>
-   ${body}
-  </Table>
-  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
-   <FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal>
-   <TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane>
-  </WorksheetOptions>
- </Worksheet>
-</Workbook>`;
+  const sheet = `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData><row r="1" ht="20" customHeight="1">${header}</row>${body}</sheetData></worksheet>`;
 
-  download(new Blob([xml], { type: "application/vnd.ms-excel;charset=utf-8" }),
-    filename.endsWith(".xls") ? filename : `${filename}.xls`);
+  // Excel refuses these characters in a sheet name, and more than 31.
+  const name = sheetName.replace(/[[\]:*?/\\]/g, "").slice(0, 31) || "Sheet1";
+  const parts = Object.fromEntries(Object.entries(workbook(name, sheet)).map(([path, xml]) => [path, strToU8(xml)]));
+
+  download(new Blob([new Uint8Array(zipSync(parts))], { type: `${SHEET_TYPE}.sheet` }),
+    filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`);
 }
 
 export function exportJson(filename: string, data: unknown) {
