@@ -144,6 +144,9 @@ export interface PlanOption {
   disabled?: boolean;
   /** Agreement kind code when this option represents a Schedule Agreement. */
   agreementType?: string;
+  /** The month a Schedule Agreement option covers, YYYY-MM-DD. */
+  periodStart?: string;
+  periodEnd?: string;
 }
 
 /** One date in the latest applied SIM3LON batch with Fakultatif qty not yet planned. */

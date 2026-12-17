@@ -226,6 +226,7 @@ interface AgreementListResponse {
   agreement_type?: string;
   supplier_name?: string;
   sa_status: string;
+  period_start: string;
   period_end: string;
   total_quota_qty: number;
   allocated_quota_qty: number;
@@ -1072,6 +1073,8 @@ async function getActiveSaOptions(): Promise<PlanOption[]> {
       sublabel: [kindLabel, sa.supplier_name ?? "—", `sisa ${formatNumber(sisa)}`].filter(Boolean).join(" · "),
       disabled: sisa <= 0,
       agreementType: sa.agreement_type,
+      periodStart: sa.period_start.slice(0, 10),
+      periodEnd: sa.period_end.slice(0, 10),
     };
   });
 }

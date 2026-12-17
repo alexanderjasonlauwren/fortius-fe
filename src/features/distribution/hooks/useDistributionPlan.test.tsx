@@ -33,6 +33,16 @@ beforeEach(() => {
   state.createSource.mockImplementation(async () => { state.plans = [plan]; return plan; });
 });
 afterEach(cleanup);
+describe("the plan opened on arrival", () => {
+  // The list hides cancelled plans, so opening one shows a plan that is not there.
+  it("is never a cancelled one while another is listed", async () => {
+    state.plans = [{ ...plan, id: "gone", status: "Batal" }, { ...plan, id: "live", status: "Terkonfirmasi" }];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}>{children}</QueryClientProvider></MemoryRouter>;
+    const { result } = renderHook(useDistributionPlan, { wrapper });
+    await waitFor(() => expect(result.current.selectedPlanId).toBe("live"));
+  });
+});
 describe("source-backed plan creation", () => {
   it("does not leave an empty plan when source review fails", async () => {
     state.review.mockRejectedValue(new Error("network"));

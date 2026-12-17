@@ -7,6 +7,7 @@ import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { syncLivePenyaluran } from "@/features/sa/api/saApi";
 import { currentJakartaMonth } from "@/features/sa/lib/period";
 import { PERMISSIONS } from "@/features/rbac/permissions";
+import { saForDate } from "@/features/distribution/lib/saForDate";
 import { useDistributionPlan } from "@/features/distribution/hooks/useDistributionPlan";
 import { PlanListPanel } from "@/features/distribution/components/PlanListPanel";
 import { PlanDetailPanel } from "@/features/distribution/components/PlanDetailPanel";
@@ -358,7 +359,7 @@ export function DistributionPage() {
               selectedId={selectedPlanId}
               onSelect={setSelectedPlanId}
               onCreate={() => {
-                setNewSaId(saOptions.find((s) => !s.disabled)?.id ?? "");
+                setNewSaId(saForDate(saOptions, saOptions.find((s) => !s.disabled)?.id ?? "", newDate));
                 setCreating(true);
               }}
             />
@@ -411,7 +412,10 @@ export function DistributionPage() {
                 id="tanggal"
                 type="date"
                 value={newDate}
-                onChange={(e) => setNewDate(e.target.value)}
+                onChange={(e) => {
+                  setNewDate(e.target.value);
+                  setNewSaId(saForDate(saOptions, newSaId, e.target.value));
+                }}
               />
             </Field>
 

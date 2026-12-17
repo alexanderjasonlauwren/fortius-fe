@@ -87,6 +87,9 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
   const hasReference = summary.referenceQty !== null;
   const hasFakultatif = summary.days.some((day) => (day.fakultatifQty ?? 0) > 0);
   const peak = Math.max(0, ...summary.days.map((day) => Math.max(day.qty, day.referenceQty ?? 0)));
+  // "1.120" is wider than a day's column and ran into its neighbours. Upright
+  // figures fit, where wider columns would push the month's end out of view.
+  const upright = peak >= 1000;
   // SIM3LON already holds a schedule for coming dates. Shown apart
   // from what was distributed, never added to it: until the date passes it is
   // a plan, and counting it would shrink Sisa for cylinders still in the depot.
@@ -157,6 +160,7 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
                   <span
                     className={cn(
                       "data text-2xs",
+                      upright && "h-9 rotate-180 [writing-mode:vertical-rl]",
                       isShort ? "text-rust-ink" : isToday ? "text-ink" : "text-ink-muted",
                       isToday && "font-semibold",
                     )}

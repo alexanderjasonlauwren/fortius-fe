@@ -71,7 +71,8 @@ export function useDistributionPlan() {
       const plans = planList.data;
       if (!plans?.length) return null;
       if (picked && plans.some((p) => p.id === picked)) return picked;
-      return (plans.find((p) => p.status === "Draf") ?? plans[0]).id;
+      // Never a cancelled one: the list hides those until asked.
+      return (plans.find((p) => p.status === "Draf") ?? plans.find((p) => p.status !== "Batal"))?.id ?? null;
     },
   );
   const setSelectedPlanId = (planId: string | null) => {

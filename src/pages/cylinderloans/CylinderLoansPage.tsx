@@ -34,6 +34,9 @@ interface Recording {
 const EVENT_LABEL = { borrow: "Pinjam", return: "Kembali", reversal: "Koreksi" } as const;
 const EVENT_VARIANT = { borrow: "warning", return: "success", reversal: "draft" } as const;
 
+/** A table row read as a card on a phone, where the columns do not fit. */
+const CARD = "max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3";
+
 export function CylinderLoansPage() {
   const [recording, setRecording] = useState<Recording | null>(null);
   const [reversing, setReversing] = useState<LoanEntry | null>(null);
@@ -102,8 +105,8 @@ export function CylinderLoansPage() {
           <p className="p-6 text-center text-sm text-ink-muted">Semua tabung sudah kembali.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
+            <table className="w-full text-sm max-sm:block">
+              <thead className="max-sm:hidden">
                 <tr className="border-b border-line text-2xs uppercase tracking-wide text-ink-muted">
                   <th className="px-4 py-2 text-left font-semibold">Pemberi pinjaman</th>
                   <th className="px-4 py-2 text-left font-semibold">Produk</th>
@@ -112,13 +115,15 @@ export function CylinderLoansPage() {
                   <th className="px-4 py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-sm:block">
                 {open.map((b) => (
-                  <tr key={`${b.supplierId}:${b.productId}`} className="border-b border-line">
-                    <td className="px-4 py-2 text-ink">{b.supplierName}</td>
-                    <td className="px-4 py-2 text-ink">{b.productName}</td>
-                    <td className="data px-4 py-2 text-right text-ink">{formatNumber(b.outstanding)}</td>
-                    <td className="px-4 py-2">
+                  <tr key={`${b.supplierId}:${b.productId}`} className={cn("border-b border-line", CARD)}>
+                    <td className="px-4 py-2 text-ink max-sm:p-0 max-sm:font-semibold">{b.supplierName}</td>
+                    <td className="px-4 py-2 text-ink max-sm:p-0">{b.productName}</td>
+                    <td className="data px-4 py-2 text-right text-ink max-sm:w-full max-sm:p-0 max-sm:text-left">
+                      {formatNumber(b.outstanding)}<span className="text-xs text-ink-muted sm:hidden"> belum kembali</span>
+                    </td>
+                    <td className="px-4 py-2 max-sm:p-0">
                       <span className="mr-2 text-xs text-ink-muted">{formatDateId(b.openSince)}</span>
                       {b.daysOpen >= 1 ? (
                         <StatusBadge variant="danger" label={`Lewat ${b.daysOpen} hari`} />
@@ -126,7 +131,7 @@ export function CylinderLoansPage() {
                         <StatusBadge variant="warning" label="Hari ini" />
                       )}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-2 text-right max-sm:ml-auto max-sm:p-0">
                       <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_CREATE}>
                         <Button
                           size="sm"
@@ -158,8 +163,8 @@ export function CylinderLoansPage() {
           <p className="p-6 text-center text-sm text-ink-muted">Belum ada pinjaman tabung yang dicatat.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
+            <table className="w-full text-sm max-sm:block">
+              <thead className="max-sm:hidden">
                 <tr className="border-b border-line text-2xs uppercase tracking-wide text-ink-muted">
                   <th className="px-4 py-2 text-left font-semibold">Tanggal</th>
                   <th className="px-4 py-2 text-left font-semibold">Jenis</th>
@@ -170,22 +175,22 @@ export function CylinderLoansPage() {
                   <th className="px-4 py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-sm:block">
                 {entries.data!.items.map((e) => (
-                  <tr key={e.id} className={cn("border-b border-line", e.reversed && "text-ink-muted")}>
-                    <td className="px-4 py-2 text-xs">{formatDateId(e.eventDate)}</td>
-                    <td className="px-4 py-2">
+                  <tr key={e.id} className={cn("border-b border-line", CARD, e.reversed && "text-ink-muted")}>
+                    <td className="px-4 py-2 text-xs max-sm:p-0">{formatDateId(e.eventDate)}</td>
+                    <td className="px-4 py-2 max-sm:p-0">
                       <StatusBadge variant={EVENT_VARIANT[e.eventType]} label={EVENT_LABEL[e.eventType]} />
                     </td>
-                    <td className={cn("data px-4 py-2 text-right", e.reversed && "line-through")}>{formatNumber(e.quantity)}</td>
-                    <td className="px-4 py-2">{e.supplierName} · {e.productName}</td>
-                    <td className="px-4 py-2 text-xs">{e.recordedBy ?? "—"}</td>
-                    <td className="px-4 py-2 text-xs">
+                    <td className={cn("data px-4 py-2 text-right max-sm:p-0", e.reversed && "line-through")}>{formatNumber(e.quantity)}</td>
+                    <td className="px-4 py-2 max-sm:w-full max-sm:p-0">{e.supplierName} · {e.productName}</td>
+                    <td className="px-4 py-2 text-xs max-sm:p-0">{e.recordedBy ?? "—"}</td>
+                    <td className="px-4 py-2 text-xs max-sm:p-0">
                       {e.reversed && <span className="mr-2 text-ink-muted">dikoreksi</span>}
                       {e.recordedLate && <span className="mr-2 text-signal-ink">dicatat terlambat</span>}
                       {e.notes}
                     </td>
-                    <td className="px-4 py-2 text-right">
+                    <td className="px-4 py-2 text-right max-sm:ml-auto max-sm:p-0">
                       {e.eventType !== "reversal" && !e.reversed && (
                         <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_VOID}>
                           <Button
