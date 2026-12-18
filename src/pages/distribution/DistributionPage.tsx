@@ -352,7 +352,9 @@ export function DistributionPage() {
         <AllocationMatrixPanel />
       ) : (
         <div className="grid min-h-[36rem] grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-3">
+          {/* Pinned under the 4rem header at its own height, so a long month of
+              plans scrolls inside the list and the detail beside it stays in view. */}
+          <div className="lg:sticky lg:top-20 lg:col-span-3 lg:h-[calc(100vh-6rem)] lg:self-start">
             <PlanListPanel
               plans={planList}
               isLoading={isLoadingList}
