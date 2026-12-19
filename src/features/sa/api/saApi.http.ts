@@ -49,6 +49,7 @@ interface AgreementResponse {
   total_quota_qty: number;
   allocated_quota_qty: number;
   used_quota_qty: number;
+  plan_count: number;
   products: AgreementProductQuota[];
   notes?: string;
   version: number;
@@ -153,6 +154,7 @@ function toDomain(row: AgreementResponse): ScheduleAgreement {
   return {
     id: row.id,
     nomorSA: row.sa_number,
+    jenis: row.agreement_type,
     supplier: row.supplier_name ?? "—",
     periodeMulai: row.period_start,
     periodeBerakhir: row.period_end,
@@ -172,9 +174,7 @@ function toDomain(row: AgreementResponse): ScheduleAgreement {
     // things, and only one of them settles an argument.
     diunggahOleh: row.source === "manual" ? "Entri manual" : row.source,
     diunggahPada: row.created_at,
-    // Plans drawing on this agreement. Not exposed yet; 0 rather than a
-    // fabricated count.
-    jumlahRencana: 0,
+    jumlahRencana: row.plan_count,
     products: (row.products ?? []).map((p) => ({
       productId: p.product_id,
       productName: p.product_name,

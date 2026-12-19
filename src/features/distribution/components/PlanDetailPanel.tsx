@@ -241,6 +241,8 @@ export function PlanDetailPanel({
   const [dasar, setDasar] = useResettableState<string | null>([rows, plan?.id], () => null);
 
   const editable = plan?.status === "Draf";
+  // The service refuses to cancel while a truck is out with the plan's load.
+  const ritOut = rows.some((r) => r.tripStatus === "dispatched");
   // Choosing who drives and in which truck is its own permission
   // (distribution.assign.distribution_orders): someone may shape the day's
   // stops without deciding the crew. Without it the crew is shown, not edited.
@@ -644,7 +646,13 @@ export function PlanDetailPanel({
                 </Button>
               </>
             ) : plan.status === "Terkonfirmasi" ? (
-              <Button variant="outline" size="sm" onClick={onCancelPlan}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onCancelPlan}
+                disabled={ritOut}
+                title={ritOut ? "Rit masih di jalan. Tutup rit itu dulu di Monitoring Distribusi." : undefined}
+              >
                 <XCircle className="h-3.5 w-3.5" />
                 Batalkan
               </Button>

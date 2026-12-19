@@ -58,6 +58,8 @@ interface ReminderSettingsResponse {
   plan_unconfirmed_hour: number;
   order_pending_enabled: boolean;
   order_pending_threshold: number;
+  cylinder_loan_enabled: boolean;
+  cylinder_loan_hour: number;
   routes: RouteWire[];
   version: number;
 }
@@ -109,6 +111,11 @@ const RULE_WIRE: Record<
     enabled: "order_pending_enabled",
     threshold: "order_pending_threshold",
   },
+  cylinderLoan: {
+    rule: "cylinder_loan_overdue",
+    enabled: "cylinder_loan_enabled",
+    threshold: "cylinder_loan_hour",
+  },
 };
 
 const RULE_KEYS = Object.keys(RULE_WIRE) as ReminderRuleKey[];
@@ -122,6 +129,7 @@ const SUBJECT_RULE: Record<string, ReminderRuleKey> = {
   "delivery:deliveries": "deliveryDelay",
   "reminder:distribution_orders": "planUnconfirmed",
   "approval:orders": "orderPending",
+  "alert:suppliers": "cylinderLoan",
 };
 
 function toNotification(row: NotificationResponse): Notification {

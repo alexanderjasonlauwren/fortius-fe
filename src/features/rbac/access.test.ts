@@ -107,6 +107,8 @@ describe("the driver console", () => {
       "distribution.read.delivery_proofs", "distribution.create.delivery_proofs",
       "distribution.create.gps_tracks",
       "inventory.read.stock_movements", "inventory.create.stock_movements",
+      // Tabung borrowed from the SPBE: the driver reports each one from Rute Saya.
+      "inventory.read.cylinder_loans", "inventory.create.cylinder_loans",
       "distribution.read.expenses", "distribution.create.expenses",
       "finance.read.expense_categories",
       "ocr.create.ocr_inbox", "ocr.read.ocr_extractions", "ocr.read.ocr_archive",
@@ -115,6 +117,8 @@ describe("the driver console", () => {
 
     expect(usesDriverConsole(seededDriverRole)).toBe(true);
     expect(landingPathFor(seededDriverRole)).toBe("/sopir");
+    // The loans live on Rute Saya; the office's Pinjaman Tabung page is not in a driver's menu.
+    expect(navGroupsFor(seededDriverRole).flatMap((g) => g.items).map((i) => i.href)).not.toContain("/cylinder-loans");
   });
 
   // Pengaturan is the agency's profile and operating rules; a sopir's own

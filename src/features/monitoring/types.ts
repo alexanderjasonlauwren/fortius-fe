@@ -52,6 +52,8 @@ export interface MonitoringRow {
   /** The stop's surat jalan, one per product. Proof photos hang off these. */
   suratJalan: { id: string; kode: string }[];
   outletId: string;
+  /** The rit this stop belongs to. */
+  tripId: string;
   outlet: string;
   alamat: string;
   driverId: string;

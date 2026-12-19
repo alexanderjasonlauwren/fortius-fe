@@ -17,6 +17,8 @@ import { scopeKey } from "@/lib/scope";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { DELIVERY_PHOTO_ACCEPT } from "@/features/attachments/api/attachmentApi";
 import { PERMISSIONS } from "@/features/rbac/permissions";
+import { CanAccess } from "@/features/rbac/components/CanAccess";
+import { DriverLoanPanel } from "@/features/cylinderloans/components/DriverLoanPanel";
 import {
   arriveStop,
   checkLocation,
@@ -262,6 +264,12 @@ export function SopirPage() {
         title="Rute Saya"
         description={formatDateLong(new Date())}
       />
+
+      {/* Borrowing from the SPBE does not wait for a run: a driver may borrow
+          before any stop exists, so this sits outside the run's own states. */}
+      <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_CREATE}>
+        <DriverLoanPanel />
+      </CanAccess>
 
       {run.isLoading ? (
         <div className="space-y-3">

@@ -593,7 +593,8 @@ export function DistribusiMap({
           {activeDrivers} armada berjalan
         </span>
         <span className="rounded-sm border border-line bg-panel/95 px-2.5 py-1 text-2xs font-semibold text-ink-muted">
-          <span className="data">{rows.length}</span> outlet
+          {/* Rows are stops; a mid-rit top-up puts one outlet on two of them. */}
+          <span className="data">{new Set(rows.map((row) => row.outletId)).size}</span> outlet
         </span>
       </div>
 

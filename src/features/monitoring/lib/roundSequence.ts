@@ -15,7 +15,7 @@ export interface RoundSequence {
   stops: RoundStop[];
   byOutlet: Map<string, RoundStop>;
   /**
-   * True when the window holds exactly one visit per outlet — i.e. one round.
+   * True when no outlet is visited on two different rits — i.e. one round.
    * Widen the board to seven days and a driver accumulates repeat visits, at
    * which point the ordinals stop describing anything a truck actually drives.
    */
@@ -61,15 +61,13 @@ export function buildRoundSequence(
 
   if (mine.length === 0) return EMPTY;
 
+  // A mid-rit top-up puts a pangkalan on the rit twice; only its first visit
+  // still to be made is the one being driven to.
+  const next = mine.findIndex((row) => row.status !== "Selesai" && row.outletId === nextOutletId);
   const stops: RoundStop[] = mine.map((row, i) => ({
     outletId: row.outletId,
     order: i + 1,
-    state:
-      row.status === "Selesai"
-        ? "done"
-        : row.outletId === nextOutletId
-          ? "next"
-          : "pending",
+    state: row.status === "Selesai" ? "done" : i === next ? "next" : "pending",
     row,
   }));
 
@@ -77,10 +75,9 @@ export function buildRoundSequence(
   // outlet is the one worth putting on a map pin.
   const byOutlet = new Map(stops.map((s) => [s.outletId, s]));
 
-  // One round visits an outlet once. Fewer keys than stops means the window is
-  // several rounds stacked together, and the ordinals collide on whichever
-  // visit was written last.
-  const isSingleRound = byOutlet.size === stops.length;
+  // The same outlet on two rits means the window is several rounds stacked
+  // together, and the ordinals collide on whichever visit was written last.
+  const isSingleRound = stops.every((s) => byOutlet.get(s.outletId)?.row.tripId === s.row.tripId);
 
   return {
     stops,

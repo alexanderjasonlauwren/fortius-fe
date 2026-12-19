@@ -16,7 +16,7 @@ afterEach(cleanup);
  * only on the ones closed past the geofence.
  */
 const row = (kode: string, lokasi?: FilingLocation): MonitoringRow => ({
-  id: kode, kode, suratJalan: [{ id: `${kode}-sj`, kode }], outletId: "o", outlet: `Pangkalan ${kode}`,
+  id: kode, kode, suratJalan: [{ id: `${kode}-sj`, kode }], outletId: "o", tripId: "t1", outlet: `Pangkalan ${kode}`,
   alamat: "", driverId: "d", driver: "Ishak", jamRencana: "", urutan: 1, target: 50, realisasi: 50,
   pencapaianPersen: 100, status: "Selesai", coord: { lat: 0, lng: 0 }, lokasi, version: 1,
 });

@@ -87,6 +87,9 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
   const hasReference = summary.referenceQty !== null;
   const hasFakultatif = summary.days.some((day) => (day.fakultatifQty ?? 0) > 0);
   const peak = Math.max(0, ...summary.days.map((day) => Math.max(day.qty, day.referenceQty ?? 0)));
+  // "1.120" is wider than a day's column and ran into its neighbours. Upright
+  // figures fit, where wider columns would push the month's end out of view.
+  const upright = peak >= 1000;
   // SIM3LON already holds a schedule for coming dates. Shown apart
   // from what was distributed, never added to it: until the date passes it is
   // a plan, and counting it would shrink Sisa for cylinders still in the depot.
@@ -134,7 +137,7 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
               // Below target: what was distributed (or is scheduled) under the
               // PDF's figure for the date. An unscheduled future date is open,
               // not short.
-              const isShort = day.referenceQty !== null && day.qty < day.referenceQty && (!isFuture || isScheduled);
+              const isShort = belowTarget(summary, day);
               const fakQty = day.fakultatifQty ?? 0;
               const baseQty = day.baseQty ?? Math.max(0, day.qty - fakQty);
               const splitText =
@@ -157,6 +160,7 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
                   <span
                     className={cn(
                       "data text-2xs",
+                      upright && "h-9 rotate-180 [writing-mode:vertical-rl]",
                       isShort ? "text-rust-ink" : isToday ? "text-ink" : "text-ink-muted",
                       isToday && "font-semibold",
                     )}
@@ -225,6 +229,25 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
             })}
           </ol>
         </div>
+        <ul aria-label="Legenda kuota harian" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-muted">
+          <LegendItem label="Kuota Base" marker="size-3 rounded-t-sm bg-ink/60" />
+          {hasFakultatif && <LegendItem label="Kuota Fakultatif" marker="size-3 rounded-t-sm bg-signal" />}
+          {scheduled.length > 0 && (
+            <LegendItem label="Terjadwal" marker="size-3 rounded-t-sm border border-b-0 border-dashed border-ink-muted" />
+          )}
+          {summary.days.some(day => day.qty === 0 && !isAfterToday(summary, day.date)) && (
+            <LegendItem label="Tidak ada penyaluran" marker="data text-base leading-none" symbol="–" />
+          )}
+          {summary.days.some(day => day.qty === 0 && isAfterToday(summary, day.date)) && (
+            <LegendItem label="Belum ada jadwal" marker="data text-base leading-none" symbol="·" />
+          )}
+          {summary.days.some(day => (day.referenceQty ?? 0) > 0) && (
+            <LegendItem label="Target Acuan SA" marker="h-0.5 w-4 bg-ink" />
+          )}
+          {summary.days.some(day => belowTarget(summary, day)) && (
+            <LegendItem label="Di bawah target" marker="h-0.5 w-4 bg-rust" />
+          )}
+        </ul>
         <p className="text-xs leading-relaxed text-ink-muted">
           Setiap kolom adalah jumlah {unit} yang disalurkan ke pangkalan pada tanggal itu, menurut Penyaluran SIM3LON.
           Tanggal mendatang yang sudah terjadwal di SIM3LON tampil bergaris putus-putus dan belum dihitung tersalurkan;
@@ -382,6 +405,19 @@ function AllocationMonth({ summary, onUploadReference }: {
       </div>
     </>
   );
+}
+
+function LegendItem({ label, marker, symbol }: { label: string; marker: string; symbol?: string }) {
+  return (
+    <li className="inline-flex items-center gap-1.5">
+      <span aria-hidden className={marker}>{symbol}</span>
+      <span>{label}</span>
+    </li>
+  );
+}
+
+function belowTarget(summary: QuotaSummary, day: QuotaSummary["days"][number]) {
+  return day.referenceQty !== null && day.qty < day.referenceQty && (!isAfterToday(summary, day.date) || day.qty > 0);
 }
 
 /** Strictly after today: today's figure is already counted as distributed. */
