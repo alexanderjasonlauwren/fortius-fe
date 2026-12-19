@@ -13,12 +13,12 @@ describe("the Beranda tabung tile", () => {
   it("names the oldest open day and how long it has been out, and stands out", () => {
     const view = describeLoanTile({ outstanding: 90, openSince: "2026-12-12", daysOpen: 3 });
     expect(view.tone).toBe("signal");
-    expect(view.hint).toBe("Paling lama sejak 12 Des 2026 · lewat 3 hari");
+    expect(view.hint).toBe("Paling lama sejak 12 Des 2026, sudah 3 hari");
   });
 
   it("does not call a loan made today late", () => {
     const view = describeLoanTile({ outstanding: 200, openSince: "2026-12-15", daysOpen: 0 });
-    expect(view.hint).toBe("Dipinjam 15 Des 2026, belum lewat hari ini");
+    expect(view.hint).toBe("Dipinjam 15 Des 2026, hari ini");
     expect(view.hint).not.toMatch(/lewat \d/);
   });
 });

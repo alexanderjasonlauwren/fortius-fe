@@ -166,6 +166,13 @@ export const NAV_GROUPS: NavGroup[] = [
         permission: MONITORING_PERMISSIONS,
       },
       {
+        name: "Pinjaman Tabung",
+        href: "/cylinder-loans",
+        icon: Repeat2,
+        hint: "Tabung yang dipinjam dari SPBE dan dikembalikan, supaya tidak ada yang terlewat",
+        permission: PERMISSIONS.CYLINDER_LOANS_VIEW,
+      },
+      {
         name: "SIM3LON",
         href: "/integration/sim3lon",
         icon: Network,
@@ -254,13 +261,6 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Boxes,
         hint: "Stok per produk dengan harga rata-rata, saldo awal, dan stok opname",
         permission: PERMISSIONS.INVENTORY_VIEW,
-      },
-      {
-        name: "Pinjaman Tabung",
-        href: "/cylinder-loans",
-        icon: Repeat2,
-        hint: "Tabung yang dipinjam dari SPBE dan dikembalikan, supaya tidak ada yang terlewat",
-        permission: PERMISSIONS.CYLINDER_LOANS_VIEW,
       },
       {
         name: "Kas & Bank",

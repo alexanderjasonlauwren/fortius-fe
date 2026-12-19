@@ -354,7 +354,7 @@ describe("tabung dipinjam dari SPBE", () => {
     fireEvent.click(await within(dialog).findByRole("combobox", { name: /Produk tabung/ }));
     fireEvent.click(await screen.findByRole("option", { name: /LPG3/ }));
     fireEvent.change(within(dialog).getByLabelText(/Jumlah tabung/), { target: { value: "200" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Simpan pinjaman" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Simpan peminjaman" }));
 
     await waitFor(() => expect(loanApi.recordLoan).toHaveBeenCalledWith(
       expect.objectContaining({ supplierId: "sup-1", productId: "lpg3", kind: "borrow", quantity: 200 }),

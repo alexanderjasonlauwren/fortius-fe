@@ -24,9 +24,9 @@ export function describeLoanTile({ outstanding, openSince, daysOpen }: LoanTileF
   const since = openSince ? formatDateId(openSince) : null;
   const hint =
     daysOpen >= 1 && since
-      ? `Paling lama sejak ${since} · lewat ${daysOpen} hari`
+      ? `Paling lama sejak ${since}, sudah ${daysOpen} hari`
       : since
-        ? `Dipinjam ${since}, belum lewat hari ini`
+        ? `Dipinjam ${since}, hari ini`
         : "Belum dikembalikan";
   return { value: String(outstanding), hint, tone: "signal" };
 }

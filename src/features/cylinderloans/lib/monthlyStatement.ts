@@ -32,10 +32,10 @@ function signedChange(entry: LoanEntry, byId: Map<string, LoanEntry>): number {
 }
 
 function labelFor(entry: LoanEntry, byId: Map<string, LoanEntry>): string {
-  if (entry.eventType === "borrow") return "Pinjam";
-  if (entry.eventType === "return") return "Kembali";
+  if (entry.eventType === "borrow") return "Peminjaman";
+  if (entry.eventType === "return") return "Pengembalian";
   const undone = entry.reversalOfId ? byId.get(entry.reversalOfId) : undefined;
-  return undone ? `Koreksi (membatalkan ${undone.eventType === "borrow" ? "pinjam" : "kembali"})` : "Koreksi";
+  return undone ? `Koreksi (membatalkan ${undone.eventType === "borrow" ? "peminjaman" : "pengembalian"})` : "Koreksi";
 }
 
 const order = (a: LoanEntry, b: LoanEntry) =>

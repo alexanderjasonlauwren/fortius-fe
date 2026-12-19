@@ -38,8 +38,8 @@ describe("the monthly statement", () => {
 
     expect(lines[0]).toMatchObject({ kind: "opening", balance: 60 });
     expect(entries(lines).map((l) => [l.label, l.change, l.balance])).toEqual([
-      ["Pinjam", 200, 260],
-      ["Kembali", -150, 110],
+      ["Peminjaman", 200, 260],
+      ["Pengembalian", -150, 110],
     ]);
     expect(lines[lines.length - 1]).toMatchObject({ kind: "closing", balance: 110 });
   });
@@ -65,11 +65,11 @@ describe("the monthly statement", () => {
     );
 
     expect(entries(lines).map((l) => [l.label, l.change])).toEqual([
-      ["Pinjam", 100],
-      ["Pinjam", 40],
-      ["Koreksi (membatalkan pinjam)", -40],
-      ["Kembali", -25],
-      ["Koreksi (membatalkan kembali)", 25],
+      ["Peminjaman", 100],
+      ["Peminjaman", 40],
+      ["Koreksi (membatalkan peminjaman)", -40],
+      ["Pengembalian", -25],
+      ["Koreksi (membatalkan pengembalian)", 25],
     ]);
     expect(lines[lines.length - 1]).toMatchObject({ kind: "closing", balance: 100 });
     expect(entries(lines).filter((l) => l.status.startsWith("dikoreksi"))).toHaveLength(2);

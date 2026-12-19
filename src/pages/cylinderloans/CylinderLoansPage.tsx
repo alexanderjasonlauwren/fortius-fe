@@ -31,7 +31,7 @@ interface Recording {
   prefill?: { supplierId: string; productId: string };
 }
 
-const EVENT_LABEL = { borrow: "Pinjam", return: "Kembali", reversal: "Koreksi" } as const;
+const EVENT_LABEL = { borrow: "Peminjaman", return: "Pengembalian", reversal: "Koreksi" } as const;
 const EVENT_VARIANT = { borrow: "warning", return: "success", reversal: "draft" } as const;
 
 /** A table row read as a card on a phone, where the columns do not fit. */
@@ -64,9 +64,9 @@ export function CylinderLoansPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Persediaan"
+        eyebrow="Operasi harian"
         title="Pinjaman Tabung"
-        description="Tabung yang dipinjam dari SPBE dan dikembalikan. Catat setiap kali pinjam dan setiap kali kembali, lalu cocokkan dengan catatan SPBE. Tidak ada nilai uang."
+        description="Catat setiap tabung yang dipinjam dari SPBE dan setiap tabung yang dikembalikan, lalu cocokkan dengan catatan SPBE. Yang dicatat hanya jumlah tabung, tanpa uang."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setStatementOpen(true)}>
@@ -74,10 +74,10 @@ export function CylinderLoansPage() {
             </Button>
             <CanAccess permission={PERMISSIONS.CYLINDER_LOANS_CREATE}>
               <Button variant="outline" disabled={noBranch} onClick={() => setRecording({ kind: "return" })}>
-                <Undo2 className="h-4 w-4" /> Catat kembali
+                <Undo2 className="h-4 w-4" /> Catat pengembalian
               </Button>
               <Button disabled={noBranch} onClick={() => setRecording({ kind: "borrow" })}>
-                <HandCoins className="h-4 w-4" /> Catat pinjam
+                <HandCoins className="h-4 w-4" /> Catat peminjaman
               </Button>
             </CanAccess>
           </div>
@@ -126,9 +126,9 @@ export function CylinderLoansPage() {
                     <td className="px-4 py-2 max-sm:p-0">
                       <span className="mr-2 text-xs text-ink-muted">{formatDateId(b.openSince)}</span>
                       {b.daysOpen >= 1 ? (
-                        <StatusBadge variant="danger" label={`Lewat ${b.daysOpen} hari`} />
+                        <StatusBadge variant="danger" label={`Sudah ${b.daysOpen} hari`} />
                       ) : (
-                        <StatusBadge variant="warning" label="Hari ini" />
+                        <StatusBadge variant="warning" label="Dipinjam hari ini" />
                       )}
                     </td>
                     <td className="px-4 py-2 text-right max-sm:ml-auto max-sm:p-0">
@@ -160,7 +160,7 @@ export function CylinderLoansPage() {
         ) : entries.isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : (entries.data?.items ?? []).length === 0 ? (
-          <p className="p-6 text-center text-sm text-ink-muted">Belum ada pinjaman tabung yang dicatat.</p>
+          <p className="p-6 text-center text-sm text-ink-muted">Belum ada peminjaman tabung yang dicatat.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm max-sm:block">
@@ -184,7 +184,7 @@ export function CylinderLoansPage() {
                     </td>
                     <td className={cn("data px-4 py-2 text-right max-sm:p-0", e.reversed && "line-through")}>{formatNumber(e.quantity)}</td>
                     <td className="px-4 py-2 max-sm:w-full max-sm:p-0">{e.supplierName} · {e.productName}</td>
-                    <td className="px-4 py-2 text-xs max-sm:p-0">{e.recordedBy ?? "—"}</td>
+                    <td className="px-4 py-2 text-xs max-sm:p-0">{e.recordedBy ?? "Tidak tercatat"}</td>
                     <td className="px-4 py-2 text-xs max-sm:p-0">
                       {e.reversed && <span className="mr-2 text-ink-muted">dikoreksi</span>}
                       {e.recordedLate && <span className="mr-2 text-signal-ink">dicatat terlambat</span>}

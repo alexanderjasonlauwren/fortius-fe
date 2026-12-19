@@ -23,7 +23,7 @@ export function ReverseLoanDialog({ entry, onClose }: { entry: LoanEntry | null;
     onDone: onClose,
   });
 
-  const what = entry?.eventType === "return" ? "pengembalian" : "pinjaman";
+  const what = entry?.eventType === "return" ? "pengembalian" : "peminjaman";
   return (
     <Dialog open={entry !== null} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -31,7 +31,7 @@ export function ReverseLoanDialog({ entry, onClose }: { entry: LoanEntry | null;
           <DialogTitle>Koreksi catatan</DialogTitle>
           {entry && (
             <DialogDescription>
-              Membatalkan {what} {formatNumber(entry.quantity)} {entry.productName ?? "tabung"} tanggal {formatDateId(entry.eventDate)}.
+              Koreksi ini membatalkan {what} {formatNumber(entry.quantity)} {entry.productName ?? "tabung"} tanggal {formatDateId(entry.eventDate)}.
               Catatan lama tetap tampil di riwayat, ditandai dikoreksi.
             </DialogDescription>
           )}

@@ -70,8 +70,8 @@ describe("Pinjaman Tabung", () => {
     api.getLoanBalances.mockResolvedValue([balance(), balance({ productId: "p2", productName: "LPG 12 kg", outstanding: 10, daysOpen: 0 })]);
     renderPage();
 
-    expect(await screen.findByText("Lewat 2 hari")).toBeTruthy();
-    expect(screen.getByText("Hari ini")).toBeTruthy();
+    expect(await screen.findByText("Sudah 2 hari")).toBeTruthy();
+    expect(screen.getByText("Dipinjam hari ini")).toBeTruthy();
     expect(screen.getByText("60 tabung masih di luar")).toBeTruthy();
   });
 
@@ -108,9 +108,9 @@ describe("Pinjaman Tabung", () => {
     held.permissions = new Set<string>([PERMISSIONS.CYLINDER_LOANS_VIEW]);
     renderPage();
 
-    await screen.findByText("Lewat 2 hari");
-    expect(screen.queryByRole("button", { name: /Catat pinjam/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Catat kembali/ })).toBeNull();
+    await screen.findByText("Sudah 2 hari");
+    expect(screen.queryByRole("button", { name: /Catat peminjaman/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Catat pengembalian/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Kembalikan/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Koreksi catatan/ })).toBeNull();
   });
@@ -119,20 +119,20 @@ describe("Pinjaman Tabung", () => {
     held.permissions = new Set<string>([PERMISSIONS.CYLINDER_LOANS_VIEW, PERMISSIONS.CYLINDER_LOANS_CREATE]);
     renderPage();
 
-    await screen.findByText("Lewat 2 hari");
-    expect(screen.getByRole("button", { name: /Catat pinjam/ })).toBeTruthy();
+    await screen.findByText("Sudah 2 hari");
+    expect(screen.getByRole("button", { name: /Catat peminjaman/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Koreksi catatan/ })).toBeNull();
   });
 
   it("records a borrow: the one SPBE is preselected, the day is today", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Catat pinjam/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Catat peminjaman/ }));
     const dialog = await screen.findByRole("dialog");
 
     fireEvent.click(await within(dialog).findByRole("combobox", { name: /Produk tabung/ }));
     fireEvent.click(await screen.findByRole("option", { name: /LPG3/ }));
     fireEvent.change(within(dialog).getByLabelText(/Jumlah tabung/), { target: { value: "200" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Simpan pinjaman" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Simpan peminjaman" }));
 
     await waitFor(() => expect(api.recordLoan).toHaveBeenCalledWith({
       supplierId: "sup-1", productId: "prod-1", kind: "borrow", quantity: 200, eventDate: todayIso(), notes: "",

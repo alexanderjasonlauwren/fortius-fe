@@ -1,5 +1,5 @@
 /**
- * Catat pinjam / Catat kembali: one borrow of tabung from the SPBE, or one
+ * Catat peminjaman / Catat pengembalian: one borrow of tabung from the SPBE, or one
  * return of them. The operator names who lent, which product, and how many;
  * the day defaults to today but may be earlier, because reporting a loan late
  * is better than not reporting it (it is flagged, not refused).
@@ -30,13 +30,13 @@ interface RecordLoanDialogProps {
 
 const COPY: Record<LoanKind, { title: string; description: string; save: string; done: string }> = {
   borrow: {
-    title: "Catat pinjam tabung",
+    title: "Catat peminjaman tabung",
     description: "Isi setiap kali tabung dipinjam dari SPBE, walau akan dikembalikan hari ini.",
-    save: "Simpan pinjaman",
-    done: "Pinjaman tabung dicatat",
+    save: "Simpan peminjaman",
+    done: "Peminjaman tabung dicatat",
   },
   return: {
-    title: "Catat kembali tabung",
+    title: "Catat pengembalian tabung",
     description: "Isi jumlah tabung yang dikembalikan ke SPBE. Boleh sebagian; sisanya tetap tercatat belum kembali.",
     save: "Simpan pengembalian",
     done: "Pengembalian tabung dicatat",
@@ -91,7 +91,7 @@ export function RecordLoanDialog({ open, kind, balances, prefill, onClose }: Rec
           <div className="space-y-4">
             <Field label="Pemberi pinjaman (SPBE)" htmlFor="loan-supplier" required>
               <SelectInput id="loan-supplier" value={lender} onChange={(e) => setSupplierId(e.target.value)}>
-                <option value="">— Pilih —</option>
+                <option value="">Pilih pemberi pinjaman</option>
                 {lenders.map((v) => (
                   <option key={v.id} value={v.id}>{v.code} · {v.name}</option>
                 ))}
@@ -99,7 +99,7 @@ export function RecordLoanDialog({ open, kind, balances, prefill, onClose }: Rec
             </Field>
             <Field label="Produk tabung" htmlFor="loan-product" required>
               <SelectInput id="loan-product" value={productId} onChange={(e) => setProductId(e.target.value)}>
-                <option value="">— Pilih —</option>
+                <option value="">Pilih produk</option>
                 {(options.data?.products ?? []).map((p) => (
                   <option key={p.id} value={p.id}>{p.code} · {p.name}</option>
                 ))}
