@@ -72,8 +72,11 @@ export interface SAFilterParams {
   search?: string;
 }
 
+export type AgreementKindCode = "base" | "fakultatif";
+
 export interface UploadSAPayload {
   nomorSA: string;
+  jenisSA?: AgreementKindCode;
   supplier: string;
   periodeMulai: string;
   periodeBerakhir: string;
@@ -185,11 +188,12 @@ export interface PlanningCutoverOutlet {
   openingAfter: number;
 }
 
-/** One product-month whose Base quota a cutover moves. */
+/** One product-month quota (Base or Fakultatif) a cutover moves. */
 export interface PlanningCutoverScope {
   batchId: string;
   productId: string;
   periodMonth: string;
+  sourceKind?: "normal" | "fakultatif";
   quotaTotal: number;
   allocatedBefore: number;
   allocatedAfter: number;
@@ -227,6 +231,7 @@ export interface SIM3LONVarianceRow {
   outletCode: string;
   outletName: string;
   date: string;
+  sourceKind?: "normal" | "fakultatif";
   sim3lonQty: number;
   committedQty: number;
   deliveredQty: number;
@@ -254,7 +259,13 @@ export interface QuotaSummary {
   today: string | null;
   todayQty: number | null;
   /** `referenceQty` is the Acuan Base SA's figure for the date; `null` with no PDF. */
-  days: Array<{ date: string; qty: number; referenceQty: number | null }>;
+  days: Array<{
+    date: string;
+    qty: number;
+    baseQty?: number;
+    fakultatifQty?: number;
+    referenceQty: number | null;
+  }>;
   allocationQty: number;
   deliveredQty: number;
   /** Negative when more was distributed than allocated. */

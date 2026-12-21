@@ -62,7 +62,8 @@ export function useDeskMutation<TArgs, TResult>({
   refreshesShell?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  const errorToast = useRef<number | null>(null);
   const inFlight = useRef(new Map<string, Promise<TResult>>());
 
   const mutation = useMutation<TResult, Error, TArgs>({
@@ -97,7 +98,7 @@ export function useDeskMutation<TArgs, TResult>({
       onDone?.(result, args);
     },
     onError: (error, args) => {
-      toast({
+      errorToast.current = toast({
         title: errorTitle,
         description: describeFailure(error),
         tone: "error",
@@ -159,7 +160,14 @@ export function useDeskMutation<TArgs, TResult>({
     [rawMutate],
   );
 
-  return { ...mutation, mutate, mutateAsync };
+  // Error toasts stay until dismissed. A screen that recovers from a refusal
+  // itself calls this, so the success is not shown beside the failure.
+  const dismissError = useCallback(() => {
+    if (errorToast.current !== null) dismiss(errorToast.current);
+    errorToast.current = null;
+  }, [dismiss]);
+
+  return { ...mutation, mutate, mutateAsync, dismissError };
 }
 
 /**

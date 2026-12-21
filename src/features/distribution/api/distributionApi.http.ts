@@ -31,7 +31,7 @@
 import { getAllPages, getOne, send } from "@/lib/api";
 import { escapeHtml, printDocument } from "@/lib/export";
 import { outletLabelTitle, unitLabelTitle } from "@/lib/lexicon";
-import { scopeKey } from "@/lib/scope";
+import { getActiveScope, scopeKey } from "@/lib/scope";
 import { scheduleOrders } from "@/features/orders/api/orderApi.http";
 import { getOutletList } from "@/features/outlet/api/outletApi";
 import { getSettings } from "@/features/settings/api/settingsApi";
@@ -42,10 +42,12 @@ import type {
   DistributionPaymentBoard,
   DistributionPlan,
   DriverOption,
+  LateSourcePlanInput,
   PlanOption,
   PlanRow,
   PlanStatus,
   SAOutletPlanRow,
+  UnplannedFakultatifDay,
   VehicleOption,
   SuggestedStop,
   SuggestedTrip,
@@ -76,8 +78,10 @@ interface OrderItemResponse {
   agreement_id?: string;
   agreement_number?: string;
   planned_qty: number;
+  trip_id?: string;
   sequence_no?: number;
   assigned: boolean;
+  is_supplemental?: boolean;
   payment_method: string;
   payment_state: string;
   payment_status?: string;
@@ -117,6 +121,7 @@ interface OrderResponse {
   topups?: { id: string; order_number: string; order_status: string; total_qty?: number }[];
   agreement_id?: string;
   agreement_number?: string;
+  agreement_type?: string;
   agreement_remaining?: number;
   confirmed_by?: string;
   confirmed_at?: string;
@@ -218,11 +223,25 @@ interface VehicleResponse {
 interface AgreementListResponse {
   id: string;
   sa_number: string;
+  agreement_type?: string;
   supplier_name?: string;
   sa_status: string;
   period_end: string;
   total_quota_qty: number;
   allocated_quota_qty: number;
+}
+
+interface UnplannedFakultatifWire {
+  date: string;
+  batch_id: string;
+  agreement_id: string;
+  agreement_number: string;
+  product_id: string;
+  product_name: string;
+  total_qty: number;
+  outlet_count: number;
+  is_past: boolean;
+  rows: OutletPlanRowResponse[];
 }
 
 interface GridResponse {
@@ -257,10 +276,14 @@ interface PaymentBoardWire {
     planned_amount: number;
     funded_amount: number;
     has_unpriced_line: boolean;
-    distribution_order_id: string;
-    plan_count: number;
-    funding_payment_id?: string;
-    funding_payment_number?: string;
+    actions: {
+      distribution_order_id: string;
+      order_number: string;
+      qty: number;
+      payment_id?: string;
+      payment_number?: string;
+      has_unpriced_line: boolean;
+    }[];
     state: "paid" | "partial" | "unpaid" | "credit";
     last_payment_at?: string;
     late?: boolean;
@@ -347,6 +370,7 @@ function toPlanView(order: OrderResponse): DistributionPlan {
     status: toPlanStatus(order.order_status),
     saId: agreement.id,
     nomorSA: agreement.number,
+    agreementType: order.agreement_type,
     // What is left of the agreement, summed across its products, from the
     // order's own read. Zero when no agreement is set — the screen shows the
     // planner an agreement to choose rather than a quota to exceed.
@@ -393,7 +417,7 @@ function statusBayarFor(
  * without appearing twice on the route.
  */
 function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[] {
-  const crewByOutlet = new Map<
+  const crewByStop = new Map<
     string,
     {
       driverId: string;
@@ -410,9 +434,11 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
       berangkat?: string;
     }
   >();
+  const crewBySeqOutlet = new Map<string, ReturnType<typeof crewByStop.get> extends infer V ? NonNullable<V> : never>();
+  const crewByOutlet = new Map<string, ReturnType<typeof crewByStop.get> extends infer V ? NonNullable<V> : never>();
   for (const trip of board?.trips ?? []) {
     for (const stop of trip.stops) {
-      crewByOutlet.set(stop.outlet_id, {
+      const entry = {
         driverId: trip.driver_id,
         driver: trip.driver_name,
         vehicleId: trip.vehicle_id,
@@ -425,17 +451,40 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
         urutan: stop.sequence_no,
         eta: stop.eta,
         berangkat: trip.planned_departure_time,
-      });
+      };
+      if (trip.id) {
+        crewByStop.set(`${trip.id}#${stop.sequence_no}#${stop.outlet_id}`, entry);
+      }
+      if (!crewBySeqOutlet.has(`${stop.sequence_no}#${stop.outlet_id}`)) {
+        crewBySeqOutlet.set(`${stop.sequence_no}#${stop.outlet_id}`, entry);
+      }
+      if (!crewByOutlet.has(stop.outlet_id)) {
+        crewByOutlet.set(stop.outlet_id, entry);
+      }
     }
   }
 
-  const byOutlet = new Map<string, PlanRow>();
+  // Key stops by (trip, sequence_no, outlet) so multi-product lines at the same
+  // stop still combine into one PlanRow while a mid-rit supplemental stop for
+  // the same outlet at a later sequence_no (or on another rit) renders as its
+  // own distinct row in route order.
+  const byStop = new Map<string, PlanRow>();
+  const seenProductsByStop = new Map<string, Set<string>>();
   for (const item of items) {
     if (item.item_status === "cancelled") continue;
     const outletId = item.outlet_id ?? "";
-    const crew = crewByOutlet.get(outletId);
+    const crew =
+      (item.trip_id && item.sequence_no !== undefined
+        ? crewByStop.get(`${item.trip_id}#${item.sequence_no}#${outletId}`)
+        : undefined) ??
+      (item.sequence_no !== undefined ? crewBySeqOutlet.get(`${item.sequence_no}#${outletId}`) : undefined) ??
+      crewByOutlet.get(outletId);
+    const effectiveTripId = item.trip_id ?? crew?.tripId ?? "unassigned";
+    const effectiveSeq = item.sequence_no ?? crew?.urutan ?? 0;
+    const stopKey = `${effectiveTripId}#${effectiveSeq}#${outletId}`;
 
-    const row = byOutlet.get(outletId) ?? {
+    const isExistingRow = byStop.has(stopKey);
+    const row = byStop.get(stopKey) ?? {
       // The first line's id addresses the stop. The screen edits stops, and a
       // stop that is several lines has no id of its own on the wire.
       id: item.id,
@@ -444,6 +493,7 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
       alamat: item.outlet_address ?? "—",
       lines: [],
       jumlahUnit: 0,
+      isSupplemental: Boolean(item.is_supplemental),
       driverId: crew?.driverId ?? null,
       driver: crew?.driver ?? "Belum ditetapkan",
       vehicleId: crew?.vehicleId ?? null,
@@ -459,25 +509,33 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
       // onto "Trip 3" it had never been assigned to. A row with no board entry
       // has no trip at all.
       tripNo: crew?.tripNo ?? null,
-      urutan: crew?.urutan ?? null,
-      tripId: crew?.tripId ?? null,
+      urutan: item.sequence_no ?? crew?.urutan ?? null,
+      tripId: item.trip_id ?? crew?.tripId ?? null,
       tripStatus: crew?.tripStatus,
       berangkat: crew?.berangkat ?? null,
       statusBayar: statusBayarFor(item.payment_state, item.payment_status, item.invoice_payment_status),
       // Per outlet, not per line: the receivable is the outlet's. The quota is
-      // per product, so a multi-product stop adds the other lines' below.
+      // per product, so a multi-product stop adds distinct products' below.
       sisaKuotaOutlet: item.outlet_month_remaining ?? Number.POSITIVE_INFINITY,
       piutang: item.outlet_receivable ?? 0,
       piutangJatuhTempo: item.outlet_receivable_overdue ?? 0,
     } satisfies PlanRow;
-    if (byOutlet.has(outletId) && item.outlet_month_remaining !== undefined) {
+
+    const productId = item.product_id ?? "";
+    const seenProducts = seenProductsByStop.get(stopKey) ?? new Set<string>();
+    if (isExistingRow && item.outlet_month_remaining !== undefined && !seenProducts.has(productId)) {
       row.sisaKuotaOutlet = Number.isFinite(row.sisaKuotaOutlet)
         ? row.sisaKuotaOutlet + item.outlet_month_remaining
         : item.outlet_month_remaining;
     }
+    seenProducts.add(productId);
+    seenProductsByStop.set(stopKey, seenProducts);
 
-    row.lines.push({ productId: item.product_id ?? "", jumlah: item.planned_qty });
+    row.lines.push({ productId, jumlah: item.planned_qty });
     row.jumlahUnit += item.planned_qty;
+    if (item.is_supplemental) {
+      row.isSupplemental = true;
+    }
     if (item.carried_from_delivery_number) {
       row.kirimUlangDari = [...(row.kirimUlangDari ?? []), item.carried_from_delivery_number];
     }
@@ -492,13 +550,13 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
     } else if (lineStatus !== row.statusBayar) {
       row.statusBayar = "Lunas";
     }
-    byOutlet.set(outletId, row);
+    byStop.set(stopKey, row);
   }
 
   // By run and position, not alphabetically -- an assigned board is read the
   // way it will be driven, and only a stop with no trip yet falls back to its
   // name (`compareStops`' own tie-break).
-  return [...byOutlet.values()].sort(compareStops);
+  return [...byStop.values()].sort(compareStops);
 }
 
 /* ── the adapter ───────────────────────────────────────────────────────── */
@@ -591,10 +649,14 @@ async function getPaymentBoard(date: string): Promise<DistributionPaymentBoard> 
       plannedAmount: row.planned_amount,
       fundedAmount: row.funded_amount,
       hasUnpricedLine: row.has_unpriced_line,
-      distributionOrderId: row.distribution_order_id,
-      planCount: row.plan_count,
-      fundingPaymentId: row.funding_payment_id,
-      fundingPaymentNumber: row.funding_payment_number,
+      actions: row.actions.map((action) => ({
+        distributionOrderId: action.distribution_order_id,
+        orderNumber: action.order_number,
+        qty: action.qty,
+        paymentId: action.payment_id,
+        paymentNumber: action.payment_number,
+        hasUnpricedLine: action.has_unpriced_line,
+      })),
       state: row.state,
       lastPaymentAt: row.last_payment_at,
       late: row.late,
@@ -632,12 +694,67 @@ async function createPlan(input: { tanggal: string; saId: string }): Promise<Dis
   return toPlanView(created);
 }
 
-async function createSourcePlan(input: { batchId: string; tanggal: string; notes?: string }): Promise<DistributionPlan> {
+async function createSourcePlan(input: {
+  batchId: string;
+  tanggal: string;
+  sourceKind?: "normal" | "fakultatif";
+  notes?: string;
+}): Promise<DistributionPlan> {
   const created = await send<OrderResponse>("post", `/sim3lon-imports/${input.batchId}/plans`, {
     operational_date: input.tanggal,
+    ...(input.sourceKind ? { source_kind: input.sourceKind } : {}),
     notes: input.notes,
   });
   return toPlanView(created);
+}
+
+async function recordLateSourcePlan(input: LateSourcePlanInput): Promise<DistributionPlan> {
+  const created = await send<OrderResponse>("post", `/sim3lon-imports/${input.batchId}/late-plan`, {
+    operational_date: input.tanggal,
+    ...(input.sourceKind ? { source_kind: input.sourceKind } : {}),
+    driver_id: input.driverId,
+    vehicle_id: input.vehicleId,
+    ...(input.kernetId ? { kernet_id: input.kernetId } : {}),
+    reason: input.reason,
+    empties: input.empties.map((e) => ({ outlet_id: e.outletId, empties_collected: e.qty })),
+  });
+  return toPlanView(created);
+}
+
+async function scopedBranchID(): Promise<string | null> {
+  const active = getActiveScope().branchId;
+  if (active) return active;
+  const page = await getAllPages<{ id: string; is_default: boolean }>("/branches", {
+    pageSize: OPTION_PAGE_SIZE,
+  });
+  return (page.items.find((b) => b.is_default) ?? page.items[0])?.id ?? null;
+}
+
+async function getUnplannedFakultatif(month?: string): Promise<UnplannedFakultatifDay[]> {
+  const branchId = await scopedBranchID();
+  if (!branchId) return [];
+  const query = month ? `?${new URLSearchParams({ month }).toString()}` : "";
+  const rows = await getOne<UnplannedFakultatifWire[]>(
+    `/branches/${branchId}/sim3lon-unplanned-fakultatif${query}`,
+  );
+  return (rows ?? []).map((row) => ({
+    date: row.date,
+    batchId: row.batch_id,
+    agreementId: row.agreement_id,
+    agreementNumber: row.agreement_number,
+    productId: row.product_id,
+    productName: row.product_name,
+    totalQty: row.total_qty,
+    outletCount: row.outlet_count,
+    isPast: row.is_past,
+    rows: (row.rows ?? []).map((r) => ({
+      outletId: r.outlet_id,
+      outlet: r.outlet_name,
+      productId: r.product_id,
+      productName: r.product_name,
+      jumlah: r.planned_qty,
+    })),
+  }));
 }
 
 /**
@@ -796,7 +913,7 @@ async function getKernetOptions(): Promise<PlanOption[]> {
   return page.items.map((k) => ({ id: k.id, label: k.full_name, sublabel: k.code }));
 }
 
-async function getDriverOptions(planId: string): Promise<DriverOption[]> {
+async function getDriverOptions(planId?: string): Promise<DriverOption[]> {
   const [page, board, fleet] = await Promise.all([
     getAllPages<{ id: string; code: string; full_name: string; status: string }>("/drivers", {
       pageSize: OPTION_PAGE_SIZE,
@@ -807,7 +924,7 @@ async function getDriverOptions(planId: string): Promise<DriverOption[]> {
         { field: "crew_role", operator: "eq", value: "driver" },
       ],
     }),
-    getBoard(planId),
+    planId ? getBoard(planId) : Promise.resolve(undefined),
     getAllPages<{ capacity_qty: number; operational_status: string }>("/vehicles", {
       pageSize: OPTION_PAGE_SIZE,
       filters: [{ field: "status", operator: "eq", value: "atv" }],
@@ -941,11 +1058,20 @@ async function getActiveSaOptions(): Promise<PlanOption[]> {
   });
   return page.items.map((sa) => {
     const sisa = sa.total_quota_qty - sa.allocated_quota_qty;
+    const kindLabel =
+      sa.agreement_type?.toLowerCase() === "fakultatif"
+        ? "Fakultatif"
+        : sa.agreement_type?.toLowerCase() === "doping"
+          ? "Doping"
+          : sa.agreement_type?.toLowerCase() === "base"
+            ? "Base"
+            : undefined;
     return {
       id: sa.id,
       label: sa.sa_number,
-      sublabel: `${sa.supplier_name ?? "—"} · sisa ${formatNumber(sisa)}`,
+      sublabel: [kindLabel, sa.supplier_name ?? "—", `sisa ${formatNumber(sisa)}`].filter(Boolean).join(" · "),
       disabled: sisa <= 0,
+      agreementType: sa.agreement_type,
     };
   });
 }
@@ -1092,6 +1218,8 @@ export const distributionApiHttp: DistributionApi = {
   getPaymentBoard,
   createPlan,
   createSourcePlan,
+  recordLateSourcePlan,
+  getUnplannedFakultatif,
   saveDraft,
   confirmPlan,
   cancelDistributionPlan,

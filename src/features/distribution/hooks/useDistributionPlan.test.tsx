@@ -17,8 +17,8 @@ vi.mock("../api/distributionApi", () => ({
   getPlanList: async () => state.plans,
   getPlan: async () => state.plans[0], getPlanDetail: async () => [],
   getActiveSaOptions: async () => [], getDriverOptions: async () => [], getKernetOptions: async () => [], getOutletOptions: async () => [],
-  getProductOptions: async () => [], getSAProductOptions: async () => [], getVehicleOptions: async () => [],
-  createPlan: state.create, createSourcePlan: state.createSource, saveDraft: state.save, applyAssignment: state.apply, cancelDistributionPlan: vi.fn(),
+  getProductOptions: async () => [], getSAProductOptions: async () => [], getUnplannedFakultatif: async () => [], getVehicleOptions: async () => [],
+  createPlan: state.create, createSourcePlan: state.createSource, recordLateSourcePlan: vi.fn(), saveDraft: state.save, applyAssignment: state.apply, cancelDistributionPlan: vi.fn(),
   confirmPlan: vi.fn(), dispatchTrip: vi.fn(), addApprovedOrders: vi.fn(), printRouteSheet: vi.fn(),
 }));
 import { toTripAssignments, useDistributionPlan } from "./useDistributionPlan";
@@ -55,6 +55,32 @@ describe("source-backed plan creation", () => {
     expect(state.createSource).toHaveBeenCalledWith({ batchId: "batch", tanggal: plan.tanggal });
     expect(state.create).not.toHaveBeenCalled();
     expect(state.save).not.toHaveBeenCalled();
+  });
+
+  it("passes sourceKind fakultatif when source review returns a Fakultatif schedule", async () => {
+    state.review.mockResolvedValue({
+      status: "ready", sourceKind: "fakultatif", batchId: "batch-fak", branchId: "branch",
+      productId: "product", periodMonth: "2026-09", date: plan.tanggal,
+      rows: [{ outletId: "outlet", outlet: "A", productId: "product", jumlah: 80 }],
+      unresolvedRegistrationCodes: [],
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}>{children}</QueryClientProvider></MemoryRouter>;
+    const { result } = renderHook(useDistributionPlan, { wrapper });
+    await act(async () => { await result.current.createPlanMutation.mutateAsync({ tanggal: plan.tanggal, saId: "sa-fak" }); });
+    expect(state.createSource).toHaveBeenCalledWith({
+      batchId: "batch-fak", tanggal: plan.tanggal, sourceKind: "fakultatif",
+    });
+    expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it("allows guarded manual fallback when manager explicitly requests manual Fakultatif draft", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter><QueryClientProvider client={client}>{children}</QueryClientProvider></MemoryRouter>;
+    const { result } = renderHook(useDistributionPlan, { wrapper });
+    await act(async () => { await result.current.createPlanMutation.mutateAsync({ tanggal: plan.tanggal, saId: "sa-fak", manual: true }); });
+    expect(state.create).toHaveBeenCalledWith({ tanggal: plan.tanggal, saId: "sa-fak" });
+    expect(state.createSource).not.toHaveBeenCalled();
   });
   it("does not write source rows into a switched tenant after an awaited fetch", async () => {
     state.plans = [plan];

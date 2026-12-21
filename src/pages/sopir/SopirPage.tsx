@@ -773,6 +773,7 @@ function StopCard({
                 variant={getStatusVariant(stop.status)}
                 label={stop.status}
               />
+              {stop.susulan && <StatusBadge variant="info" label="Susulan" />}
               {showRit && stop.rit != null && (
                 <StatusBadge variant="info" label={`Rit ${stop.rit}`} />
               )}

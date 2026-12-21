@@ -293,14 +293,17 @@ export function ProductFormPage() {
                     onChange={(e) => set("stokMinimum", Number(e.target.value))}
                   />
                 </Field>
-                <div className="border-t border-line">
-                  <Toggle
-                    label="Aktif dijual"
-                    description="Produk nonaktif tetap tersimpan tapi tidak muncul di katalog aktif."
-                    checked={form.aktif}
-                    onChange={(aktif) => set("aktif", aktif)}
-                  />
-                </div>
+                {/* Edit only: the create request has no status, a new one is active. */}
+                {isEdit ? (
+                  <div className="border-t border-line">
+                    <Toggle
+                      label="Aktif dijual"
+                      description="Produk nonaktif tetap tersimpan tapi tidak muncul di katalog aktif."
+                      checked={form.aktif}
+                      onChange={(aktif) => set("aktif", aktif)}
+                    />
+                  </div>
+                ) : null}
               </PanelBody>
             </Panel>
           </div>

@@ -24,6 +24,7 @@ function renderSection(section: Section) {
   if (isErrorSection(section)) return <SectionError message={section.error} />;
   switch (section.kind) {
     case "matrix":
+    case "fakultatif_matrix":
       return <PenyaluranMatrix section={section} />;
     case "grid":
       return <GridTableSection section={section} />;

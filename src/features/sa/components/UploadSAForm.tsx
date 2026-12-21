@@ -35,7 +35,7 @@ export function UploadSAForm({ onSubmit, isPending, supplierOptions }: UploadSAF
     formState: { errors },
   } = useForm<UploadSAFormValues>({
     resolver: zodResolver(uploadSASchema),
-    defaultValues: { nomorSA: "", supplier: "", periodeMulai: "", periodeBerakhir: "", produkId: "" },
+    defaultValues: { nomorSA: "", jenisSA: "base", supplier: "", periodeMulai: "", periodeBerakhir: "", produkId: "" },
   });
 
   const options = supplierOptions ?? [];
@@ -61,6 +61,31 @@ export function UploadSAForm({ onSubmit, isPending, supplierOptions }: UploadSAF
           placeholder="SA-2026-08-014"
           invalid={!!errors.nomorSA}
           {...register("nomorSA")}
+        />
+      </Field>
+
+      <Field
+        label="Jenis SA"
+        htmlFor="jenisSA"
+        error={errors.jenisSA?.message}
+        hint="Pilih Fakultatif untuk alokasi tambahan di luar kuota Base reguler."
+      >
+        <Controller
+          control={control}
+          name="jenisSA"
+          render={({ field }) => (
+            <SelectInput
+              id="jenisSA"
+              invalid={!!errors.jenisSA}
+              value={field.value ?? "base"}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              name={field.name}
+            >
+              <option value="base">Base (Reguler)</option>
+              <option value="fakultatif">Fakultatif</option>
+            </SelectInput>
+          )}
         />
       </Field>
 

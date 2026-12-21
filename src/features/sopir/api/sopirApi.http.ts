@@ -84,6 +84,7 @@ interface StopResponse {
   longitude?: number;
   /** Which of the driver's loads today; positions restart on every run. */
   trip_no?: number;
+  supplemental?: boolean;
   deliveries: DeliveryResponse[];
 }
 
@@ -218,6 +219,7 @@ function toStop(stop: StopResponse, urutan: number): RunStop {
     kode: rows.map((r) => r.delivery_number).join(", "),
     urutan,
     rit: stop.trip_no,
+    susulan: stop.supplemental,
     outletId: stop.outlet_id ?? "",
     outlet: stop.outlet_name ?? "—",
     alamat: stop.address ?? "—",
