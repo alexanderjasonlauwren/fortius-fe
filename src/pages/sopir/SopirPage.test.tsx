@@ -21,6 +21,12 @@ const api = vi.hoisted(() => ({
   checkLocation: vi.fn(),
 }));
 vi.mock("@/features/sopir/api/sopirApi", () => api);
+const loanApi = vi.hoisted(() => ({
+  getLoanBalances: vi.fn(),
+  getLoanOptions: vi.fn(),
+  recordLoan: vi.fn(),
+}));
+vi.mock("@/features/cylinderloans/api/cylinderLoanApi", () => loanApi);
 vi.mock("@/lib/scope", () => ({ scopeKey: () => ["tenant", "branch"] }));
 vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/features/sopir/hooks/useOutbox", () => ({
@@ -80,6 +86,12 @@ function runWith(stops: RunStop[]): DriverRun {
 beforeEach(() => {
   perms.granted = new Set(["distribution.create.delivery_proofs"]);
   for (const fn of Object.values(api)) fn.mockReset();
+  for (const fn of Object.values(loanApi)) fn.mockReset();
+  loanApi.getLoanBalances.mockResolvedValue([]);
+  loanApi.getLoanOptions.mockResolvedValue({
+    lenders: [{ id: "sup-1", code: "SPBE-1", name: "SPBE Salatiga" }],
+    products: [{ id: "lpg3", code: "LPG3", name: "LPG 3 Kg Subsidi" }],
+  });
   api.getMyRun.mockResolvedValue(runWith([stop()]));
   api.checkLocation.mockResolvedValue({ verdict: "sesuai", jarakMeter: 20 });
   api.completeStop.mockResolvedValue({ kode: "SJ-SLT-20261114-0001", realisasi: 20 });
@@ -303,5 +315,49 @@ describe("finding the next stop", () => {
     setup();
     fireEvent.click(await screen.findByRole("button", { name: /Berangkat ke/ }));
     await waitFor(() => expect(api.getMyRun).toHaveBeenCalledTimes(2));
+  });
+});
+
+// The driver is who carries the cylinders to and from the SPBE, so the tally is
+// reported from the screen they already work on.
+describe("tabung dipinjam dari SPBE", () => {
+  const loansGrant = ["inventory.read.cylinder_loans", "inventory.create.cylinder_loans"];
+
+  it("offers nothing to someone who may not record loans", async () => {
+    setup();
+    await screen.findByText("SRI HARTINI ARIWATI");
+    expect(screen.queryByRole("button", { name: "Pinjam dari SPBE" })).toBeNull();
+  });
+
+  // A driver may borrow before any stop exists; the buttons cannot wait for a run.
+  it("is there even on a day with no run, and says what is still out", async () => {
+    perms.granted = new Set(loansGrant);
+    api.getMyRun.mockResolvedValue(runWith([]));
+    loanApi.getLoanBalances.mockResolvedValue([
+      { supplierId: "sup-1", supplierName: "SPBE Salatiga", productId: "lpg3", productName: "LPG 3 Kg", outstanding: 90, openSince: "2026-11-12", daysOpen: 2 },
+    ]);
+    setup();
+
+    expect(await screen.findByText(/90 tabung belum dikembalikan sejak 12 Nov 2026/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pinjam dari SPBE" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kembalikan ke SPBE" })).toBeTruthy();
+  });
+
+  // The driver role holds neither supplier nor product grants: the form's
+  // choices must come from the loan's own options, or it opens empty.
+  it("lets a driver record a borrow with no supplier or product access", async () => {
+    perms.granted = new Set(loansGrant);
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "Pinjam dari SPBE" }));
+    const dialog = await screen.findByRole("dialog");
+
+    fireEvent.click(await within(dialog).findByRole("combobox", { name: /Produk tabung/ }));
+    fireEvent.click(await screen.findByRole("option", { name: /LPG3/ }));
+    fireEvent.change(within(dialog).getByLabelText(/Jumlah tabung/), { target: { value: "200" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Simpan peminjaman" }));
+
+    await waitFor(() => expect(loanApi.recordLoan).toHaveBeenCalledWith(
+      expect.objectContaining({ supplierId: "sup-1", productId: "lpg3", kind: "borrow", quantity: 200 }),
+    ));
   });
 });

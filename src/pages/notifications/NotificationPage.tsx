@@ -417,7 +417,7 @@ export function NotificationPage() {
                             </div>
                             <p className="mt-1.5 text-2xs text-ink-muted">
                               {rule.penerima.length === 0
-                                ? "Semua pengguna yang berwenang melihat isinya."
+                                ? (meta.penerimaBawaan ?? "Semua pengguna yang berwenang melihat isinya.")
                                 : "Hanya pemegang peran terpilih yang juga berwenang melihat isinya. Peran tanpa pemegang tidak menerima apa pun."}
                             </p>
                           </div>

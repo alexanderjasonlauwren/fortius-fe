@@ -35,6 +35,11 @@ export interface RuleMeta {
   ambangSatuan?: string;
   ambangMin?: number;
   ambangMax?: number;
+  /**
+   * Who hears of it when no role is picked, if that is not simply everyone who
+   * may read the subject (a rule many people may read but few should be told).
+   */
+  penerimaBawaan?: string;
 }
 
 export const RULE_META: RuleMeta[] = [
@@ -101,6 +106,17 @@ export const RULE_META: RuleMeta[] = [
     ambangSatuan: "pesanan",
     ambangMin: 1,
     ambangMax: 50,
+  },
+  {
+    key: "cylinderLoan",
+    label: "Tabung belum dikembalikan ke SPBE",
+    description:
+      "Tabung yang dipinjam dari SPBE belum kembali. Pinjaman dari hari sebelumnya diingatkan setiap hari sampai kembali.",
+    ambangLabel: "Pinjaman hari ini dianggap terlambat mulai pukul",
+    ambangSatuan: "(jam, 0–23)",
+    ambangMin: 0,
+    ambangMax: 23,
+    penerimaBawaan: "Admin, manajer operasional, dan dispatcher. Sopir tidak diberi tahu kecuali perannya dipilih.",
   },
 ];
 

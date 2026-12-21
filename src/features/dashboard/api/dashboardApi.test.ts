@@ -58,6 +58,7 @@ function summary(overrides: Partial<SummaryResponse> = {}): SummaryResponse {
     quota: { allocation_qty: 20450, remaining_qty: 13650 },
     pending_payments: { count: 2, amount: 400_000 },
     open_orders: 3,
+    cylinder_loans: { outstanding: 90, open_since: "2026-11-15", days_open: 3 },
     ...overrides,
   };
 }
@@ -108,6 +109,11 @@ describe("the KPI tiles", () => {
     const { kpi } = toDashboardSummary(summary({ days: [] }));
     expect(kpi.dailyTarget).toBe(1320);
     expect(kpi.dailyDistributed).toBe(0);
+  });
+
+  it("reads what is still owed to the SPBE, and keeps it unknown for a role that may not read it", () => {
+    expect(toDashboardSummary(summary()).kpi.cylinderLoans).toEqual({ outstanding: 90, openSince: "2026-11-15", daysOpen: 3 });
+    expect(toDashboardSummary(summary({ cylinder_loans: null })).kpi.cylinderLoans).toBeNull();
   });
 
   it("keeps a figure the role may not read as unknown, not zero", () => {
