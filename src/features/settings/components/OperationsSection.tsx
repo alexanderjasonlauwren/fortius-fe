@@ -147,7 +147,7 @@ export function OperationsSection() {
           <Field
             label="Batas jam pembayaran"
             htmlFor="ops-cutoff"
-            hint="Pembayaran yang masuk setelah jam ini ditandai terlambat di rencana hari itu. Kosongkan bila tidak dipakai."
+            hint="Penerimaan yang dicatat setelah jam ini diberi tanda terlambat. Hanya tanda, tidak menahan pengiriman. Pembayaran dari SIM3LON tidak ditandai."
           >
             <TextInput
               id="ops-cutoff"
@@ -215,9 +215,9 @@ export function OperationsSection() {
               />
             </Field>
             <Field
-              label="Maksimal rit per sopir"
+              label="Batas wajar rit per sopir"
               htmlFor="ops-rit"
-              hint="Paling banyak berapa rit disarankan untuk satu sopir dalam sehari. Bila kosong, dihitung 2 rit."
+              hint="Rit di atas angka ini diberi catatan, tetapi tetap bisa disimpan dan diberangkatkan. Bila kosong, dihitung 2 rit."
             >
               <TextInput
                 id="ops-rit"

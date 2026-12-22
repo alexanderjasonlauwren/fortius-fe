@@ -377,6 +377,7 @@ export function DistributionPage() {
 
           <div className="lg:col-span-9">
             <PlanDetailPanel
+              usualTripsPerDriver={settings.data?.operasi.maksRitPerSopir ?? undefined}
               allowsManualDemand={allowsManualDemand}
               sourceBlocked={sourceBlocked || fillSourceMutation.isPending}
               plan={selectedPlan}

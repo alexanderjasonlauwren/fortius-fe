@@ -90,7 +90,7 @@ async function saveOperations(operasi: OperationsEntity): Promise<OperationsEnti
     operasi.maksRitPerSopir !== null &&
     (!Number.isInteger(operasi.maksRitPerSopir) || operasi.maksRitPerSopir < 1 || operasi.maksRitPerSopir > 99)
   ) {
-    throw new Error("Maksimal rit per sopir harus angka bulat antara 1 dan 99.");
+    throw new Error("Batas wajar rit per sopir harus angka bulat antara 1 dan 99.");
   }
   if (operasi.rekamLokasi && operasi.radiusGeofenceMeter < 50) {
     throw new Error("Radius wajar minimal 50 meter agar tidak salah menandai.");
