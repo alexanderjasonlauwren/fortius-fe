@@ -8,9 +8,11 @@ import {
   ClipboardList,
   Package,
   RefreshCw,
+  Repeat2,
   TriangleAlert,
   Wallet,
 } from "lucide-react";
+import { describeLoanTile } from "@/features/cylinderloans/lib/loanTile";
 import { useDashboard } from "@/features/dashboard/hooks/useDashboard";
 import { useFinanceSummary } from "@/features/dashboard/hooks/useFinanceSummary";
 import { FinanceSummary } from "@/features/dashboard/components/FinanceSummary";
@@ -93,6 +95,8 @@ export function DashboardPage() {
   // The panel reads the audit trail; a role that may not is not offered it.
   const canSeeActivity = holds(PERMISSIONS.AUDIT_VIEW);
   const canSeePayments = holds(PERMISSIONS.PAYMENTS_VIEW);
+  const canSeeLoans = holds(PERMISSIONS.CYLINDER_LOANS_VIEW);
+  const loanTile = kpi?.cylinderLoans ? describeLoanTile(kpi.cylinderLoans) : undefined;
   // Finance reads the day's stops here but can't open the board (R3-14).
   const canMonitor = MONITORING_PERMISSIONS.every(holds);
   const canOpenDrivers = holds(PERMISSIONS.DRIVERS_VIEW);
@@ -256,6 +260,21 @@ export function DashboardPage() {
             href={reportOnly ? undefined : "/payments"}
             icon={Wallet}
             tone={kpi?.pendingPayments ? "signal" : undefined}
+          />
+        )}
+
+        {/* What the agency still owes its SPBE: the client's fear is a loan
+            slipping out of the count, so it is on the first screen. */}
+        {canSeeLoans && (
+          <StatTile
+            label="Tabung belum kembali ke SPBE"
+            value={loanTile?.value}
+            unit="tabung"
+            isLoading={isLoading}
+            hint={loanTile?.hint}
+            href={reportOnly ? undefined : "/cylinder-loans"}
+            icon={Repeat2}
+            tone={loanTile?.tone}
           />
         )}
       </div>

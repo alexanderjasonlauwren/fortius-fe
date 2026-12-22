@@ -20,6 +20,7 @@ import {
 } from "@/components/common/Field";
 import { Button } from "@/components/ui/button";
 import type { BankNameEntity, OutletStatus } from "@/types/domain";
+import { formatNumber } from "@/lib/format";
 import { outletLabel, outletLabelTitle, unitLabel } from "@/lib/lexicon";
 import { useScope } from "@/features/tenancy/useScope";
 import { useResettableState } from "@/hooks/useResettableState";
@@ -43,7 +44,6 @@ interface FormState {
   npwp: string;
   email: string;
   status: OutletStatus;
-  kuotaBulanan: number;
   termin: number;
   batasKredit: number;
   blokirOtomatis: boolean;
@@ -66,7 +66,6 @@ const EMPTY: FormState = {
   npwp: "",
   email: "",
   status: "Aktif",
-  kuotaBulanan: 600,
   termin: 7,
   batasKredit: 0,
   blokirOtomatis: true,
@@ -121,7 +120,6 @@ export function OutletFormPage() {
       npwp: p.npwp ?? "",
       email: p.email ?? "",
       status: p.status,
-      kuotaBulanan: p.kuotaBulanan,
       termin: p.termin ?? 7,
       batasKredit: p.batasKredit ?? 0,
       blokirOtomatis: p.blokirOtomatis ?? true,
@@ -186,7 +184,6 @@ export function OutletFormPage() {
     if (!form.kecamatan.trim()) next.kecamatan = "Kecamatan wajib dipilih.";
     if (!form.telepon.trim()) next.telepon = "Nomor telepon wajib diisi agar dapat dihubungi kurir.";
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = "Format email tidak valid.";
-    if (form.kuotaBulanan <= 0) next.kuotaBulanan = "Kuota bulanan harus lebih dari nol.";
 
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -249,29 +246,32 @@ export function OutletFormPage() {
                 htmlFor="kode"
                 error={errors.kode}
                 required
-                hint="Referensi milik agen, mis. PKL-0025."
+                hint="Untuk pangkalan SIM3LON, isi dengan ID Pangkalan dari SIM3LON. Kalau tidak sama, tarikan Penyaluran tidak mengenalinya."
               >
                 <TextInput
                   id="kode"
                   mono
                   value={form.kode}
                   invalid={!!errors.kode}
-                  placeholder="PKL-0025"
+                  placeholder="4507131079858017"
                   onChange={(e) => set("kode", e.target.value)}
                 />
               </Field>
 
-              <Field label="Status" htmlFor="status">
-                <SelectInput
-                  id="status"
-                  value={form.status}
-                  onChange={(e) => set("status", e.target.value as OutletStatus)}
-                >
-                  <option value="Aktif">Aktif (dapat menerima pengiriman)</option>
-                  <option value="Nonaktif">Nonaktif (tidak dilayani sementara)</option>
-                  <option value="Ditangguhkan">Ditangguhkan (bermasalah)</option>
-                </SelectInput>
-              </Field>
+              {/* Edit only: the create request has no status, a new one is active. */}
+              {isEdit ? (
+                <Field label="Status" htmlFor="status">
+                  <SelectInput
+                    id="status"
+                    value={form.status}
+                    onChange={(e) => set("status", e.target.value as OutletStatus)}
+                  >
+                    <option value="Aktif">Aktif (dapat menerima pengiriman)</option>
+                    <option value="Nonaktif">Nonaktif (tidak dilayani sementara)</option>
+                    <option value="Ditangguhkan">Ditangguhkan (bermasalah)</option>
+                  </SelectInput>
+                </Field>
+              ) : null}
 
               <Field
                 label="Penanggung jawab"
@@ -302,35 +302,13 @@ export function OutletFormPage() {
           <Panel>
             <PanelHeader title="Kuota & kredit" />
             <PanelBody className="space-y-4">
-              <Field
-                label="Kuota bulanan"
-                htmlFor="kuota"
-                error={errors.kuotaBulanan}
-                hint={`Batas ${unitLabel()} yang boleh diterima ${outletLabel()} ini setiap bulan.`}
-                required
-              >
-                {/*
-                  step="any", not a spinner increment.
-
-                  `step` is a VALIDITY constraint, not a nudge: with min={1} and
-                  step={50} the only legal values were 1, 51, 101 … so a monthly
-                  quota of 600 was refused by the browser. And refused silently
-                  — the form's own validation passed, so nothing rendered, the
-                  submit handler never ran, and pressing "Daftarkan pangkalan"
-                  did nothing at all. Six inputs across the console had the same
-                  trap, each with a `min` one off its `step`.
-                */}
-                <TextInput
-                  id="kuota"
-                  type="number"
-                  min={1}
-                  step="any"
-                  mono
-                  value={form.kuotaBulanan}
-                  invalid={!!errors.kuotaBulanan}
-                  onChange={(e) => set("kuotaBulanan", Number(e.target.value))}
-                />
-              </Field>
+              {/* No input: the service has no such field on a pangkalan. The
+                  monthly figure is per product and written by the SIM3LON
+                  sync, so a box here would be typed into and thrown away. */}
+              <p className="text-sm text-ink-muted">
+                Kuota bulanan diisi otomatis dari Penyaluran SIM3LON
+                {detail.data ? ` (bulan ini: ${formatNumber(detail.data.kuotaBulanan)} ${unitLabel()}).` : "."}
+              </p>
 
               <Field
                 label="Termin pembayaran"

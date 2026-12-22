@@ -85,7 +85,11 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
 }) {
   const unit = unitLabel();
   const hasReference = summary.referenceQty !== null;
+  const hasFakultatif = summary.days.some((day) => (day.fakultatifQty ?? 0) > 0);
   const peak = Math.max(0, ...summary.days.map((day) => Math.max(day.qty, day.referenceQty ?? 0)));
+  // "1.120" is wider than a day's column and ran into its neighbours. Upright
+  // figures fit, where wider columns would push the month's end out of view.
+  const upright = peak >= 1000;
   // SIM3LON already holds a schedule for coming dates. Shown apart
   // from what was distributed, never added to it: until the date passes it is
   // a plan, and counting it would shrink Sisa for cylinders still in the depot.
@@ -122,7 +126,7 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
             into unreadable slivers or widening the page. */}
         <div className="overflow-x-auto">
           <ol
-            className="grid min-w-[720px] gap-px"
+            className="grid min-w-[660px] gap-px"
             style={{ gridTemplateColumns: `repeat(${summary.days.length}, minmax(0, 1fr))` }}
           >
             {summary.days.map((day) => {
@@ -133,7 +137,13 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
               // Below target: what was distributed (or is scheduled) under the
               // PDF's figure for the date. An unscheduled future date is open,
               // not short.
-              const isShort = day.referenceQty !== null && day.qty < day.referenceQty && (!isFuture || isScheduled);
+              const isShort = belowTarget(summary, day);
+              const fakQty = day.fakultatifQty ?? 0;
+              const baseQty = day.baseQty ?? Math.max(0, day.qty - fakQty);
+              const splitText =
+                fakQty > 0
+                  ? ` (Base ${formatNumber(baseQty)} + Fakultatif ${formatNumber(fakQty)})`
+                  : "";
               const target = day.referenceQty !== null && day.referenceQty > 0
                 ? `, target Acuan SA ${formatNumber(day.referenceQty)}`
                 : "";
@@ -143,12 +153,14 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
                   : isFuture
                     ? "belum ada jadwal"
                     : `${formatNumber(day.qty)} ${unit}`
-              }${target}`;
+              }${splitText}${target}`;
+              const barHeight = peak === 0 || (isFuture && !isScheduled) ? 0 : `${(day.qty / peak) * 100}%`;
               return (
                 <li key={day.date} className="flex flex-col items-center gap-1" title={label} aria-label={label}>
                   <span
                     className={cn(
                       "data text-2xs",
+                      upright && "h-9 rotate-180 [writing-mode:vertical-rl]",
                       isShort ? "text-rust-ink" : isToday ? "text-ink" : "text-ink-muted",
                       isToday && "font-semibold",
                     )}
@@ -156,18 +168,45 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
                     {isScheduled ? formatNumber(day.qty) : isFuture ? "·" : day.qty === 0 ? "–" : formatNumber(day.qty)}
                   </span>
                   <span className="relative flex h-12 w-full items-end justify-center">
-                    <span
-                      data-kind={isScheduled ? "scheduled" : isFuture ? "open" : "distributed"}
-                      className={cn(
-                        "w-3/4 rounded-t-sm",
-                        isScheduled
-                          ? "border border-b-0 border-dashed border-ink-muted"
-                          : isToday
-                            ? "bg-signal"
-                            : "bg-ink/60",
-                      )}
-                      style={{ height: peak === 0 || (isFuture && !isScheduled) ? 0 : `${(day.qty / peak) * 100}%` }}
-                    />
+                    {fakQty > 0 && day.qty > 0 ? (
+                      <span
+                        data-kind={isScheduled ? "scheduled" : isFuture ? "open" : "distributed"}
+                        className={cn(
+                          "flex w-3/4 flex-col-reverse overflow-hidden rounded-t-sm",
+                          isScheduled && "border border-b-0 border-dashed border-signal-ink/70",
+                        )}
+                        style={{ height: barHeight }}
+                      >
+                        {baseQty > 0 && (
+                          <span
+                            data-segment="base"
+                            className={cn(
+                              "w-full",
+                              isScheduled ? "bg-ink/25" : isToday ? "bg-pine" : "bg-ink/60",
+                            )}
+                            style={{ height: `${(baseQty / day.qty) * 100}%` }}
+                          />
+                        )}
+                        <span
+                          data-segment="fakultatif"
+                          className={cn("w-full", isScheduled ? "bg-signal/60" : "bg-signal")}
+                          style={{ height: `${(fakQty / day.qty) * 100}%` }}
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        data-kind={isScheduled ? "scheduled" : isFuture ? "open" : "distributed"}
+                        className={cn(
+                          "w-3/4 rounded-t-sm",
+                          isScheduled
+                            ? "border border-b-0 border-dashed border-ink-muted"
+                            : isToday
+                              ? "bg-signal"
+                              : "bg-ink/60",
+                        )}
+                        style={{ height: barHeight }}
+                      />
+                    )}
                     {day.referenceQty !== null && day.referenceQty > 0 && peak > 0 && (
                       <span
                         data-kind="target"
@@ -190,11 +229,31 @@ function QuotaSummaryBody({ summary, reference, onUploadReference }: {
             })}
           </ol>
         </div>
+        <ul aria-label="Legenda kuota harian" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-muted">
+          <LegendItem label="Kuota Base" marker="size-3 rounded-t-sm bg-ink/60" />
+          {hasFakultatif && <LegendItem label="Kuota Fakultatif" marker="size-3 rounded-t-sm bg-signal" />}
+          {scheduled.length > 0 && (
+            <LegendItem label="Terjadwal" marker="size-3 rounded-t-sm border border-b-0 border-dashed border-ink-muted" />
+          )}
+          {summary.days.some(day => day.qty === 0 && !isAfterToday(summary, day.date)) && (
+            <LegendItem label="Tidak ada penyaluran" marker="data text-base leading-none" symbol="–" />
+          )}
+          {summary.days.some(day => day.qty === 0 && isAfterToday(summary, day.date)) && (
+            <LegendItem label="Belum ada jadwal" marker="data text-base leading-none" symbol="·" />
+          )}
+          {summary.days.some(day => (day.referenceQty ?? 0) > 0) && (
+            <LegendItem label="Target Acuan SA" marker="h-0.5 w-4 bg-ink" />
+          )}
+          {summary.days.some(day => belowTarget(summary, day)) && (
+            <LegendItem label="Di bawah target" marker="h-0.5 w-4 bg-rust" />
+          )}
+        </ul>
         <p className="text-xs leading-relaxed text-ink-muted">
           Setiap kolom adalah jumlah {unit} yang disalurkan ke pangkalan pada tanggal itu, menurut Penyaluran SIM3LON.
           Tanggal mendatang yang sudah terjadwal di SIM3LON tampil bergaris putus-putus dan belum dihitung tersalurkan;
           tanggal mendatang tanpa jadwal kosong (·); hari tanpa penyaluran, misalnya Minggu, tercatat 0 (–).
           {hasReference && " Garis melintang adalah target Acuan SA tanggal itu; angka merah berarti di bawah target."}
+          {hasFakultatif && " Segmen kuning pada batang menandakan tambahan kuota Fakultatif di tanggal tersebut."}
         </p>
         {scheduledQty > 0 && (
           <p className="text-xs text-ink">
@@ -346,6 +405,19 @@ function AllocationMonth({ summary, onUploadReference }: {
       </div>
     </>
   );
+}
+
+function LegendItem({ label, marker, symbol }: { label: string; marker: string; symbol?: string }) {
+  return (
+    <li className="inline-flex items-center gap-1.5">
+      <span aria-hidden className={marker}>{symbol}</span>
+      <span>{label}</span>
+    </li>
+  );
+}
+
+function belowTarget(summary: QuotaSummary, day: QuotaSummary["days"][number]) {
+  return day.referenceQty !== null && day.qty < day.referenceQty && (!isAfterToday(summary, day.date) || day.qty > 0);
 }
 
 /** Strictly after today: today's figure is already counted as distributed. */

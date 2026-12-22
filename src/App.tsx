@@ -40,6 +40,7 @@ import { FinanceDashboardPage } from "./pages/financedashboard/FinanceDashboardP
 import { FiscalYearsPage } from "./pages/fiscalyears/FiscalYearsPage";
 import { ApprovalsPage } from "./pages/approvals/ApprovalsPage";
 import { InventoryPage } from "./pages/inventory/InventoryPage";
+import { CylinderLoansPage } from "./pages/cylinderloans/CylinderLoansPage";
 import { FinanceReportsPage } from "./pages/financereports/FinanceReportsPage";
 import { FinanceReportPage } from "./pages/financereports/FinanceReportPage";
 import { TransactionListPage } from "./pages/transactions/TransactionListPage";
@@ -244,6 +245,11 @@ const router = createBrowserRouter([
       { path: "inventory", element: (
         <RequirePermission permission={PERMISSIONS.INVENTORY_VIEW}>
           <InventoryPage />
+        </RequirePermission>
+      ) },
+      { path: "cylinder-loans", element: (
+        <RequirePermission permission={PERMISSIONS.CYLINDER_LOANS_VIEW}>
+          <CylinderLoansPage />
         </RequirePermission>
       ) },
       { path: "fiscal-years", element: (

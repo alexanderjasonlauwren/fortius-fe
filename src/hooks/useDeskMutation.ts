@@ -62,7 +62,8 @@ export function useDeskMutation<TArgs, TResult>({
   refreshesShell?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  const errorToast = useRef<number | null>(null);
   const inFlight = useRef(new Map<string, Promise<TResult>>());
 
   const mutation = useMutation<TResult, Error, TArgs>({
@@ -97,7 +98,7 @@ export function useDeskMutation<TArgs, TResult>({
       onDone?.(result, args);
     },
     onError: (error, args) => {
-      toast({
+      errorToast.current = toast({
         title: errorTitle,
         description: describeFailure(error),
         tone: "error",
@@ -159,7 +160,14 @@ export function useDeskMutation<TArgs, TResult>({
     [rawMutate],
   );
 
-  return { ...mutation, mutate, mutateAsync };
+  // Error toasts stay until dismissed. A screen that recovers from a refusal
+  // itself calls this, so the success is not shown beside the failure.
+  const dismissError = useCallback(() => {
+    if (errorToast.current !== null) dismiss(errorToast.current);
+    errorToast.current = null;
+  }, [dismiss]);
+
+  return { ...mutation, mutate, mutateAsync, dismissError };
 }
 
 /**
@@ -199,6 +207,8 @@ const FRIENDLY: Record<string, string> = {
   PAYMENT_NOT_VERIFIED: "Hanya penerimaan yang sudah diverifikasi yang bisa dikembalikan.",
   PAYMENT_REFUNDED:
     "Penerimaan ini punya pengembalian dana yang diajukan atau disetujui. Selesaikan pengembalian itu dulu.",
+  NO_BRANCH:
+    "Perusahaan ini belum punya cabang utama. Pindah ke perusahaan operasional, atau buat cabang dan jadikan utama.",
   CONTAINER_ACCOUNT_MISSING:
     "Produk tabung kosong ini belum punya akun persediaan. Atur Persediaan Tabung Kosong (113.01) di halaman produk.",
   FILE_INFECTED: "Berkas ini terdeteksi mengandung malware dan tidak bisa dibuka. Hubungi operator.",

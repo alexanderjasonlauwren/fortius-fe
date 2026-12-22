@@ -267,6 +267,7 @@ describe("allocation and payment control mapping", () => {
         delivered_qty: 0,
         state: "unpaid",
         has_unverified_payment: true,
+        actions: [{ distribution_order_id: "plan-1", order_number: "RD-1", qty: 50, payment_id: "rcp-1", payment_number: "RCV-1", has_unpriced_line: false }],
       }],
       summary: {
         required: 50,
@@ -285,6 +286,9 @@ describe("allocation and payment control mapping", () => {
     const board = await distributionApiHttp.getPaymentBoard("2026-08-01");
 
     expect(board.rows[0]).toMatchObject({ fundedQty: 0, unpaidQty: 50, hasUnverifiedPayment: true });
+    expect(board.rows[0].actions).toEqual([
+      { distributionOrderId: "plan-1", orderNumber: "RD-1", qty: 50, paymentId: "rcp-1", paymentNumber: "RCV-1", hasUnpricedLine: false },
+    ]);
   });
 });
 
@@ -1187,5 +1191,88 @@ describe("printRouteSheet", () => {
 
     const [, html] = printDocument.mock.calls[0];
     expect(html).toContain("<td>—</td>");
+  });
+});
+
+describe("supplemental stop mapping", () => {
+  it("keeps a mid-rit supplemental stop separate from the primary stop for the same outlet without double-counting monthly quota", async () => {
+    const TRIP_1 = "88888888-8888-4888-8888-888888888888";
+    getOne.mockImplementation((path: string) => {
+      if (path.endsWith("/trips")) {
+        return Promise.resolve({
+          trips: [{
+            id: TRIP_1,
+            trip_status: "dispatched",
+            trip_no: 1,
+            driver_id: "d1",
+            driver_code: "DRV-1",
+            driver_name: "Ishak",
+            vehicle_id: "v1",
+            plate: "K 8530 HS",
+            stops: [
+              { sequence_no: 1, outlet_id: OUTLET_A, outlet_code: "PKL-001", outlet_name: "Pangkalan Ahmad", qty: 60, funded: true, eta: "08:30" },
+              { sequence_no: 2, outlet_id: OUTLET_B, outlet_code: "PKL-002", outlet_name: "Pangkalan Budi", qty: 40, funded: true, eta: "09:00" },
+              { sequence_no: 3, outlet_id: OUTLET_A, outlet_code: "PKL-001", outlet_name: "Pangkalan Ahmad", qty: 20, funded: true, eta: "09:45" },
+            ],
+            load_qty: 120,
+            capacity_qty: 560,
+            at_risk_qty: 0,
+            distance_m: 12000,
+          }],
+          unroutable: [],
+          summary: {},
+        });
+      }
+      return Promise.resolve(
+        order({
+          order_status: "in_progress",
+          items: [
+            item({
+              id: "item-1",
+              outlet_id: OUTLET_A,
+              planned_qty: 60,
+              trip_id: TRIP_1,
+              sequence_no: 1,
+              assigned: true,
+              is_supplemental: false,
+              item_status: "dispatched",
+              outlet_month_remaining: 100,
+            }),
+            item({
+              id: "item-2",
+              outlet_id: OUTLET_B,
+              outlet_code: "PKL-002",
+              outlet_name: "Pangkalan Budi",
+              planned_qty: 40,
+              trip_id: TRIP_1,
+              sequence_no: 2,
+              assigned: true,
+              is_supplemental: false,
+              item_status: "dispatched",
+              outlet_month_remaining: 80,
+            }),
+            item({
+              id: "item-3",
+              outlet_id: OUTLET_A,
+              planned_qty: 20,
+              trip_id: TRIP_1,
+              sequence_no: 3,
+              assigned: true,
+              is_supplemental: true,
+              item_status: "dispatched",
+              outlet_month_remaining: 100,
+            }),
+          ],
+        }),
+      );
+    });
+
+    const rows = await distributionApiHttp.getPlanDetail(PLAN_ID);
+    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => ({ id: r.id, urutan: r.urutan, qty: r.jumlahUnit, supp: r.isSupplemental, eta: r.jamPengiriman, rem: r.sisaKuotaOutlet }))).toEqual([
+      { id: "item-1", urutan: 1, qty: 60, supp: false, eta: "08:30", rem: 100 },
+      { id: "item-2", urutan: 2, qty: 40, supp: false, eta: "09:00", rem: 80 },
+      { id: "item-3", urutan: 3, qty: 20, supp: true, eta: "09:45", rem: 100 },
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { QuotaSummary } from "../types";
@@ -70,6 +70,14 @@ async function renderPanel(data: QuotaSummary = summary, onUploadReference?: () 
 }
 
 describe("branch quota strip", () => {
+  it("distinguishes empty days from open dates and omits unused legend entries", async () => {
+    await renderPanel();
+    const legend = within(screen.getByRole("list", { name: "Legenda kuota harian" }));
+    expect(legend.getAllByRole("listitem").map(item => item.textContent)).toEqual([
+      "Kuota Base", "Terjadwal", "–Tidak ada penyaluran", "·Belum ada jadwal",
+    ]);
+  });
+
   // SIM3LON already held 360 for tomorrow and the card showed "·", so a
   // planner looking for tomorrow's allocation found nothing.
   it("shows a date SIM3LON has already scheduled, marked as scheduled", async () => {
@@ -107,7 +115,7 @@ describe("branch quota against the Acuan Base SA", () => {
   it("leads with the PDF's target and keeps the SIM3LON allocation beneath", async () => {
     await renderPanel(withReference);
 
-    expect(screen.getByText("Target Acuan SA").parentElement?.textContent).toContain("11,200");
+    expect(screen.getByText("Target Acuan SA", { selector: "dt" }).parentElement?.textContent).toContain("11,200");
     expect(screen.getByText("Sisa target").parentElement?.textContent).toContain("4,400");
     expect(screen.getByText("Tersalurkan").parentElement?.textContent).toContain("6,800");
     expect(screen.queryByText("Sisa alokasi")).toBeNull();
@@ -122,6 +130,9 @@ describe("branch quota against the Acuan Base SA", () => {
     await renderPanel(withReference);
 
     const nineteenth = screen.getByLabelText(/19 November 2026/);
+    const legend = within(screen.getByLabelText("Legenda kuota harian"));
+    expect(legend.getByText("Target Acuan SA")).toBeTruthy();
+    expect(legend.getByText("Di bawah target")).toBeTruthy();
     expect(nineteenth.getAttribute("aria-label")).toMatch(/310 .* terjadwal, target Acuan SA 360/);
     expect(nineteenth.querySelector('[data-kind="target"]')).not.toBeNull();
     expect(screen.getByText(/Di bawah target Acuan SA/).textContent).toContain("310 dari 360");
@@ -140,5 +151,27 @@ describe("branch quota against the Acuan Base SA", () => {
     await renderPanel(summary);
     expect(screen.getByText(/belum diunggah/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Unggah Acuan SA/ })).toBeNull();
+  });
+
+  it("renders stacked Base and Fakultatif segments with split label on Fakultatif days", async () => {
+    const withFakultatif: QuotaSummary = {
+      ...summary,
+      today: "2026-11-11",
+      todayQty: 1120,
+      days: [
+        { date: "2026-11-10", qty: 560, baseQty: 560, fakultatifQty: 0, referenceQty: null },
+        { date: "2026-11-11", qty: 1120, baseQty: 560, fakultatifQty: 560, referenceQty: null },
+      ],
+    };
+    await renderPanel(withFakultatif);
+
+    const fakDay = screen.getByLabelText(/11 November 2026/);
+    const legend = within(screen.getByLabelText("Legenda kuota harian"));
+    expect(legend.getByText("Kuota Fakultatif")).toBeTruthy();
+    expect(legend.queryByText("Terjadwal")).toBeNull();
+    expect(fakDay.getAttribute("aria-label")).toContain("Base 560 + Fakultatif 560");
+    expect(fakDay.querySelector('[data-segment="base"]')).not.toBeNull();
+    expect(fakDay.querySelector('[data-segment="fakultatif"]')).not.toBeNull();
+    expect(screen.getByText(/Segmen kuning pada batang menandakan tambahan kuota Fakultatif/)).toBeTruthy();
   });
 });

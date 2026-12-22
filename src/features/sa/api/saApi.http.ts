@@ -49,6 +49,7 @@ interface AgreementResponse {
   total_quota_qty: number;
   allocated_quota_qty: number;
   used_quota_qty: number;
+  plan_count: number;
   products: AgreementProductQuota[];
   notes?: string;
   version: number;
@@ -153,6 +154,7 @@ function toDomain(row: AgreementResponse): ScheduleAgreement {
   return {
     id: row.id,
     nomorSA: row.sa_number,
+    jenis: row.agreement_type,
     supplier: row.supplier_name ?? "—",
     periodeMulai: row.period_start,
     periodeBerakhir: row.period_end,
@@ -172,9 +174,7 @@ function toDomain(row: AgreementResponse): ScheduleAgreement {
     // things, and only one of them settles an argument.
     diunggahOleh: row.source === "manual" ? "Entri manual" : row.source,
     diunggahPada: row.created_at,
-    // Plans drawing on this agreement. Not exposed yet; 0 rather than a
-    // fabricated count.
-    jumlahRencana: 0,
+    jumlahRencana: row.plan_count,
     products: (row.products ?? []).map((p) => ({
       productId: p.product_id,
       productName: p.product_name,
@@ -315,6 +315,7 @@ export interface PlanningCutoverResponse {
     batch_id: string;
     product_id: string;
     period_month: string;
+    source_kind?: "normal" | "fakultatif";
     quota_total: number;
     allocated_before: number;
     allocated_after: number;
@@ -335,7 +336,13 @@ interface QuotaSummaryResponse {
   period_month: string;
   today?: string;
   today_qty?: number;
-  days: Array<{ date: string; qty: number; reference_qty?: number }>;
+  days: Array<{
+    date: string;
+    qty: number;
+    base_qty?: number;
+    fakultatif_qty?: number;
+    reference_qty?: number;
+  }>;
   allocation_qty: number;
   delivered_qty: number;
   remaining_qty: number;
@@ -389,6 +396,7 @@ export interface SIM3LONVarianceResponse {
     outlet_code: string;
     outlet_name: string;
     date: string;
+    source_kind?: "normal" | "fakultatif";
     sim3lon_qty: number;
     committed_qty: number;
     delivered_qty: number;
@@ -417,6 +425,7 @@ export function toPlanningCutover(row: PlanningCutoverResponse): PlanningCutover
       batchId: scope.batch_id,
       productId: scope.product_id,
       periodMonth: scope.period_month,
+      sourceKind: scope.source_kind,
       quotaTotal: scope.quota_total,
       allocatedBefore: scope.allocated_before,
       allocatedAfter: scope.allocated_after,
@@ -447,6 +456,7 @@ export function toSIM3LONVariances(row: SIM3LONVarianceResponse): SIM3LONVarianc
       outletCode: variance.outlet_code,
       outletName: variance.outlet_name,
       date: variance.date,
+      sourceKind: variance.source_kind,
       sim3lonQty: variance.sim3lon_qty,
       committedQty: variance.committed_qty,
       deliveredQty: variance.delivered_qty,
@@ -573,12 +583,9 @@ export const saApiHttp: ScheduleAgreementApi = {
   },
 
   async uploadSA(payload: UploadSAPayload): Promise<ScheduleAgreement> {
-    // agreement_type is 'base' because that is what this form records — the
-    // Base SA. Doping arrives with a deadline and needs the fields for one, so
-    // it gets its own path rather than a checkbox here.
     const created = await send<AgreementResponse>("post", "/schedule-agreements", {
       sa_number: payload.nomorSA,
-      agreement_type: "base",
+      agreement_type: payload.jenisSA ?? "base",
       branch_id: await defaultBranchID(),
       supplier_name: payload.supplier,
       period_start: payload.periodeMulai,
@@ -722,7 +729,13 @@ export const saApiHttp: ScheduleAgreementApi = {
       periodMonth: row.period_month,
       today: row.today ?? null,
       todayQty: row.today_qty ?? null,
-      days: row.days.map((day) => ({ date: day.date, qty: day.qty, referenceQty: day.reference_qty ?? null })),
+      days: row.days.map((day) => ({
+        date: day.date,
+        qty: day.qty,
+        baseQty: day.base_qty,
+        fakultatifQty: day.fakultatif_qty,
+        referenceQty: day.reference_qty ?? null,
+      })),
       allocationQty: row.allocation_qty,
       deliveredQty: row.delivered_qty,
       remainingQty: row.remaining_qty,

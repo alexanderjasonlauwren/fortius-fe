@@ -27,14 +27,13 @@ import { scopeKey } from "@/lib/scope";
 import { formatNumber, formatRupiah, formatRupiahShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/** One outlet's stop for one plan, on the date the board is showing --
- *  everything Alokasikan/Lepas needs that a board row already carries. */
+/** One outlet's unpaid stops on one plan -- what Alokasikan funds. */
 interface StopTarget {
   outletId: string;
-  outletCode: string;
   outletName: string;
   distributionOrderId: string;
-  fundingPaymentId?: string;
+  orderNumber: string;
+  qty: number;
   hasUnpricedLine: boolean;
 }
 
@@ -127,16 +126,9 @@ export function PaymentControlBoard() {
                   </thead>
                   <tbody>
                     {board.data?.rows.map((row) => {
-                      const target: StopTarget = {
-                        outletId: row.outletId,
-                        outletCode: row.outletCode,
-                        outletName: row.outletName,
-                        distributionOrderId: row.distributionOrderId,
-                        fundingPaymentId: row.fundingPaymentId,
-                        hasUnpricedLine: row.hasUnpricedLine,
-                      };
-                      const anomaly = row.planCount > 1;
-                      const isFunded = !!row.fundingPaymentId;
+                      // Two plans, or two receipts, give a row more than one
+                      // action; each then says which plan it acts on.
+                      const several = row.actions.length > 1;
                       return (
                         <tr key={row.outletId} className="border-b border-line last:border-0">
                           <td className="px-4 py-3">
@@ -169,39 +161,60 @@ export function PaymentControlBoard() {
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            {row.state === "credit" ? (
-                              <span className="text-xs text-ink-muted">Kredit, tanpa penerimaan</span>
+                            {row.actions.length === 0 ? (
+                              <span className="text-xs text-ink-muted">
+                                {row.state === "credit" ? "Kredit, tanpa penerimaan" : "Sudah berangkat"}
+                              </span>
                             ) : !canFund ? (
                               <span className="text-xs text-ink-muted">—</span>
-                            ) : anomaly ? (
-                              <Button
-                                size="xs"
-                                variant="outline"
-                                disabled
-                                title="Pangkalan ini ada di lebih dari satu rencana untuk tanggal ini. Pilih rencana yang benar."
-                              >
-                                Alokasikan
-                              </Button>
-                            ) : isFunded ? (
-                              <Button
-                                size="xs"
-                                variant="outline"
-                                disabled={releaseMutation.isPending}
-                                onClick={() =>
-                                  releaseMutation.mutate({
-                                    paymentId: row.fundingPaymentId!,
-                                    distributionOrderId: row.distributionOrderId,
-                                    outletId: row.outletId,
-                                  })
-                                }
-                              >
-                                Lepas
-                              </Button>
                             ) : (
-                              <Button size="xs" onClick={() => setFunding(target)}>
-                                <Wallet className="mr-1 h-3 w-3" />
-                                Alokasikan
-                              </Button>
+                              <div className="flex flex-col items-start gap-1.5">
+                                {row.actions.map((action) => (
+                                  <div key={`${action.distributionOrderId}:${action.paymentId ?? ""}`} className="flex items-center gap-2">
+                                    {action.paymentId ? (
+                                      <Button
+                                        size="xs"
+                                        variant="outline"
+                                        aria-label={`Lepas ${action.orderNumber}`}
+                                        title={action.paymentNumber}
+                                        disabled={releaseMutation.isPending}
+                                        onClick={() =>
+                                          releaseMutation.mutate({
+                                            paymentId: action.paymentId!,
+                                            distributionOrderId: action.distributionOrderId,
+                                            outletId: row.outletId,
+                                          })
+                                        }
+                                      >
+                                        Lepas
+                                      </Button>
+                                    ) : (
+                                      <Button
+                                        size="xs"
+                                        aria-label={`Alokasikan ${action.orderNumber}`}
+                                        onClick={() =>
+                                          setFunding({
+                                            outletId: row.outletId,
+                                            outletName: row.outletName,
+                                            distributionOrderId: action.distributionOrderId,
+                                            orderNumber: action.orderNumber,
+                                            qty: action.qty,
+                                            hasUnpricedLine: action.hasUnpricedLine,
+                                          })
+                                        }
+                                      >
+                                        <Wallet className="mr-1 h-3 w-3" />
+                                        Alokasikan
+                                      </Button>
+                                    )}
+                                    {several && (
+                                      <span className="text-2xs text-ink-muted">
+                                        {action.orderNumber} · {formatNumber(action.qty)}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
                             )}
                           </td>
                         </tr>
@@ -257,7 +270,7 @@ function FundStopDialog({ target, onClose }: { target: StopTarget | null; onClos
         <DialogHeader>
           <DialogTitle>Alokasikan penerimaan untuk {target?.outletName}</DialogTitle>
           <DialogDescription>
-            Pilih penerimaan yang menutup seluruh titik ini pada rencana hari ini. Satu penerimaan menutup satu titik secara penuh, tidak bisa sebagian.
+            Pilih penerimaan yang menutup seluruh {formatNumber(target?.qty ?? 0)} yang belum dibayar pada rencana {target?.orderNumber}. Satu penerimaan menutupnya secara penuh, tidak bisa sebagian.
           </DialogDescription>
         </DialogHeader>
 
@@ -270,6 +283,10 @@ function FundStopDialog({ target, onClose }: { target: StopTarget | null; onClos
 
         {receipts.isLoading ? (
           <Skeleton className="h-24 w-full" />
+        ) : receipts.isError ? (
+          <p className="py-4 text-center text-sm text-danger">
+            Daftar penerimaan tidak dapat dimuat: {receipts.error.message}
+          </p>
         ) : (receipts.data ?? []).length === 0 ? (
           <p className="py-4 text-center text-sm text-ink-muted">
             Belum ada penerimaan tercatat untuk pangkalan ini. Catat penerimaan dari halaman
@@ -293,7 +310,7 @@ function FundStopDialog({ target, onClose }: { target: StopTarget | null; onClos
             read as a real choice when only one of them could ever be clicked.
             Sending the operator straight to where a receipt gets recorded,
             with the outlet already chosen, is the actual next step. */}
-        {!receipts.isLoading && (receipts.data ?? []).length === 0 ? (
+        {receipts.isSuccess && receipts.data.length === 0 ? (
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>
               Tutup

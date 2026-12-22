@@ -4,6 +4,8 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { getStatusVariant, spineFor } from "@/lib/status";
 import { Skeleton } from "@/components/common/Panel";
 import { EmptyState } from "@/components/common/EmptyState";
+import { CanAccess } from "@/features/rbac/components/CanAccess";
+import { PERMISSIONS } from "@/features/rbac/permissions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -36,10 +38,14 @@ export function PlanListPanel({
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-md border border-line bg-panel">
       <div className="space-y-3 border-b border-line p-3">
-        <Button onClick={onCreate} className="w-full">
-          <CalendarPlus className="h-4 w-4" />
-          Rencana baru
-        </Button>
+        {/* Only roles the server lets create a plan: the others met the
+            refusal after filling in the dialog. */}
+        <CanAccess permission={PERMISSIONS.DISTRIBUTION_CREATE}>
+          <Button onClick={onCreate} className="w-full">
+            <CalendarPlus className="h-4 w-4" />
+            Rencana baru
+          </Button>
+        </CanAccess>
 
         {cancelledCount > 0 && (
           <Label htmlFor="hide-cancelled" className="justify-start text-xs font-normal text-ink-muted">
@@ -94,10 +100,17 @@ export function PlanListPanel({
                   >
                     {formatDateId(plan.tanggal)}
                   </span>
-                  <StatusBadge
-                    variant={getStatusVariant(plan.status)}
-                    label={plan.status}
-                  />
+                  <div className="flex items-center gap-1.5">
+                    {plan.agreementType?.toLowerCase() === "fakultatif" ? (
+                      <StatusBadge variant="warning" label="Fakultatif" />
+                    ) : plan.agreementType?.toLowerCase() === "doping" ? (
+                      <StatusBadge variant="warning" label="Doping" />
+                    ) : null}
+                    <StatusBadge
+                      variant={getStatusVariant(plan.status)}
+                      label={plan.status}
+                    />
+                  </div>
                 </div>
                 <p className="data text-2xs text-ink-muted">{plan.kode}</p>
                 <p className="mt-1 text-xs text-ink-muted">

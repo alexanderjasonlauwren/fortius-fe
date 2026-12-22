@@ -145,6 +145,13 @@ export const PERMISSIONS = {
   TRANSPORTATION_CLAIMS_EDIT: "distribution.update.transportation_claims",
   TRANSPORTATION_CLAIMS_DELETE: "distribution.delete.transportation_claims",
 
+  // The tally of tabung borrowed from a supplier (the SPBE) and returned.
+  // Recording is the field operator's grant; VOID undoes an entry with a
+  // reversal that states why, and is the office's.
+  CYLINDER_LOANS_VIEW: "inventory.read.cylinder_loans",
+  CYLINDER_LOANS_CREATE: "inventory.create.cylinder_loans",
+  CYLINDER_LOANS_VOID: "inventory.void.cylinder_loans",
+
   // Operational costs and petty cash (D3 A-Step 4).
   EXPENSES_VIEW: "distribution.read.expenses",
   EXPENSES_CREATE: "distribution.create.expenses",

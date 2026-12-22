@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, FileText, Package, Scale, Store } from "lucide-react";
 import { getImportSummary, getSADetail, getSIM3LONVariances } from "@/features/sa/api/saApi";
+import { variancesForAgreement } from "@/features/sa/lib/agreementVariances";
 import type { SAImportedOutlet, SAProductQuota, SIM3LONVarianceKind, SIM3LONVarianceRow } from "@/features/sa/types";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, PanelBody, PanelHeader, Skeleton } from "@/components/common/Panel";
@@ -213,6 +214,7 @@ export function SADetailPage() {
 
   const sa = detail.data;
   const summary = importSummary.data;
+  const varianceRows = variancesForAgreement(variances.data?.rows ?? [], sa.jenis);
 
   return (
     <div className="space-y-5">
@@ -330,7 +332,7 @@ export function SADetailPage() {
               : "SIM3LON terbaru dibanding rencana yang sudah dikonfirmasi"}
           />
           {variances.data && !variances.data.planningStartDate &&
-            variances.data.rows.some((row) => row.kind === "unplanned") && (
+            varianceRows.some((row) => row.kind === "unplanned") && (
             <PanelBody>
               <p className="rounded-sm border border-signal/30 bg-signal-soft px-3 py-2 text-xs text-signal-ink">
                 Tanggal mulai sistem cabang ini belum diatur, jadi setiap tanggal yang sudah lewat dianggap
@@ -341,7 +343,7 @@ export function SADetailPage() {
           )}
           <DataTable
             columns={varianceColumns}
-            data={variances.data?.rows ?? []}
+            data={varianceRows}
             isLoading={variances.isLoading}
             rowKey={(row) => `${row.outletId}-${row.date}`}
             emptyIcon={Scale}

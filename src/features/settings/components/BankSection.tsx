@@ -273,12 +273,15 @@ export function BankSection() {
                       onChange={(utama) => setEditing({ ...editing, utama })}
                     />
                   )}
-                  <Toggle
-                    label="Aktif"
-                    description="Rekening nonaktif tetap tersimpan untuk riwayat."
-                    checked={editing.aktif}
-                    onChange={(aktif) => setEditing({ ...editing, aktif })}
-                  />
+                  {/* Edit only: the create request has no status, a new one is active. */}
+                  {editing.id && (
+                    <Toggle
+                      label="Aktif"
+                      description="Rekening nonaktif tetap tersimpan untuk riwayat."
+                      checked={editing.aktif}
+                      onChange={(aktif) => setEditing({ ...editing, aktif })}
+                    />
+                  )}
                 </div>
               </div>
             )}

@@ -57,6 +57,7 @@ export interface SummaryResponse {
   } | null;
   pending_payments: { count: number; amount: number } | null;
   open_orders: number | null;
+  cylinder_loans: { outstanding: number; open_since: string | null; days_open: number } | null;
 }
 
 interface StopResponse {
@@ -119,6 +120,13 @@ function toKpi(row: SummaryResponse): KpiSummary {
     pendingPaymentValue: row.pending_payments ? row.pending_payments.amount : null,
     previousDayDistributed: yesterday?.delivered_qty ?? 0,
     openOrders: row.open_orders ?? 0,
+    cylinderLoans: row.cylinder_loans
+      ? {
+          outstanding: row.cylinder_loans.outstanding,
+          openSince: row.cylinder_loans.open_since,
+          daysOpen: row.cylinder_loans.days_open,
+        }
+      : null,
     lateDeliveries: today?.failed_stops ?? 0,
   };
 }

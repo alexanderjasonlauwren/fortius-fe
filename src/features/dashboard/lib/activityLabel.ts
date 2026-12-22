@@ -22,6 +22,7 @@ const SENTENCES: Record<string, string> = {
   "distribution/confirm/create": "Rencana distribusi dikonfirmasi",
   "distribution/assignment/update": "Penugasan armada disimpan",
   "distribution/dispatch/create": "Rit diberangkatkan",
+  "distribution/late-delivery/create": "Pengiriman susulan dicatat",
   "deliveries/depart/create": "Sopir berangkat",
   "deliveries/arrive/create": "Sopir tiba di tujuan",
   "deliveries/complete/create": "Pengiriman diselesaikan",
@@ -36,6 +37,9 @@ const SENTENCES: Record<string, string> = {
   "void-requests/approve/create": "Pembatalan disetujui",
   "transportation-claims/transportation-claims/create": "Klaim transport fee dibuat",
   "inventory/stock-counts/create": "Stok opname dicatat",
+  "cylinder-loans/cylinder-loans/create": "Pinjaman tabung dicatat",
+  "cylinder-loans/reverse/create": "Pinjaman tabung dikoreksi",
+  "reminder-settings/reminder-settings/update": "Pengaturan pengingat diubah",
 };
 
 const SUBJECTS: Record<string, string> = {

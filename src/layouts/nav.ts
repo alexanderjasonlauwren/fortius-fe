@@ -7,6 +7,7 @@ import {
   Bell,
   BookOpen,
   Boxes,
+  Repeat2,
   ChartColumn,
   ChartPie,
   FileInput,
@@ -163,6 +164,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: Map,
         hint: "Posisi armada dan status tiap surat jalan",
         permission: MONITORING_PERMISSIONS,
+      },
+      {
+        name: "Pinjaman Tabung",
+        href: "/cylinder-loans",
+        icon: Repeat2,
+        hint: "Tabung yang dipinjam dari SPBE dan dikembalikan, supaya tidak ada yang terlewat",
+        permission: PERMISSIONS.CYLINDER_LOANS_VIEW,
       },
       {
         name: "SIM3LON",
@@ -472,6 +480,9 @@ const DRIVER_ROLE_PERMISSIONS = new Set<string>([
   PERMISSIONS.GPS_TRACKS_CREATE,
   PERMISSIONS.STOCK_MOVEMENTS_VIEW,
   PERMISSIONS.STOCK_MOVEMENTS_CREATE,
+  // Tabung borrowed from the SPBE and returned: the driver reports each one.
+  PERMISSIONS.CYLINDER_LOANS_VIEW,
+  PERMISSIONS.CYLINDER_LOANS_CREATE,
   PERMISSIONS.EXPENSES_VIEW,
   PERMISSIONS.EXPENSES_CREATE,
   // Granted with expense claims (accounting parity P3.2) and missed here, which

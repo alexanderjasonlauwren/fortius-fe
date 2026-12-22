@@ -6,18 +6,29 @@ import { formatNumber } from "@/lib/format";
  * The pangkalan x day distribution grid, reflecting SIM3LON's own layout:
  * one row per pangkalan, a cell per day of the month, then the period totals.
  *
- * A day marked by SIM3LON is tinted. The day marker is separate from
- * the period's Total Fakultatif quantity.
+ * dayFlag === 1 marks Sundays in SIM3LON's date headers (separate from
+ * Fakultatif allocations, which live on the Status=2 matrix).
  */
-function cellClass(cell: MatrixDayCell): string {
+function cellClass(cell: MatrixDayCell, isFakultatifMatrix: boolean): string {
+  if (cell.qty > 0) {
+    return isFakultatifMatrix
+      ? "bg-signal-soft font-semibold text-signal-ink"
+      : "bg-pine-soft font-semibold text-pine-ink";
+  }
   if (cell.dayFlag === 1 || cell.fakultatif === true) return "bg-panel-sunk text-ink-muted/60";
-  if (cell.qty > 0) return "bg-pine-soft font-semibold text-pine-ink";
   return "text-ink-muted/40";
 }
 
 export function PenyaluranMatrix({ section }: { section: MatrixSection }) {
+  const isFakultatifMatrix = section.kind === "fakultatif_matrix";
   if (section.rows.length === 0) {
-    return <p className="p-5 text-sm text-ink-muted">Belum ada data untuk periode ini.</p>;
+    return (
+      <p className="p-5 text-sm text-ink-muted">
+        {isFakultatifMatrix
+          ? "Belum ada alokasi Fakultatif pada periode ini."
+          : "Belum ada data untuk periode ini."}
+      </p>
+    );
   }
 
   return (
@@ -34,15 +45,19 @@ export function PenyaluranMatrix({ section }: { section: MatrixSection }) {
                 key={d.day}
                 className={cn(
                   "data px-1.5 py-2 text-center font-medium",
-                  (d.dayFlag === 1 || d.fakultatif === true) && "text-signal-ink",
+                  (d.dayFlag === 1 || d.fakultatif === true) && "text-rust-ink",
                 )}
-                title={d.dayFlag === 1 || d.fakultatif === true ? "Hari bertanda di SIM3LON" : undefined}
+                title={d.dayFlag === 1 || d.fakultatif === true ? "Hari Minggu" : undefined}
               >
                 {String(d.day).padStart(2, "0")}
               </th>
             ))}
-            <th className="px-2 py-2 text-right font-semibold">Total</th>
-            <th className="px-2 py-2 text-right font-semibold">Sisa</th>
+            <th className="px-2 py-2 text-right font-semibold">
+              {isFakultatifMatrix ? "Total Fakultatif" : "Total"}
+            </th>
+            {!isFakultatifMatrix && (
+              <th className="px-2 py-2 text-right font-semibold">Sisa</th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -60,17 +75,19 @@ export function PenyaluranMatrix({ section }: { section: MatrixSection }) {
               {row.days.map((cell) => (
                 <td
                   key={cell.day}
-                  className={cn("data px-1.5 py-1.5 text-center", cellClass(cell))}
+                  className={cn("data px-1.5 py-1.5 text-center", cellClass(cell, isFakultatifMatrix))}
                 >
                   {cell.qty > 0 ? cell.qty : cell.dayFlag === 1 || cell.fakultatif === true ? "·" : ""}
                 </td>
               ))}
               <td className="data px-2 py-1.5 text-right font-semibold text-ink">
-                {formatNumber(row.grandTotal)}
+                {formatNumber(isFakultatifMatrix ? row.totalFakultatif : (row.grandTotal ?? 0))}
               </td>
-              <td className="data px-2 py-1.5 text-right text-ink-muted">
-                {formatNumber(row.sisaAlokasi)}
-              </td>
+              {!isFakultatifMatrix && (
+                <td className="data px-2 py-1.5 text-right text-ink-muted">
+                  {formatNumber(row.sisaAlokasi ?? 0)}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
