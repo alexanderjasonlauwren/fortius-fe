@@ -1291,9 +1291,6 @@ function StopRow({
           ) : (
             <span className="data text-sm text-ink">{row.jamPengiriman}</span>
           )}
-          {row.lewatJamTutup && (
-            <span className="block text-2xs text-signal-ink">Lewat jam tutup</span>
-          )}
         </td>
 
         <td className="px-3 py-2.5">

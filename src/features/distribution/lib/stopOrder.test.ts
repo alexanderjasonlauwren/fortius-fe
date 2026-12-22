@@ -37,17 +37,17 @@ describe("compareStops", () => {
 describe("applySuggestion", () => {
   const vehicles: VehicleOption[] = [{ id: "v1", label: "H 1234 AB", kapasitas: 300 }];
 
-  it("carries the after-closing mark along with the arrival it belongs to", () => {
+  it("carries the suggested arrival onto the row", () => {
     const suggestion: AssignmentSuggestion = {
       trips: [{
         tripNo: 1, driverId: "d1", driver: "Slamet", vehicleId: "v1", armada: "H 1234 AB",
         kapasitas: 300, muatan: 30, muatanBerisiko: 0,
-        stops: [{ outletId: "a", outlet: "A", jumlahUnit: 30, urutan: 1, lunas: true, eta: "18:20", lewatJamTutup: true }],
+        stops: [{ outletId: "a", outlet: "A", jumlahUnit: 30, urutan: 1, lunas: true, eta: "18:20" }],
       }],
       unroutable: [], dasar: "",
     };
     const [placed] = applySuggestion([row({ id: "a", outlet: "A" })], suggestion, vehicles);
-    expect(placed).toMatchObject({ jamPengiriman: "18:20", lewatJamTutup: true });
+    expect(placed).toMatchObject({ jamPengiriman: "18:20" });
   });
 
   // The service never suggests a kernet. Re-suggesting used to be harmless;

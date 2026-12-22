@@ -31,7 +31,6 @@ import {
   formatNumber,
   formatPercentId,
   formatRupiahShort,
-  minutesToClock,
   relativeTime,
 } from "@/lib/format";
 import type { RecentActivity } from "@/features/dashboard/types";
@@ -108,8 +107,6 @@ export function DashboardPage() {
 
   const delta = kpi ? formatDelta(kpi.dailyDistributed, kpi.previousDayDistributed) : null;
   const quotaUsed = kpi ? kpi.monthlyQuotaTotal - kpi.monthlyQuotaRemaining : 0;
-  const outsideHours =
-    !!rail && (rail.nowMinute < rail.dayStart || rail.nowMinute > rail.dayEnd);
 
   return (
     <div className="space-y-6">
@@ -117,20 +114,7 @@ export function DashboardPage() {
       <Panel>
         <PanelHeader
           title="Papan berangkat"
-          hint={
-            <>
-              {formatDateLong(new Date())}
-              {outsideHours && (
-                <>
-                  {" · "}
-                  <span className="text-signal-ink">
-                    Di luar jam operasional. Armada berangkat mulai pukul{" "}
-                    {minutesToClock(rail!.dayStart)}.
-                  </span>
-                </>
-              )}
-            </>
-          }
+          hint={formatDateLong(new Date())}
           actions={
             <>
               <RailLegend />

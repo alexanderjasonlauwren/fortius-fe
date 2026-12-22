@@ -475,42 +475,12 @@ export function SettingsPage() {
         <Panel>
           <PanelHeader
             title="Operasional"
-            hint="Jam buka dan tutup dipakai untuk saran penugasan armada, target harian untuk Beranda"
+            hint="Target harian dipakai di Beranda"
           />
           <PanelBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {inheritable(
-              "jamOperasionalMulai",
-              "Jam buka",
-              "buka",
-              <TextInput
-                id="buka"
-                type="time"
-                mono
-                value={form.jamOperasionalMulai}
-                onChange={(e) => {
-                  takeOver("jamOperasionalMulai");
-                  set("jamOperasionalMulai", e.target.value);
-                }}
-              />,
-            )}
-            {inheritable(
-              "jamOperasionalSelesai",
-              "Jam tutup",
-              "tutup",
-              <TextInput
-                id="tutup"
-                type="time"
-                mono
-                value={form.jamOperasionalSelesai}
-                onChange={(e) => {
-                  takeOver("jamOperasionalSelesai");
-                  set("jamOperasionalSelesai", e.target.value);
-                }}
-              />,
-            )}
             {/* iam.tenant_settings.daily_target_qty: what Beranda measures a
-                day against when no plan exists for it. Inherited like the
-                hours above. */}
+                day against when no plan exists for it. Inherited per
+                column. */}
             {inheritable(
               "targetHarian",
               "Target harian",

@@ -893,8 +893,6 @@ export interface SettingsEntity {
    * silently undoing it.
    */
   profilVersi?: number;
-  jamOperasionalMulai: string;
-  jamOperasionalSelesai: string;
   /** The tenant's own vocabulary. See `LexiconEntity`. */
   istilah: LexiconEntity;
   targetHarian: number;

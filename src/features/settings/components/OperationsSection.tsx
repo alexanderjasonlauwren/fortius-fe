@@ -1,7 +1,6 @@
 import { scopeKey } from "@/lib/scope";
 import { useResettableState } from "@/hooks/useResettableState";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock } from "lucide-react";
 import { getSystemConfig, saveOperations } from "@/features/system/api/systemApi";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { Panel, PanelBody, PanelHeader, Skeleton } from "@/components/common/Panel";
@@ -171,7 +170,7 @@ export function OperationsSection() {
             <Field
               label="Jam berangkat"
               htmlFor="ops-berangkat"
-              hint="Rit pertama berangkat pada jam ini. Bila kosong, mengikuti jam buka."
+              hint="Rit pertama berangkat pada jam ini. Bila kosong, pukul 07:00."
             >
               <TextInput
                 id="ops-berangkat"
@@ -233,12 +232,6 @@ export function OperationsSection() {
             </Field>
           </div>
         </div>
-
-        <p className="flex items-start gap-2.5 rounded-md border border-line bg-panel-sunk px-4 py-3 text-xs leading-relaxed text-ink-muted">
-          <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Jam buka dan tutup diatur di panel Operasional. Pemberhentian yang
-          diperkirakan tiba setelah jam tutup ditandai pada saran penugasan.
-        </p>
       </PanelBody>
     </Panel>
   );

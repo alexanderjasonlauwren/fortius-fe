@@ -79,7 +79,7 @@ describe("Profil agen and Target harian", () => {
 
   it("does not touch the profile when only settings changed", async () => {
     serve({});
-    await updateSettings({ jamOperasionalMulai: "06:00" });
+    await updateSettings({ targetHarian: 960 });
     expect(send.mock.calls.map(([, path]) => path)).toEqual(["/tenants/tenant-1/settings"]);
   });
 

@@ -206,7 +206,7 @@ export function TenantDetailPage() {
           />
           <PanelBody>
             <p className="text-xs leading-relaxed text-ink-muted">
-              Jam operasional, istilah, dan aturan lapangan mengikuti induk
+              Hari kerja, istilah, dan aturan lapangan mengikuti induk
               kecuali tenant ini menetapkannya sendiri.{" "}
               {isActing ? (
                 <>

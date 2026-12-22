@@ -26,6 +26,8 @@ interface SettingsPayload {
   outlet_term: string | null;
   supplier_term: string | null;
   working_days: number[] | null;
+  /** Stored but unused: operating hours drive nothing (decided 22 Dec 2026).
+   *  Kept here so saving the other settings sends them back unchanged. */
   operating_hours_start: string | null;
   operating_hours_end: string | null;
   stop_duration_minutes: number | null;
@@ -165,8 +167,6 @@ function toDomain(p: SettingsPayload): Partial<SettingsEntity> {
   }
   if (p.daily_target_qty) out.targetHarian = p.daily_target_qty;
   if (p.separate_approver_required != null) out.persetujuanTerpisah = p.separate_approver_required;
-  if (p.operating_hours_start) out.jamOperasionalMulai = toTime(p.operating_hours_start)!;
-  if (p.operating_hours_end) out.jamOperasionalSelesai = toTime(p.operating_hours_end)!;
 
   // Present only when at least one column is set, so a tenant that has set
   // none of them reports `operasi` as absent — which is what lets the settings
@@ -234,10 +234,6 @@ export async function getSettingsDetail(): Promise<ResolvedSettingsEntity> {
     row.inherited_from.outlet_term ??
     row.inherited_from.supplier_term;
   if (lexiconSource) inheritedFrom.istilah = toTenant(lexiconSource);
-  if (row.inherited_from.operating_hours_start)
-    inheritedFrom.jamOperasionalMulai = toTenant(row.inherited_from.operating_hours_start);
-  if (row.inherited_from.operating_hours_end)
-    inheritedFrom.jamOperasionalSelesai = toTenant(row.inherited_from.operating_hours_end);
   if (row.inherited_from.daily_target_qty)
     inheritedFrom.targetHarian = toTenant(row.inherited_from.daily_target_qty);
   if (row.inherited_from.separate_approver_required)
@@ -306,8 +302,6 @@ export async function updateSettings(
       outlet_term: patch.istilah.outlet,
       supplier_term: patch.istilah.pemasok,
     }),
-    ...(patch.jamOperasionalMulai && { operating_hours_start: patch.jamOperasionalMulai }),
-    ...(patch.jamOperasionalSelesai && { operating_hours_end: patch.jamOperasionalSelesai }),
     ...(patch.operasi && opsToWire(patch.operasi)),
     // Blank or zero is "no target of my own": inherit, or none at all.
     ...(patch.targetHarian !== undefined && { daily_target_qty: patch.targetHarian > 0 ? patch.targetHarian : null }),
@@ -321,14 +315,10 @@ export async function clearSettingOverride(field: InheritableFieldKey): Promise<
   const cleared: Partial<SettingsPayload> =
     field === "istilah"
       ? { unit_term: null, outlet_term: null, supplier_term: null }
-      : field === "jamOperasionalMulai"
-        ? { operating_hours_start: null }
-        : field === "jamOperasionalSelesai"
-          ? { operating_hours_end: null }
-          : field === "targetHarian"
-            ? { daily_target_qty: null }
-          : field === "persetujuanTerpisah"
-            ? { separate_approver_required: null }
+      : field === "targetHarian"
+        ? { daily_target_qty: null }
+        : field === "persetujuanTerpisah"
+          ? { separate_approver_required: null }
           : field === "operasi"
             ? Object.fromEntries(OPS_COLUMNS.map((column) => [column, null]))
             : {};

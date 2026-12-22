@@ -157,8 +157,6 @@ interface TripResponse {
     /** Estimated arrival, "HH:MM". Absent when the trip has no departure yet,
      *  or this stop's outlet has no coordinates. */
     eta?: string;
-    /** The ETA falls after the tenant's closing time. */
-    after_closing?: boolean;
   }[];
   load_qty: number;
   capacity_qty: number;
@@ -434,7 +432,6 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
       tripStatus?: string;
       urutan: number;
       eta?: string;
-      lewatJamTutup?: boolean;
       berangkat?: string;
     }
   >();
@@ -454,7 +451,6 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
         tripStatus: trip.trip_status,
         urutan: stop.sequence_no,
         eta: stop.eta,
-        lewatJamTutup: stop.after_closing,
         berangkat: trip.planned_departure_time,
       };
       if (trip.id) {
@@ -509,7 +505,6 @@ function toPlanRows(items: OrderItemResponse[], board?: BoardResponse): PlanRow[
       // estimate from the board's own schedule, when it has one, and "—"
       // otherwise rather than a clock only the demo fills.
       jamPengiriman: crew?.eta ?? "—",
-      lewatJamTutup: crew?.lewatJamTutup,
       // `item.sequence_no` is a stop's POSITION within its run, not a trip
       // number -- confusing the two used to send an outlet with sequence_no 3
       // onto "Trip 3" it had never been assigned to. A row with no board entry
@@ -1114,7 +1109,6 @@ async function suggestAssignment(planId: string): Promise<AssignmentSuggestion> 
         urutan: stop.sequence_no,
         lunas: stop.funded,
         eta: stop.eta,
-        lewatJamTutup: stop.after_closing,
       }),
     ),
     berangkat: trip.planned_departure_time,

@@ -27,8 +27,6 @@ export const DEFAULT_SETTINGS: SettingsEntity = {
   zonaWaktu: "Asia/Jakarta",
   penandatanganNama: "",
   penandatanganJabatan: "",
-  jamOperasionalMulai: "06:00",
-  jamOperasionalSelesai: "18:00",
   istilah: { satuan: "unit", outlet: "outlet", pemasok: "pemasok" },
   targetHarian: 0,
   persetujuanTerpisah: true,
