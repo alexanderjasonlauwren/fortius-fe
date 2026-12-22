@@ -55,7 +55,7 @@ const STATUS_MAP: Record<string, StatusVariant> = {
   "Bongkar Muat": "process",
   Perjalanan: "process",
   Loading: "warning",
-  Antrian: "warning",
+  Antrean: "warning",
   Limit: "warning",
   Menunggu: "warning",
   "Menunggu Verifikasi": "warning",

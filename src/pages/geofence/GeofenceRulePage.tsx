@@ -229,7 +229,7 @@ export function GeofenceRulePage() {
       <PageHeader
         eyebrow="Data induk"
         title="Pagar Geografis"
-        description="Batas yang diperiksa terhadap posisi armada. Pelanggaran muncul di papan monitoring."
+        description="Batas wilayah untuk memantau posisi armada. Pelanggaran muncul di papan monitoring."
         actions={
           <CanAccess permission={PERMISSIONS.GEOFENCE_CREATE}>
             <Button onClick={() => openEditor(EMPTY)}>
@@ -364,7 +364,7 @@ export function GeofenceRulePage() {
                   </SelectInput>
                 </Field>
 
-                <Field label="Picu peringatan" htmlFor="mode">
+                <Field label="Beri peringatan" htmlFor="mode">
                   <SelectInput
                     id="mode"
                     value={editing.mode}

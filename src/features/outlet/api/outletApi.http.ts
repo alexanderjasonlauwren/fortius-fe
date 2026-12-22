@@ -316,7 +316,7 @@ interface HistoryDeliveryResponse {
  * `partial` read as done, `on_route` as under way, `failed` as stuck, and
  * `pending`/`cancelled` fall back to queued.
  */
-function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "Tertunda" {
+function toDeliveryStatus(status: string): "Antrean" | "Proses" | "Selesai" | "Tertunda" {
   switch (status) {
     case "delivered":
     case "partial":
@@ -326,7 +326,7 @@ function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "T
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 

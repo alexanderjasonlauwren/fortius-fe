@@ -49,7 +49,7 @@ export interface RecentActivity {
 
 /* ── dispatch rail ──────────────────────────────────────────────────────── */
 
-export type StopStage = "Antrian" | "Proses" | "Selesai" | "Tertunda";
+export type StopStage = "Antrean" | "Proses" | "Selesai" | "Tertunda";
 
 /** One drop on a truck's day, positioned by its planned time. */
 export interface DispatchStop {

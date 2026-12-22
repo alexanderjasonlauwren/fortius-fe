@@ -132,7 +132,7 @@ export function LivePenyaluranPanel() {
         {selectedId && (
           <div className="space-y-3 rounded-sm border border-line bg-panel-sunk p-3">
             <p className="text-xs font-semibold text-ink">Pemeriksaan data Penyaluran</p>
-            {review.isPending && <p className="text-xs text-ink-muted">Memeriksa dampak terhadap rencana…</p>}
+            {review.isPending && <p className="text-xs text-ink-muted">Memeriksa dampaknya pada rencana…</p>}
             {review.isError && <p className="text-xs text-rust-ink">{(review.error as Error).message}</p>}
             {review.data && (
               <>

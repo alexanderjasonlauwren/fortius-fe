@@ -95,7 +95,7 @@ export function DashboardLayout() {
         href="#konten"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[2100] focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink-on"
       >
-        Lompat ke konten
+        Langsung ke isi halaman
       </a>
 
       {/* Above the header (z-40). At the header's level the scrim and drawer

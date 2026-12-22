@@ -72,7 +72,7 @@ export function SupplierSection() {
     <Panel>
       <PanelHeader
         title={`Mitra ${supplierLabel()}`}
-        hint={`Nama ${supplierLabel()} berbeda yang tercatat di SA. Tidak ada data induk terpisah untuk ditambah atau dihapus di sini.`}
+        hint={`Daftar nama ${supplierLabel()} yang tercatat di SA. Tidak ada data induk terpisah untuk ditambah atau dihapus di sini.`}
       />
       <DataTable
         columns={columns}

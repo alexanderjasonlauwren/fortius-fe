@@ -154,7 +154,7 @@ describe("reading the board", () => {
   });
 
   it.each([
-    ["pending", "Antrian"],
+    ["pending", "Antrean"],
     ["on_route", "Proses"],
     ["delivered", "Selesai"],
     ["partial", "Selesai"],

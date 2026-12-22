@@ -284,7 +284,7 @@ export interface InvoiceLine {
   subtotal: number;
 }
 
-export type DeliveryStatus = "Antrian" | "Proses" | "Selesai" | "Tertunda";
+export type DeliveryStatus = "Antrean" | "Proses" | "Selesai" | "Tertunda";
 
 /* ── transportation claims ─────────────────────────────────────────────── */
 

@@ -166,7 +166,7 @@ describe("Tambah dari SIM3LON", () => {
     const ritRadio = within(dialog).getByDisplayValue("trip-1") as HTMLInputElement;
     expect(ritRadio.disabled).toBe(false);
     expect(ritRadio.checked).toBe(true);
-    expect(within(dialog).getByText(/SRI KANAH sudah ada di rencana ini — tambahan terbit sebagai surat jalan susulan terpisah pada Rit 1/)).toBeTruthy();
+    expect(within(dialog).getByText(/SRI KANAH sudah ada di rencana ini\. Tambahannya terbit sebagai surat jalan susulan terpisah pada Rit 1/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Susulkan ke Rit 1" }));
     expect(onApply).toHaveBeenCalledWith(withSupplemental, { targetTripId: "trip-1", confirmMidTripReload: undefined });
   });

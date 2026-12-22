@@ -213,7 +213,7 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
               <p className="col-span-2 text-xs text-ink-muted">Catatan pemeriksaan sebelumnya: {receipt.note}</p>
             )}
 
-            <Field className="col-span-2" label={transfer ? "Penerima" : "Merchant"} htmlFor="ocr-merchant">
+            <Field className="col-span-2" label="Penerima" htmlFor="ocr-merchant">
               <TextInput id="ocr-merchant" maxLength={255} value={form.merchantName}
                 onChange={(e) => set({ merchantName: e.target.value })} placeholder={transfer ? "Nama penerima" : "SPBU 44.501.02"} />
             </Field>

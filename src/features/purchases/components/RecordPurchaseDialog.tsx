@@ -4,7 +4,7 @@
  * (a repair, a uniform order -- an expense or asset account with a
  * description). Due date and the vendor's own bill number make it payable
  * and findable later (accounting parity P3). Every line carries its own
- * Keterangan, which becomes its journal line's memo; "Input banyak" records
+ * Keterangan, which becomes its journal line's memo; "Banyak sekaligus" records
  * many bills from one table (partner doc C8).
  */
 import { useState } from "react";
@@ -126,7 +126,7 @@ export function RecordPurchaseDialog({ open, onClose, onSaved }: RecordPurchaseD
           onChange={setMode}
           options={[
             { value: "single" as const, label: "Satu tagihan" },
-            { value: "bulk" as const, label: "Input banyak" },
+            { value: "bulk" as const, label: "Banyak sekaligus" },
           ]}
         />
 

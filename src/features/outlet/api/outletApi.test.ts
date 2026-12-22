@@ -233,7 +233,7 @@ describe("getOutletHistory", () => {
 
     const rows = await getOutletHistory(ID);
 
-    expect(rows.map((r) => r.status)).toEqual(["Selesai", "Selesai", "Proses", "Tertunda", "Antrian"]);
+    expect(rows.map((r) => r.status)).toEqual(["Selesai", "Selesai", "Proses", "Tertunda", "Antrean"]);
   });
 });
 

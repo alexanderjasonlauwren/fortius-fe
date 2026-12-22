@@ -240,7 +240,7 @@ export function DistributionPage() {
       <PageHeader
         eyebrow="Operasi harian"
         title="Perencanaan Distribusi"
-        description="Tinjau alokasi dan tetapkan armada untuk satu hari pengiriman. Menyimpan titik singgah mereservasi kuota SA; surat jalan diterbitkan saat trip diberangkatkan."
+        description="Tinjau alokasi dan tetapkan armada untuk satu hari pengiriman. Kuota SA dipesan begitu titik singgah disimpan; surat jalan terbit saat rit berangkat."
         actions={
           canSyncSIM3LON && !intakePolicy.allowsManualIntake ? (
             <Button
@@ -411,8 +411,7 @@ export function DistributionPage() {
           <DialogHeader>
             <DialogTitle>Buat rencana distribusi</DialogTitle>
             <DialogDescription>
-              Satu rencana mewakili satu hari pengiriman. Rencana kosong belum memakai
-              kuota; menyimpan titik singgah langsung mereservasi kuota SA.
+              Satu rencana untuk satu hari pengiriman. Rencana kosong belum memakai kuota; kuota SA dipesan begitu titik singgah disimpan.
             </DialogDescription>
           </DialogHeader>
 
@@ -593,7 +592,7 @@ export function DistributionPage() {
           selectedPlan && (
             <ul className="space-y-1.5">
               <li>
-                <span className="data">{formatNumber(total)}</span> {unitLabel()} sudah direservasi dari{" "}
+                <span className="data">{formatNumber(total)}</span> {unitLabel()} sudah dipesan dari{" "}
                 <span className="data">{selectedPlan.nomorSA}</span>. Sisa kuota tersedia:{" "}
                 <span className="data">
                   {formatNumber(selectedPlan.sisaKuotaSA)}
@@ -629,7 +628,7 @@ export function DistributionPage() {
         }
         message={
           selectedPlan?.status === "Draf"
-            ? "Draf dibatalkan tanpa menghapus histori. Kuota yang dipesan titik singgah yang belum berjalan dikembalikan ke SA."
+            ? "Draf dibatalkan, riwayatnya tetap tersimpan. Kuota yang dipesan untuk titik singgah yang belum berangkat dikembalikan ke SA."
             : "Surat jalan yang belum berjalan akan ditarik kembali dan kuotanya dikembalikan ke SA."
         }
         details={

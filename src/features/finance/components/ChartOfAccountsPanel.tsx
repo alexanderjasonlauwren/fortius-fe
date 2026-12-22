@@ -113,7 +113,7 @@ export function ChartOfAccountsPanel() {
       <Panel>
         <PanelHeader
           title="Bagan akun"
-          hint="Akun bertanda sistem dipakai aturan pemostingan dan tidak dapat dihapus"
+          hint="Akun bertanda sistem dipakai untuk posting otomatis dan tidak dapat dihapus"
           actions={
             canManageAccounts && (
               <div className="flex flex-wrap gap-2">

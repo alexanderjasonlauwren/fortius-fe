@@ -48,7 +48,7 @@ describe("the dispatch board on a large day", () => {
   });
 
   it("shows a normal day as it is, with no summary row", () => {
-    draw(rail([lane("Ishak", "Proses"), lane("Ary", "Antrian")]));
+    draw(rail([lane("Ishak", "Proses"), lane("Ary", "Antrean")]));
     expect(screen.queryByRole("button", { name: /Tampilkan/ })).toBeNull();
   });
 });

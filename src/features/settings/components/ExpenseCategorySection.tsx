@@ -173,7 +173,7 @@ export function ExpenseCategorySection() {
           >
             <DialogHeader>
               <DialogTitle>{editing?.id ? `Ubah ${editing.name}` : "Tambah kategori pengeluaran"}</DialogTitle>
-              <DialogDescription>Setiap pengeluaran memposting jurnal ke akun kategori ini.</DialogDescription>
+              <DialogDescription>Setiap pengeluaran di kategori ini dijurnal ke akunnya.</DialogDescription>
             </DialogHeader>
 
             {editing && (
@@ -195,7 +195,7 @@ export function ExpenseCategorySection() {
                     onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                   />
                 </Field>
-                <Field label="Kelompok" htmlFor="cat-group" required hint="Mengelompokkan kategori pada pemilih formulir.">
+                <Field label="Kelompok" htmlFor="cat-group" required hint="Menentukan kelompoknya di daftar pilihan kategori.">
                   <TextInput
                     id="cat-group"
                     value={editing.groupLabel}

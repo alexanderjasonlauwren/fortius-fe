@@ -220,7 +220,7 @@ function toRowStatus(stopStatus: string): MonitoringRow["status"] {
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 
@@ -373,7 +373,7 @@ function toAssignment(
 }
 
 const DOCUMENT_STATUS: Record<string, RunDocument["status"]> = {
-  pending: "Antrian",
+  pending: "Antrean",
   on_route: "Proses",
   delivered: "Selesai",
   partial: "Selesai",
@@ -406,7 +406,7 @@ export function toRuns(board: Pick<BoardResponseWire, "drivers" | "stops">): Run
                 dimuat: doc.dispatched_qty,
                 diterima: doc.delivered_qty,
                 kembali: doc.returned_qty,
-                status: DOCUMENT_STATUS[doc.delivery_status] ?? "Antrian",
+                status: DOCUMENT_STATUS[doc.delivery_status] ?? "Antrean",
                 dikonfirmasi: !!doc.reconciled,
                 koreksiTertunda: !!doc.return_pending,
                 notaKredit: doc.return_credit_note_number,
@@ -499,7 +499,7 @@ function receipt(
 /**
  * Records what actually happened at a stop, fanned out one call per document.
  *
- * "Antrian" is not handled here — the contract does not offer it, because
+ * "Antrean" is not handled here — the contract does not offer it, because
  * nothing can un-depart a truck.
  */
 async function setDeliveryStatus(input: SetDeliveryStatusInput): Promise<StatusReceipt> {

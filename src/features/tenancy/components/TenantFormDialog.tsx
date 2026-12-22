@@ -100,7 +100,7 @@ export function TenantFormDialog({
           <Field
             label="Jenis usaha"
             htmlFor="usaha"
-            hint="Menentukan istilah awal dan kategori produk. Tidak diwarisi dari induk."
+            hint="Menentukan istilah awal dan kategori produk. Tidak mengikuti induk."
             className="sm:col-span-2"
           >
             <SelectInput

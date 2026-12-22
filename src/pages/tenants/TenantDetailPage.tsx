@@ -154,7 +154,7 @@ export function TenantDetailPage() {
         <PanelBody>
           {t.leluhur.length === 0 ? (
             <p className="text-xs text-ink-muted">
-              Tenant puncak, tidak mewarisi dari mana pun.
+              Tenant puncak, tidak punya induk.
             </p>
           ) : (
             <nav className="flex flex-wrap items-center gap-1.5 text-sm">
@@ -177,7 +177,7 @@ export function TenantDetailPage() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel>
-          <PanelHeader title="Identitas" hint="Tidak diwarisi. Setiap badan hukum punya datanya sendiri" />
+          <PanelHeader title="Identitas" hint="Tidak mengikuti induk. Setiap badan hukum punya datanya sendiri" />
           <PanelBody className="space-y-3 text-sm">
             <Row label="Kode" value={t.kode} mono />
             <Row label="Jenis" value={t.jenis === "grup" ? "Grup" : "Operasional"} />
@@ -202,11 +202,11 @@ export function TenantDetailPage() {
         <Panel>
           <PanelHeader
             title="Pengaturan"
-            hint="Diwarisi per kolom dari induk, kecuali yang diatur sendiri"
+            hint="Mengikuti induk, kecuali yang diatur sendiri"
           />
           <PanelBody>
             <p className="text-xs leading-relaxed text-ink-muted">
-              Jam operasional, istilah dan aturan lapangan diwarisi dari induk
+              Jam operasional, istilah, dan aturan lapangan mengikuti induk
               kecuali tenant ini menetapkannya sendiri.{" "}
               {isActing ? (
                 <>

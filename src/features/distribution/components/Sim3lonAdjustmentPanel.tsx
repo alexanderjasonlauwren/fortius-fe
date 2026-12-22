@@ -205,7 +205,7 @@ export function Sim3lonAdjustmentPanel({
         {heldOver > 0 ? (
           <li className="text-rust-ink">
             <span className="data">{formatNumber(heldOver)}</span> tabung belum berangkat tetapi tidak bisa dikurangi
-            otomatis: sudah didanai resi atau ada di rencana lain. Lepas dananya di Alokasi Dana bila jumlahnya harus
+            otomatis: dananya sudah dialokasikan, atau ada di rencana lain. Lepas dananya di Alokasi Dana bila jumlahnya harus
             turun.
           </li>
         ) : null}
@@ -328,7 +328,7 @@ export function Sim3lonAdjustmentPanel({
                           </span>
                         ) : !usable ? (
                           <span className="block text-rust-ink">
-                            Muatan aktif {formatNumber(trip.activeLoadQty)} + {formatNumber(trip.addedQty)} ={" "}
+                            Sisa muatan di truk {formatNumber(trip.activeLoadQty)} + {formatNumber(trip.addedQty)} ={" "}
                             <span className="data">{formatNumber(projectedActive)} / {formatNumber(trip.capacityQty)}</span>{" "}
                             tabung, melebihi kapasitas truk. Gunakan rencana tambahan terpisah.
                           </span>
@@ -350,7 +350,7 @@ export function Sim3lonAdjustmentPanel({
                         )}
                         {usable && trip.supplementalOutletNames && trip.supplementalOutletNames.length > 0 ? (
                           <span className="block text-signal-ink">
-                            {trip.supplementalOutletNames.join(", ")} sudah ada di rencana ini — tambahan terbit sebagai surat jalan susulan terpisah pada Rit {trip.tripNo}.
+                            {trip.supplementalOutletNames.join(", ")} sudah ada di rencana ini. Tambahannya terbit sebagai surat jalan susulan terpisah pada Rit {trip.tripNo}.
                           </span>
                         ) : null}
                         {usable && trip.mergedOutletNames && trip.mergedOutletNames.length > 0 ? (

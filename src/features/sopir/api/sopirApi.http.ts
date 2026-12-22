@@ -145,7 +145,7 @@ function documentsFor(stopId: string): DeliveryResponse[] {
   const found = stopIndex.get(stopId);
   if (!found?.length) {
     throw new Error(
-      "Surat jalan untuk perhentian ini belum dimuat. Muat ulang rute Anda.",
+      "Surat jalan untuk pemberhentian ini belum dimuat. Muat ulang rute Anda.",
     );
   }
   return found;
@@ -163,7 +163,7 @@ function toStage(rows: DeliveryResponse[]): RunStop["status"] {
   if (rows.some((r) => r.delivery_status === "failed")) return "Tertunda";
   if (rows.every((r) => r.completed_at)) return "Selesai";
   if (rows.some((r) => r.departed_at)) return "Proses";
-  return "Antrian";
+  return "Antrean";
 }
 
 function toLine(row: DeliveryResponse): StopLine {
@@ -299,7 +299,7 @@ async function getMyRun(_driverId: string, tanggal?: string): Promise<DriverRun>
     // A drop already under way outranks the next queued one.
     stopBerikutId:
       stops.find((s) => s.status === "Proses")?.id ??
-      stops.find((s) => s.status === "Antrian")?.id ??
+      stops.find((s) => s.status === "Antrean")?.id ??
       null,
   };
 }

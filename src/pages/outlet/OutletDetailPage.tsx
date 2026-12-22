@@ -403,7 +403,7 @@ export function OutletDetailPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel>
-          <PanelHeader title="Kontrol kredit" />
+          <PanelHeader title="Batas kredit" />
           <PanelBody className="space-y-3 text-sm">
             <p className="flex items-center justify-between text-ink">
               <span className="text-ink-muted">Plafon kredit</span>

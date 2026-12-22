@@ -205,7 +205,7 @@ export function PurchaseDetailPage() {
         target={voidingPayment ? {
           documentType: "purchase_payment", documentId: voidingPayment.id, parentId: b.id,
           version: voidingPayment.version, label: voidingPayment.number,
-          effect: "Jurnal pembayaran ini dibalik dan tagihan kembali terhutang sebesar pembayaran itu.",
+          effect: "Jurnal pembayaran ini dibalik dan hutang tagihannya muncul lagi sebesar pembayaran itu.",
         } : null}
         onClose={() => setVoidingPayment(null)}
         onRequested={refresh}

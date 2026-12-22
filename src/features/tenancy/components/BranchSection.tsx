@@ -152,7 +152,7 @@ export function BranchSection() {
           spineFor={(row) => (row.aktif ? "text-pine" : "text-draft")}
           emptyIcon={Building2}
           emptyMessage={list.isError ? "Cabang gagal dimuat" : "Belum ada cabang"}
-          emptyDescription={list.isError ? "Coba muat ulang halaman." : "Tambahkan cabang pertama dan jadikan utama."}
+          emptyDescription={list.isError ? "Coba muat ulang halaman." : "Tambahkan cabang pertama dan jadikan cabang utama."}
           dense
         />
       </Panel>
@@ -163,7 +163,7 @@ export function BranchSection() {
             <form onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
               <DialogHeader>
                 <DialogTitle>{form.id ? `Ubah ${editing.was?.nama}` : "Tambah cabang"}</DialogTitle>
-                <DialogDescription>Nomor dokumen berjalan sendiri untuk setiap cabang.</DialogDescription>
+                <DialogDescription>Setiap cabang punya urutan nomor dokumen sendiri.</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-1 gap-4 py-4 sm:grid-cols-2">
                 <Field label="Kode" htmlFor="br-kode" required>
@@ -193,8 +193,8 @@ export function BranchSection() {
                   <Toggle
                     label="Cabang utama"
                     description={editing.was?.utama
-                      ? "Untuk memindahkannya, jadikan cabang lain sebagai utama."
-                      : "Dipakai saat data baru tidak menyebut cabang. Hanya satu yang bisa menjadi utama."}
+                      ? "Untuk menggantinya, jadikan cabang lain sebagai cabang utama."
+                      : "Dipakai bila cabang tidak dipilih saat mencatat data baru. Hanya satu cabang yang bisa menjadi utama."}
                     checked={form.utama}
                     disabled={editing.was?.utama || !form.aktif}
                     onChange={(utama) => set({ utama })}
@@ -202,7 +202,7 @@ export function BranchSection() {
                   {form.id && !editing.was?.utama && (
                     <Toggle
                       label="Aktif"
-                      description="Cabang nonaktif tetap menyimpan riwayatnya."
+                      description="Riwayat cabang nonaktif tetap tersimpan."
                       checked={form.aktif}
                       disabled={form.utama}
                       onChange={(aktif) => set({ aktif })}

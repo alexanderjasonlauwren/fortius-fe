@@ -158,7 +158,7 @@ export function ProductFormPage() {
       <PageHeader
         eyebrow="Data induk"
         title={isEdit ? `Ubah ${detail.data?.nama ?? "produk"}` : "Tambah produk"}
-        description="Harga jual dipakai untuk menghitung nilai tagihan. Jumlah stok belum dicatat per produk; stok minimum tetap dapat diubah di sini."
+        description="Harga jual dipakai untuk menghitung nilai tagihan. Jumlah stoknya dicatat di menu Persediaan."
       />
 
       <form onSubmit={submit}>
@@ -350,7 +350,7 @@ export function ProductFormPage() {
                 />
               )}
             </Field>
-            <Field label="Akun persediaan" htmlFor="product-inv-account" hint="Menimpa akun 'persediaan' bawaan."
+            <Field label="Akun persediaan" htmlFor="product-inv-account" hint="Menggantikan akun persediaan bawaan."
               error={errors.inventoryAccountCode} required={form.productKind === "container"}>
               <SelectInput
                 id="product-inv-account"
@@ -363,7 +363,7 @@ export function ProductFormPage() {
                 ))}
               </SelectInput>
             </Field>
-            <Field label="Akun pendapatan" htmlFor="product-rev-account" hint="Menimpa akun 'pendapatan' bawaan.">
+            <Field label="Akun pendapatan" htmlFor="product-rev-account" hint="Menggantikan akun pendapatan bawaan.">
               <SelectInput
                 id="product-rev-account"
                 value={form.revenueAccountCode}
@@ -375,7 +375,7 @@ export function ProductFormPage() {
                 ))}
               </SelectInput>
             </Field>
-            <Field label="Akun HPP" htmlFor="product-cogs-account" hint="Menimpa akun 'hpp' bawaan.">
+            <Field label="Akun HPP" htmlFor="product-cogs-account" hint="Menggantikan akun HPP bawaan.">
               <SelectInput
                 id="product-cogs-account"
                 value={form.cogsAccountCode}

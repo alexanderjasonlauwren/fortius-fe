@@ -123,12 +123,12 @@ export function PayBillsDialog({ open, onClose, onPaid }: PayBillsDialogProps) {
                 {total > 0 && <> dari <span className="data">{formatRupiah(total)}</span></>}
               </span>
               <Button size="xs" variant="outline" onClick={autoApply} disabled={total <= 0}>
-                Terapkan otomatis (jatuh tempo dulu)
+                Terapkan otomatis (yang jatuh tempo lebih dulu)
               </Button>
             </div>
             <div className="max-h-64 overflow-auto rounded-md border border-line">
               {open_.length === 0 ? (
-                <p className="px-4 py-6 text-center text-xs text-ink-muted">Tidak ada tagihan terbuka dari vendor ini.</p>
+                <p className="px-4 py-6 text-center text-xs text-ink-muted">Tidak ada tagihan yang belum lunas dari vendor ini.</p>
               ) : (
                 <table className="w-full text-left">
                   <tbody>

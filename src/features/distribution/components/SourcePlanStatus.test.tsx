@@ -9,7 +9,7 @@ describe("source allocation state", () => {
   it("offers retry on the same created plan without manual-order fallback", () => {
     const retry = vi.fn();
     render(<MemoryRouter><SourcePlanStatus isLoading={false} error={new Error("network")} isFilling={false} canFill onRetry={retry} /></MemoryRouter>);
-    expect(screen.getByRole("alert").textContent).toContain("bukan alokasi nol");
+    expect(screen.getByRole("alert").textContent).toContain("bukan berarti alokasinya nol");
     fireEvent.click(screen.getByRole("button", { name: "Coba lagi pada rencana ini" }));
     expect(retry).toHaveBeenCalledOnce();
     expect(screen.queryByRole("link", { name: "Lihat pesanan" })).toBeNull();

@@ -253,7 +253,7 @@ export function SADetailPage() {
       <Panel>
         <PanelHeader
           title="Produk"
-          hint="Kuota per produk di balik angka total di atas"
+          hint="Rincian per produk dari angka total di atas"
         />
         <DataTable
           columns={productColumns}
@@ -272,7 +272,7 @@ export function SADetailPage() {
           title="Data impor"
           hint={
             summary
-              ? "Cek data impor terhadap dokumen aslinya"
+              ? "Cocokkan data impor dengan dokumen aslinya"
               : "SA ini dicatat manual, tidak berasal dari impor"
           }
         />
@@ -348,7 +348,7 @@ export function SADetailPage() {
             rowKey={(row) => `${row.outletId}-${row.date}`}
             emptyIcon={Scale}
             emptyMessage="Tidak ada selisih"
-            emptyDescription="Setiap tanggal yang sudah dikonfirmasi atau lewat sesuai dengan SIM3LON terbaru. Unggahan koreksi tidak pernah mengubah rencana berjalan; selisihnya muncul di sini."
+            emptyDescription="Setiap tanggal yang sudah dikonfirmasi atau lewat sesuai dengan SIM3LON terbaru. Unggahan koreksi tidak mengubah rencana yang sudah berjalan; selisihnya muncul di sini."
             dense
           />
         </Panel>

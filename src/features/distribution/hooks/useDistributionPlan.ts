@@ -123,7 +123,7 @@ export function useDistributionPlan() {
     },
     errorTitle: "Alokasi SIM3LON belum diisi",
     success: ({ review, count }) => count > 0
-      ? { title: `${count} pangkalan diisi dari SIM3LON`, description: "Menyimpan titik singgah mereservasi kuota SA. Tetapkan armada sebelum konfirmasi." }
+      ? { title: `${count} pangkalan diisi dari SIM3LON`, description: "Kuota SA dipesan begitu titik singgah disimpan. Tetapkan armada sebelum konfirmasi." }
       : { title: "Sumber belum dapat mengisi rencana", description: sourcePlanMessage(review), tone: "warning" },
   });
 
@@ -382,7 +382,7 @@ export function useDistributionPlan() {
     errorTitle: "Pembatalan gagal",
     success: () =>
       selectedPlanQuery.data?.status === "Draf"
-        ? { title: "Draf dibatalkan", description: "Reservasi kuota titik singgah yang belum berjalan dikembalikan ke SA." }
+        ? { title: "Draf dibatalkan", description: "Kuota yang dipesan untuk titik singgah yang belum berangkat dikembalikan ke SA." }
         : {
             title: "Rencana dibatalkan",
             description: "Kuota dikembalikan ke SA.",
@@ -391,7 +391,7 @@ export function useDistributionPlan() {
 
   const addOrdersMutation = useDeskMutation({
     mutationFn: async ({ planId, orderIds }: { planId: string; orderIds: string[] }) => {
-      if (!intakePolicy.allowsManualIntake) throw new Error("Intake manual tidak tersedia; gunakan alokasi SIM3LON.");
+      if (!intakePolicy.allowsManualIntake) throw new Error("Pesanan tidak bisa dicatat manual. Gunakan alokasi SIM3LON.");
       return addApprovedOrders(planId, orderIds);
     },
     errorTitle: "Pesanan tidak dapat dijadwalkan",

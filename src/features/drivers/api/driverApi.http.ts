@@ -234,7 +234,7 @@ interface ScheduleDeliveryResponse {
  * `pending`/`cancelled` fall back to queued rather than being forced into a
  * bucket that would misdescribe them.
  */
-function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "Tertunda" {
+function toDeliveryStatus(status: string): "Antrean" | "Proses" | "Selesai" | "Tertunda" {
   switch (status) {
     case "delivered":
     case "partial":
@@ -244,7 +244,7 @@ function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "T
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 

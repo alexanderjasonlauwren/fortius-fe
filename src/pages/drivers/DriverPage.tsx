@@ -524,7 +524,7 @@ export function DriverPage() {
       <ConfirmDialog
         isOpen={!!pendingDelete}
         title={`Hapus ${pendingDelete?.nama}?`}
-        message="Armada hilang dari daftar penugasan pada rencana distribusi berikutnya."
+        message="Sopir ini tidak bisa dipilih lagi di rencana distribusi berikutnya."
         details={
           pendingDelete && (
             <p className={cn(pendingDelete.tugasHariIni > 0 && "text-rust-ink")}>
@@ -534,7 +534,7 @@ export function DriverPage() {
             </p>
           )
         }
-        confirmLabel="Hapus armada"
+        confirmLabel="Hapus sopir"
         isPending={deleteMutation.isPending}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}

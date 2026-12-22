@@ -39,7 +39,7 @@ export function useOutbox() {
         toast({
           tone: "error",
           title: `${result.refused} catatan ditolak server`,
-          description: "Lihat alasannya di atas daftar perhentian, lalu hubungi kantor.",
+          description: "Lihat alasannya di atas daftar pemberhentian, lalu hubungi kantor.",
         });
       }
     } finally {

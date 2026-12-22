@@ -99,7 +99,7 @@ export function CashBankPage() {
 
   const postMutation = useDeskMutation({
     mutationFn: (row: CashVoucher) => postCashVoucher(row.id, row.version),
-    success: (row) => ({ title: `${row.voucherNumber} diposting`, description: "Jurnal telah ditulis." }),
+    success: (row) => ({ title: `${row.voucherNumber} diposting`, description: "Jurnalnya sudah tercatat." }),
     errorTitle: "Posting gagal",
     onDone: () => { setViewing(null); refreshVouchers(); },
   });

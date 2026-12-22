@@ -1,5 +1,5 @@
 /**
- * "Input banyak" (partner doc C8): many bill lines in one table, each with
+ * "Banyak sekaligus" (partner doc C8): many bill lines in one table, each with
  * its own Tanggal, Vendor and Keterangan. "+ Baris" copies Tanggal and Vendor
  * from the row above. "Simpan semua" sends every row at once; the server
  * checks them all first, writes one bill per date and vendor in a single

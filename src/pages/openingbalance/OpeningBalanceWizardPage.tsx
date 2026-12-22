@@ -43,10 +43,10 @@ export function OpeningBalanceWizardPage() {
   const commitMutation = useDeskMutation({
     mutationFn: () => commitOpeningBalance(asOf, file!),
     success: (result) => ({
-      title: "Saldo awal ter-commit",
+      title: "Saldo awal diposting",
       description: `${result.invoicesCreated} tagihan, ${result.purchasesCreated} pembelian, ${result.assetsCreated} aset dibuat.`,
     }),
-    errorTitle: "Commit gagal",
+    errorTitle: "Saldo awal gagal diposting",
     onDone: () => navigate("/ledger"),
   });
 
@@ -135,7 +135,7 @@ export function OpeningBalanceWizardPage() {
 
             {preview.warnings.length > 0 && (
               <div className="rounded-md border border-warning/30 bg-warning/10 p-3 text-xs text-ink">
-                <p className="mb-1.5 font-semibold">{preview.warnings.length} hal untuk dicek (tidak menghalangi):</p>
+                <p className="mb-1.5 font-semibold">{preview.warnings.length} hal untuk dicek (saldo awal tetap bisa diposting):</p>
                 <ul className="space-y-1">
                   {preview.warnings.map((w, i) => (
                     <li key={i}>
@@ -152,7 +152,7 @@ export function OpeningBalanceWizardPage() {
                 onClick={() => commitMutation.mutate(undefined as never)}
               >
                 {commitMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Commit saldo awal
+                Posting saldo awal
               </Button>
             </CanAccess>
           </PanelBody>

@@ -580,7 +580,7 @@ export function PlanDetailPanel({
                       ? `Tambahkan ${outletLabel()} terlebih dahulu`
                       : dirty
                         ? "Simpan draf dulu. Usulan disusun dari titik singgah yang sudah tersimpan"
-                        : "Susun usulan trip; belum tersimpan sampai Anda menekan Simpan."
+                        : "Susun usulan rit. Belum tersimpan sampai Anda menekan Simpan."
                   }
                 >
                   <Route className="h-3.5 w-3.5" />
@@ -617,7 +617,7 @@ export function PlanDetailPanel({
                         ? "Simpan draf terlebih dahulu"
                         : adaHambatan
                           ? "Selesaikan hambatan di atas sebelum konfirmasi"
-                          : "Kunci rencana dan serahkan ke dispatch"
+                          : "Kunci rencana agar ritnya bisa diberangkatkan"
                     }
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -995,7 +995,7 @@ export function PlanDetailPanel({
               ? "Alokasi mengikuti SIM3LON; kuantitas tidak diedit manual. Atur armada dan rute sebelum konfirmasi."
               : plan.status === "Batal"
               ? "Rencana dibatalkan. Kuota sudah dikembalikan ke SA."
-              : `Dikonfirmasi oleh ${plan.dikonfirmasiOleh ?? "—"}. Titik singgah tidak dapat diubah di sini; surat jalan diterbitkan saat trip diberangkatkan.`}
+              : `Dikonfirmasi oleh ${plan.dikonfirmasiOleh ?? "—"}. Titik singgah tidak dapat diubah di sini; surat jalan terbit saat rit berangkat.`}
           </p>
         )}
         {dirty && editable && (

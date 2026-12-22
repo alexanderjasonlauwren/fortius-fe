@@ -160,7 +160,7 @@ function CutoverReport({ report }: { report: PlanningCutoverReport }) {
             </tbody>
           </table>
           <p className="mt-2 text-2xs text-ink-muted">
-            Angka dalam {unitLabel()}. Terpakai bergerak sama dengan saldo awal. Pendapatan dicatat ke
+            Angka dalam {unitLabel()}. Angka terpakai berubah sebesar perubahan saldo awal. Pendapatan dicatat ke
             Buku Besar per hari penyaluran (Bank / Penjualan, termasuk PPN bila PKP) dengan harga jual yang
             berlaku pada hari itu; HPP tidak dicatat.
           </p>

@@ -83,7 +83,7 @@ export function OpeningStockDialog({ open, stock, onClose }: { open: boolean; st
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Batal</Button>
           <Button disabled={lines.length === 0 || !date || save.isPending} onClick={() => save.mutate(undefined as never)}>
-            Simpan saldo awal
+            Posting saldo awal
           </Button>
         </DialogFooter>
       </DialogContent>

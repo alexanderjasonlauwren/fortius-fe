@@ -182,7 +182,7 @@ export function OutletFormPage() {
     // Required by the service, which makes it unique per tenant.
     if (!form.kode.trim()) next.kode = "Kode wajib diisi.";
     if (!form.kecamatan.trim()) next.kecamatan = "Kecamatan wajib dipilih.";
-    if (!form.telepon.trim()) next.telepon = "Nomor telepon wajib diisi agar dapat dihubungi kurir.";
+    if (!form.telepon.trim()) next.telepon = "Nomor telepon wajib diisi agar bisa dihubungi sopir.";
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = "Format email tidak valid.";
 
     setErrors(next);

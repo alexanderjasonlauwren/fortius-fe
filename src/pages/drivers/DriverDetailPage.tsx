@@ -95,10 +95,10 @@ export function DriverDetailPage() {
         <EmptyState
           icon={Truck}
           title="Sopir tidak ditemukan"
-          description="Data mungkin sudah dihapus. Kembali ke daftar armada untuk memilih yang lain."
+          description="Data mungkin sudah dihapus. Kembali ke daftar sopir untuk memilih yang lain."
           action={
             <Button asChild size="sm">
-              <Link to="/drivers">Ke daftar armada</Link>
+              <Link to="/drivers">Ke daftar sopir</Link>
             </Button>
           }
         />
@@ -144,7 +144,7 @@ export function DriverDetailPage() {
               ? "Belum bisa ditampilkan. Coba muat ulang halaman."
               : d.tugasHariIni === 0
               ? "Tidak ada penugasan hari ini"
-              : "Selesai dari seluruh surat jalan hari ini"
+              : "Yang sudah selesai dari semua surat jalan hari ini"
           }
         />
         <Stat
@@ -156,7 +156,7 @@ export function DriverDetailPage() {
         <Stat
           label="Ketepatan penyelesaian"
           value={d.ketepatan === null ? "—" : formatPercentId(d.ketepatan * 100)}
-          hint="Terkirim paling lambat pada hari rencana, dari surat jalan yang ditutup 30 hari ini"
+          hint="Surat jalan yang terkirim paling lambat pada hari rencananya, dalam 30 hari terakhir"
         />
       </div>
 
@@ -208,7 +208,7 @@ export function DriverDetailPage() {
             spineFor={(row) => spineFor(row.status)}
             emptyIcon={Route}
             emptyMessage="Tidak ada penugasan hari ini"
-            emptyDescription="Tetapkan armada ini pada rencana distribusi untuk mengisi rutenya."
+            emptyDescription="Rute muncul setelah sopir ini ditugaskan di rencana distribusi."
             emptyAction={
               <Button asChild size="sm">
                 <Link to="/distribution">Buka perencanaan</Link>

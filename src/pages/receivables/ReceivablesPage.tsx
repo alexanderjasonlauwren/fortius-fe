@@ -152,8 +152,7 @@ function AgingSection() {
     <>
       {r && !r.lengkap && (
         <p role="status" className="rounded-md border border-signal/40 bg-signal-soft px-4 py-3 text-xs text-signal-ink">
-          Tagihan terbuka terlalu banyak untuk dimuat sekaligus, jadi angka di bawah adalah batas bawah,
-          bukan total. Laporan › Umur Piutang memuat angka lengkap dari buku besar.
+          Tagihan yang belum lunas terlalu banyak untuk dimuat sekaligus, jadi angka di bawah belum lengkap dan jumlah sebenarnya lebih besar. Laporan › Umur Piutang memuat angka lengkap dari buku besar.
         </p>
       )}
 
@@ -182,7 +181,7 @@ function AgingSection() {
         <Stat
           label="Di atas 90 hari"
           value={formatRupiahShort(r?.totals["> 90 hari"] ?? 0)}
-          hint="Kandidat penyisihan piutang ragu-ragu"
+          hint="Perlu dipertimbangkan untuk penyisihan piutang ragu-ragu"
           tone={r && (r.totals["> 90 hari"] ?? 0) > 0 ? "rust" : undefined}
         />
       </div>
@@ -260,7 +259,7 @@ function AgingSection() {
           defaultSortDir="desc"
           emptyIcon={Receipt}
           emptyMessage="Tidak ada piutang terbuka"
-          emptyDescription="Semua tagihan sudah lunas. Piutang muncul saat surat jalan ditutup."
+          emptyDescription="Semua tagihan sudah lunas. Piutang muncul saat rit berangkat."
           dense
         />
       </Panel>
@@ -471,7 +470,7 @@ function InvoiceSection() {
           server={invoices.data && { ...invoices.data, onPageChange: setPage }}
           emptyIcon={Receipt}
           emptyMessage="Tidak ada tagihan"
-          emptyDescription="Tagihan terbit otomatis saat surat jalan ditutup."
+          emptyDescription="Tagihan terbit otomatis saat rit berangkat."
           dense
         />
       </Panel>

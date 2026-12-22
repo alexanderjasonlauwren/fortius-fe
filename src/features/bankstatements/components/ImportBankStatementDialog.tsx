@@ -131,7 +131,7 @@ export function ImportBankStatementDialog({ open, onClose, onImported }: ImportB
           </button>
           {mappingOpen && (
             <div className="grid grid-cols-2 gap-3 rounded-md border border-line bg-panel-sunk p-3">
-              <Field label="Baris header" htmlFor="bsi-header-row">
+              <Field label="Baris judul kolom" htmlFor="bsi-header-row">
                 <TextInput id="bsi-header-row" type="number" min={1} mono value={headerRow} onChange={(e) => setHeaderRow(e.target.value)} />
               </Field>
               <Field label="Kolom tanggal" htmlFor="bsi-date-col">

@@ -113,7 +113,7 @@ export function TransportationClaimListPage() {
 
   const generateMutation = useDeskMutation({
     mutationFn: (id: string) => generateLines(id),
-    errorTitle: "Lini klaim tidak dapat dibuat",
+    errorTitle: "Baris klaim tidak dapat dibuat",
     success: (c) => ({
       title: `${c.claimNumber}: ${c.totalQty} tabung senilai ${formatRupiah(c.claimedAmount)}`,
     }),
@@ -284,13 +284,13 @@ export function TransportationClaimListPage() {
           {row.claimStatus === "draft" && (
             <CanAccess permission={PERMISSIONS.TRANSPORTATION_CLAIMS_EDIT}>
               <ActionTooltip
-                label="Hitung lini dari pengiriman (surat jalan) yang selesai pada periode ini"
+                label="Hitung baris klaim dari pengiriman (surat jalan) yang selesai pada periode ini"
                 disabled={generateMutation.isPending}
               >
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Buat lini ${row.claimNumber}`}
+                  aria-label={`Buat baris ${row.claimNumber}`}
                   disabled={generateMutation.isPending}
                   onClick={() => generateMutation.mutate(row.id)}
                 >
@@ -379,7 +379,7 @@ export function TransportationClaimListPage() {
       <PageHeader
         eyebrow="Operasi harian"
         title="Klaim Transportasi (BAST)"
-        description="Buka klaim untuk satu periode, lalu isi lininya dari LO SIM3LON atau dari pengiriman yang sudah selesai. Nilai klaim dihitung otomatis."
+        description="Buka klaim untuk satu periode, lalu isi rinciannya dari LO SIM3LON atau dari pengiriman yang sudah selesai. Nilai klaim dihitung otomatis."
         actions={
           <div className="flex gap-2">
             <CanAccess permission={PERMISSIONS.TRANSPORTATION_CLAIMS_VIEW}>
@@ -393,7 +393,7 @@ export function TransportationClaimListPage() {
               </ActionTooltip>
             </CanAccess>
             <CanAccess permission={PERMISSIONS.TRANSPORTATION_CLAIMS_CREATE}>
-              <ActionTooltip label="Buka klaim draf untuk satu bulan, lalu isi lininya dari LO SIM3LON atau pengiriman">
+              <ActionTooltip label="Buka klaim draf untuk satu bulan, lalu isi rinciannya dari LO SIM3LON atau pengiriman">
                 <Button onClick={() => openEditor(EMPTY)}>
                   <Plus className="h-3.5 w-3.5" />
                   Buka klaim baru
@@ -472,7 +472,7 @@ export function TransportationClaimListPage() {
               <DialogDescription>
                 {editing?.id
                   ? "Nomor BAST adalah nomor di dokumen serah terimanya. Kosongkan bila belum terbit."
-                  : "Nomor klaim diterbitkan otomatis. Setelah dibuka, gunakan “Buat lini” pada baris klaim untuk menghitung nilainya dari pengiriman pada periode ini."}
+                  : "Nomor klaim diterbitkan otomatis. Setelah dibuka, gunakan tombol hitung di daftar klaim untuk menghitung nilainya dari pengiriman pada periode ini."}
               </DialogDescription>
             </DialogHeader>
 

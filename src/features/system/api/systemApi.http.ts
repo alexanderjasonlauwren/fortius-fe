@@ -81,7 +81,7 @@ async function saveOperations(operasi: OperationsEntity): Promise<OperationsEnti
     throw new Error("Durasi singgah minimal 15 menit.");
   }
   if (operasi.leadTimeHari !== null && operasi.leadTimeHari < 1) {
-    throw new Error("Jangkauan perencanaan minimal 1 hari. Kosongkan bila tidak dibatasi.");
+    throw new Error("Batas perencanaan ke depan minimal 1 hari. Kosongkan bila tidak dibatasi.");
   }
   if (operasi.kecepatanKmJam !== null && operasi.kecepatanKmJam <= 0) {
     throw new Error("Kecepatan rata-rata harus lebih dari 0 km/jam.");

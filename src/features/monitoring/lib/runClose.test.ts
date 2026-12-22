@@ -12,7 +12,7 @@ function doc(id: string, status: RunDocument["status"], dimuat: number, diterima
 describe("openDocuments", () => {
   it("lists only surat jalan still waiting on the driver", () => {
     const open = openDocuments([
-      doc("1", "Selesai", 50, 50), doc("2", "Antrian", 30, 0),
+      doc("1", "Selesai", 50, 50), doc("2", "Antrean", 30, 0),
       doc("3", "Proses", 20, 0), doc("4", "Tertunda", 10, 0, 10),
     ]);
     expect(open.map((d) => d.id)).toEqual(["2", "3"]);

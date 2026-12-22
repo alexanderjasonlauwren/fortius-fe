@@ -377,8 +377,8 @@ export function UserListPage() {
       <ConfirmDialog
         isOpen={!!pendingDelete}
         title={`Hapus akun ${pendingDelete?.nama}?`}
-        message="Pengguna kehilangan akses ke konsol seketika."
-        details="Jejak aktivitas yang sudah tercatat atas nama mereka tetap tersimpan."
+        message="Akses pengguna ini ke konsol langsung dicabut."
+        details="Jejak aktivitas yang sudah tercatat atas namanya tetap tersimpan."
         confirmLabel="Hapus akun"
         isPending={deleteMutation.isPending}
         onCancel={() => setPendingDelete(null)}

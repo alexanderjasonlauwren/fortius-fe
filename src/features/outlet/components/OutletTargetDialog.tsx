@@ -78,8 +78,7 @@ export function OutletTargetDialog({
           <DialogHeader>
             <DialogTitle>Target {outletName}</DialogTitle>
             <DialogDescription>
-              Jumlah {unitLabel()} per produk untuk satu bulan. Dipakai menghitung sisa kuota di
-              halaman ini, pesanan, dan perencanaan.
+              Jumlah {unitLabel()} per produk untuk satu bulan. Dipakai untuk menghitung sisa kuota di halaman ini, pesanan, dan perencanaan.
             </DialogDescription>
           </DialogHeader>
 

@@ -128,7 +128,7 @@ export function SettingsPage() {
 
   const inheritMutation = useDeskMutation({
     mutationFn: (field: InheritableFieldKey) => clearSettingOverride(field),
-    errorTitle: "Gagal mengembalikan ke warisan",
+    errorTitle: "Gagal kembali ke pengaturan induk",
     success: "Kembali mengikuti pengaturan induk",
     refreshesShell: true,
   });
@@ -337,7 +337,7 @@ export function SettingsPage() {
         <Panel>
           <PanelHeader
             title="Identitas hukum"
-            hint="Tidak diwarisi. Setiap badan hukum punya datanya sendiri"
+            hint="Tidak mengikuti induk. Setiap badan hukum punya datanya sendiri"
           />
           <PanelBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
@@ -475,7 +475,7 @@ export function SettingsPage() {
         <Panel>
           <PanelHeader
             title="Operasional"
-            hint="Jam kerja dipakai saran penugasan armada; target dipakai Beranda"
+            hint="Jam buka dan tutup dipakai untuk saran penugasan armada, target harian untuk Beranda"
           />
           <PanelBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {inheritable(

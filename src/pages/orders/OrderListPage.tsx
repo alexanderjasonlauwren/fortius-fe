@@ -326,8 +326,8 @@ export function OrderListPage() {
     <div className="space-y-5">
       <PageHeader
         eyebrow="Operasi harian"
-        title={`${manualIntake ? "Pesanan" : "Histori Pesanan"} ${outletLabelTitle()}`}
-        description={manualIntake ? `Permintaan yang masuk dari ${outletLabel()}. Pesanan yang disetujui dapat ditarik langsung ke rencana distribusi.` : "Histori pesanan lama hanya dapat dibaca. Alokasi SIM3LON ditinjau melalui Perencanaan Distribusi."}
+        title={`${manualIntake ? "Pesanan" : "Riwayat Pesanan"} ${outletLabelTitle()}`}
+        description={manualIntake ? `Permintaan yang masuk dari ${outletLabel()}. Pesanan yang disetujui dapat ditarik langsung ke rencana distribusi.` : "Riwayat pesanan lama hanya dapat dibaca. Alokasi SIM3LON ditinjau melalui Perencanaan Distribusi."}
         actions={
           <>
             <Button variant="outline" onClick={() => exportMutation.mutate(undefined as never)}>
@@ -351,7 +351,7 @@ export function OrderListPage() {
       />
 
       {!manualIntake ? <div className="rounded-lg border border-line bg-panel px-5 py-3 text-sm text-ink-muted" role="status">
-        {policy.isError ? <>Pengaturan sumber pesanan belum termuat, jadi pencatatan pesanan manual ditutup sementara. Muat ulang halaman. <Button size="sm" variant="outline" onClick={() => void policy.refetch()}>Coba lagi</Button></> : policy.isPending ? "Memuat kebijakan sumber pesanan; intake manual belum tersedia." : <>Pesanan mengikuti SIM3LON. <Link className="text-ink underline" to="/distribution">Buka Perencanaan Distribusi</Link>.</>}
+        {policy.isError ? <>Pengaturan sumber pesanan belum termuat, jadi pencatatan pesanan manual ditutup sementara. Muat ulang halaman. <Button size="sm" variant="outline" onClick={() => void policy.refetch()}>Coba lagi</Button></> : policy.isPending ? "Memuat pengaturan sumber pesanan. Pesanan belum bisa dicatat manual." : <>Pesanan mengikuti SIM3LON. <Link className="text-ink underline" to="/distribution">Buka Perencanaan Distribusi</Link>.</>}
       </div> : null}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -460,7 +460,7 @@ export function OrderListPage() {
           server={orders.data && { ...orders.data, onPageChange: setPage }}
           emptyIcon={ClipboardList}
           emptyMessage="Tidak ada pesanan"
-          emptyDescription={manualIntake ? "Catat pesanan yang masuk lewat telepon atau pesan, lalu setujui untuk dijadwalkan." : "Tidak ada histori pesanan untuk filter ini. Alokasi harian tersedia melalui SIM3LON."}
+          emptyDescription={manualIntake ? "Catat pesanan yang masuk lewat telepon atau pesan, lalu setujui untuk dijadwalkan." : "Tidak ada riwayat pesanan untuk filter ini. Alokasi harian tersedia melalui SIM3LON."}
           emptyAction={
             manualIntake ? <Button size="sm" onClick={() => setCreating(true)}>
               Catat pesanan
@@ -553,7 +553,7 @@ export function OrderListPage() {
             <DialogTitle>Jadwalkan {chosen.length} pesanan</DialogTitle>
             <DialogDescription>
               Pesanan ditambahkan sebagai titik singgah pada rencana yang dipilih.
-              Menyimpan titik singgah mereservasi kuota; konfirmasi menetapkan rencana operasional.
+              Kuota dipesan begitu titik singgah disimpan; rencana berlaku setelah dikonfirmasi.
             </DialogDescription>
           </DialogHeader>
 

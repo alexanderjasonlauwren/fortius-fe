@@ -175,7 +175,7 @@ describe("getDriverSchedule", () => {
 
     const rows = await getDriverSchedule(ID);
 
-    expect(rows.map((r) => r.status)).toEqual(["Selesai", "Proses", "Tertunda", "Antrian"]);
+    expect(rows.map((r) => r.status)).toEqual(["Selesai", "Proses", "Tertunda", "Antrean"]);
   });
 });
 

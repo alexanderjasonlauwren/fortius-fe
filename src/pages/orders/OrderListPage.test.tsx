@@ -25,7 +25,7 @@ describe("order deep-link history", () => {
     state.pending = status === "loading"; state.error = status === "failed";
     setup();
     expect(await screen.findByText("ORD-HISTORY")).toBeTruthy();
-    expect(screen.getByText(/Histori Pesanan/)).toBeTruthy();
+    expect(screen.getByText(/Riwayat Pesanan/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Catat pesanan" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Setujui" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Tolak" })).toBeNull();

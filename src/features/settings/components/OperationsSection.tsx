@@ -48,7 +48,7 @@ export function OperationsSection() {
     <Panel>
       <PanelHeader
         title="Jadwal operasi"
-        hint="Dipakai perencanaan distribusi dan saran penugasan armada"
+        hint="Dipakai untuk perencanaan distribusi dan saran penugasan armada"
         actions={
           dirty && (
             <>
@@ -95,7 +95,7 @@ export function OperationsSection() {
             })}
           </div>
           <p className="mt-2 text-xs text-ink-muted">
-            Rencana untuk hari yang tidak dipilih tetap bisa dibuat, dengan peringatan di formulirnya.
+            Rencana di hari lain tetap bisa dibuat, tetapi formulirnya menampilkan peringatan.
           </p>
         </div>
 
@@ -130,9 +130,9 @@ export function OperationsSection() {
             </Field>
           )}
           <Field
-            label="Jangkauan perencanaan"
+            label="Batas perencanaan ke depan"
             htmlFor="ops-lead"
-            hint="Rencana manual lebih dari sekian hari ke depan ditolak. Kosongkan bila tidak dibatasi."
+            hint="Paling jauh berapa hari ke depan rencana manual boleh dibuat. Kosongkan bila tidak dibatasi."
           >
             <TextInput
               id="ops-lead"
@@ -146,9 +146,9 @@ export function OperationsSection() {
             />
           </Field>
           <Field
-            label="Batas pembayaran"
+            label="Batas jam pembayaran"
             htmlFor="ops-cutoff"
-            hint="Pembayaran yang masuk setelah jam ini ditandai terlambat pada rencana hari itu. Kosongkan bila tidak dipakai."
+            hint="Pembayaran yang masuk setelah jam ini ditandai terlambat di rencana hari itu. Kosongkan bila tidak dipakai."
           >
             <TextInput
               id="ops-cutoff"
@@ -164,14 +164,14 @@ export function OperationsSection() {
           <div>
             <p className="label text-2xs text-ink-muted">Saran penugasan armada</p>
             <p className="mt-1 text-xs text-ink-muted">
-              Dipakai menghitung perkiraan jam tiba dan membagi {outletLabel()} ke rit.
+              Dipakai untuk menghitung perkiraan jam tiba dan membagi {outletLabel()} ke dalam rit.
             </p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
               label="Jam berangkat"
               htmlFor="ops-berangkat"
-              hint="Rit pertama berangkat pada jam ini. Kosong mengikuti jam buka."
+              hint="Rit pertama berangkat pada jam ini. Bila kosong, mengikuti jam buka."
             >
               <TextInput
                 id="ops-berangkat"
@@ -184,7 +184,7 @@ export function OperationsSection() {
             <Field
               label="Durasi singgah"
               htmlFor="ops-durasi"
-              hint={`Menit untuk bongkar di setiap ${outletLabel()}. Kosong dihitung 15 menit.`}
+              hint={`Lama bongkar di setiap ${outletLabel()}, dalam menit. Bila kosong, dihitung 15 menit.`}
             >
               <TextInput
                 id="ops-durasi"
@@ -202,7 +202,7 @@ export function OperationsSection() {
             <Field
               label="Kecepatan rata-rata"
               htmlFor="ops-kecepatan"
-              hint="Kilometer per jam, termasuk macet. Kosong dihitung 25."
+              hint="Dalam km/jam, sudah termasuk macet. Bila kosong, dihitung 25 km/jam."
             >
               <TextInput
                 id="ops-kecepatan"
@@ -218,7 +218,7 @@ export function OperationsSection() {
             <Field
               label="Maksimal rit per sopir"
               htmlFor="ops-rit"
-              hint="Rit yang boleh disarankan untuk satu sopir dalam sehari. Kosong dihitung 2."
+              hint="Paling banyak berapa rit disarankan untuk satu sopir dalam sehari. Bila kosong, dihitung 2 rit."
             >
               <TextInput
                 id="ops-rit"
