@@ -19,7 +19,7 @@ import { STATUS_HEX, getStatusVariant } from "@/lib/status";
 import type { DriverCard, MonitoringAssignment, MonitoringRow } from "../types";
 import { buildRoundSequence, type StopState } from "../lib/roundSequence";
 import { snapToRoads } from "../lib/snapToRoads";
-import { unitLabel } from "@/lib/lexicon";
+import { outletLabel, unitLabel } from "@/lib/lexicon";
 import { formatNumber } from "@/lib/format";
 
 // Fix default marker icons broken by bundlers — bundled from the installed
@@ -594,7 +594,7 @@ export function DistribusiMap({
         </span>
         <span className="rounded-sm border border-line bg-panel/95 px-2.5 py-1 text-2xs font-semibold text-ink-muted">
           {/* Rows are stops; a mid-rit top-up puts one outlet on two of them. */}
-          <span className="data">{new Set(rows.map((row) => row.outletId)).size}</span> outlet
+          <span className="data">{new Set(rows.map((row) => row.outletId)).size}</span> {outletLabel()}
         </span>
       </div>
 
@@ -602,7 +602,13 @@ export function DistribusiMap({
           a dash pattern; on a focused round it is now positional — the line
           behind the truck is what has been driven, the line ahead is what has
           not — so the legend only has to name that split. */}
-      <div className="pointer-events-none absolute bottom-3 right-3 z-[400] rounded-md border border-line bg-panel/95 px-3 py-2">
+      <div
+        className={cn(
+          "pointer-events-none absolute bottom-3 right-3 z-[400] rounded-md border border-line bg-panel/95 px-3 py-2",
+          // On a phone the selected truck's card needs this corner.
+          selected && "max-sm:hidden",
+        )}
+      >
         <p className="label mb-1.5 text-[0.625rem] text-ink-muted">Garis rute</p>
         <ul className="space-y-1">
           {[
@@ -650,7 +656,8 @@ export function DistribusiMap({
             {selected.driver.name}
           </p>
           <p className="text-xs text-ink-muted">
-            {selected.driver.status} · menuju {selected.target?.outlet ?? "—"}
+            {selected.driver.status}
+            {selected.target && ` · menuju ${selected.target?.outlet ?? "—"}`}
           </p>
         </div>
       )}

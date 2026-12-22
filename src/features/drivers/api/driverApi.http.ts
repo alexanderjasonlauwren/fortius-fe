@@ -101,6 +101,7 @@ function toView(row: DriverResponse, figures: Figures = null): DriverView {
   const stats = figures?.get(row.id);
   return {
     id: row.id,
+    version: row.version,
     // See the outlet adapter: row-level security decides what this session can
     // see, so a client-side tenant is a second opinion that can only be wrong.
     tenantId: "",
@@ -109,7 +110,8 @@ function toView(row: DriverResponse, figures: Figures = null): DriverView {
     kode: row.code,
     nama: row.full_name,
     telepon: row.phone,
-    nomorSim: row.sim_number ?? "—",
+    // Saves made before 22 Dec 2026 stored the display dash as the number.
+    nomorSim: row.sim_number === "—" ? "" : (row.sim_number ?? ""),
     status: toStatus(row.employment_status),
     peran: row.crew_role === "kernet" ? "Kernet" : "Sopir",
     bergabungPada: row.created_at,
@@ -202,13 +204,10 @@ async function createOrUpdateDriver(input: DriverWriteInput): Promise<DriverView
     return toView(await send<DriverResponse>("post", "/drivers", toWire(input, false)));
   }
 
-  // The version the caller last read, fetched immediately before the write —
-  // the same trade the outlet adapter makes, and for the same reason: the form
-  // holds a domain object with no version field.
-  const current = await getOne<DriverResponse>(`/drivers/${input.id}`);
+  // The version the form opened with; see the outlet adapter.
   const updated = await send<DriverResponse>("put", `/drivers/${input.id}`, {
     ...toWire(input, true),
-    version: current.version,
+    version: input.version,
   });
   return toView(updated);
 }

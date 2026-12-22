@@ -1,3 +1,4 @@
+import { holds } from "@/features/rbac/holds";
 import { scopeKey } from "@/lib/scope";
 import { TransportTariffPanel } from "@/features/products/components/TransportTariffPanel";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
@@ -23,6 +24,7 @@ import { formatPercentId, formatRupiah } from "@/lib/format";
 import { useResettableState } from "@/hooks/useResettableState";
 
 interface FormState {
+  version?: number;
   kode: string;
   nama: string;
   ukuran: string;
@@ -74,7 +76,7 @@ export function ProductFormPage() {
     queryFn: () => getProductDetail(id!),
     enabled: isEdit,
   });
-  const accounts = useQuery({ queryKey: [...scopeKey(), "chart-of-accounts"], queryFn: getChartOfAccounts });
+  const accounts = useQuery({ queryKey: [...scopeKey(), "chart-of-accounts"], queryFn: getChartOfAccounts, enabled: holds(PERMISSIONS.ACCOUNTS_VIEW) });
   // Units are global (a kilogram does not vary by agency): no scope key.
   const units = useQuery({ queryKey: ["product-units"], queryFn: getUnits, staleTime: Infinity });
   // Categories belong to the tenant's business type, so the key is scoped.
@@ -88,6 +90,7 @@ export function ProductFormPage() {
     const p = detail.data;
     if (!p) return EMPTY;
     return {
+      version: p.version,
       kode: p.kode,
       nama: p.nama,
       ukuran: p.ukuran,

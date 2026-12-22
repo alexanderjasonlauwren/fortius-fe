@@ -45,6 +45,7 @@ const STATUSES: (DriverStatusEntity | "Semua")[] = [
 
 interface FormState {
   id?: string;
+  version?: number;
   kode: string;
   nama: string;
   telepon: string;
@@ -243,6 +244,7 @@ export function DriverPage() {
             onClick={() =>
               openEditor({
                 id: row.id,
+                version: row.version,
                 kode: row.kode,
                 nama: row.nama,
                 telepon: row.telepon,

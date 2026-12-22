@@ -30,6 +30,8 @@ import {
 } from "@/components/ui/dialog";
 import { addDaysIso, todayIso } from "@/lib/date";
 import { formatRupiah } from "@/lib/format";
+import { holds } from "@/features/rbac/holds";
+import { PERMISSIONS } from "@/features/rbac/permissions";
 import { scopeKey } from "@/lib/scope";
 
 let keySeq = 0;
@@ -77,7 +79,7 @@ export function ExpenseFormDialog({ open, editing, onClose }: ExpenseFormDialogP
 
   const categories = useQuery({ queryKey: [...scopeKey(), "expense-categories"], queryFn: getExpenseCategories, enabled: open });
   const accounts = useQuery({ queryKey: [...scopeKey(), "bank-accounts"], queryFn: getBankAccounts, enabled: open });
-  const vendors = useQuery({ queryKey: [...scopeKey(), "vendors"], queryFn: getVendors, enabled: open });
+  const vendors = useQuery({ queryKey: [...scopeKey(), "vendors"], queryFn: getVendors, enabled: open && holds(PERMISSIONS.SUPPLIERS_VIEW) });
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, ExpenseCategoryView[]>();

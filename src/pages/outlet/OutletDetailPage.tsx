@@ -202,7 +202,7 @@ export function OutletDetailPage() {
           description={`Data mungkin sudah dihapus. Kembali ke daftar untuk memilih ${outletLabel()} lain.`}
           action={
             <Button asChild size="sm">
-              <Link to="/outlet">Ke daftar outlet</Link>
+              <Link to="/outlet">Ke daftar {outletLabel()}</Link>
             </Button>
           }
         />

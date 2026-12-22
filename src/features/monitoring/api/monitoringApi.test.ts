@@ -26,7 +26,8 @@ vi.mock("@/features/settings/api/settingsApi", () => ({
   getSettings: (...args: unknown[]) => getSettings(...args),
 }));
 
-vi.mock("@/lib/export", () => ({
+vi.mock("@/lib/export", async (original) => ({
+  ...(await original<typeof import("@/lib/export")>()),
   printDocument: vi.fn(),
 }));
 
@@ -510,6 +511,12 @@ describe("printing a surat jalan", () => {
       expect.stringContaining("SJ-SLT-20260906-0001"),
       expect.stringContaining("PT Bimbo Salatiga"),
     );
+    // What a surat jalan is for: which product, who carries it, in which truck.
+    const html = vi.mocked(printDocument).mock.calls[0][1];
+    const wire = board();
+    expect(html).toContain(wire.stops[0].deliveries[0].product_name);
+    expect(html).toContain(wire.drivers[0].driver_name);
+    expect(html).toContain(wire.drivers[0].plate);
   });
 
   it("refuses to print a row the board has not loaded", async () => {

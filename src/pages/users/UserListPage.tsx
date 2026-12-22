@@ -38,6 +38,7 @@ const ROLES: Role[] = ["admin", "manager", "finance", "staff", "viewer", "driver
 
 interface FormState {
   id?: string;
+  version?: number;
   nama: string;
   email: string;
   role: Role;
@@ -205,6 +206,7 @@ export function UserListPage() {
             onClick={() =>
               openEditor({
                 id: row.id,
+                version: row.version,
                 nama: row.nama,
                 email: row.email,
                 role: row.role,
@@ -291,7 +293,7 @@ export function UserListPage() {
 
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="sm:max-w-lg">
-          <form onSubmit={submit}>
+          <form onSubmit={submit} noValidate>
             <DialogHeader>
               <DialogTitle>
                 {editing?.id ? `Ubah akses ${editing.nama}` : "Tambah pengguna"}

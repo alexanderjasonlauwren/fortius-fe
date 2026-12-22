@@ -245,16 +245,16 @@ describe("writing", () => {
    * with no version field. Without it the service refuses every update with
    * 409, and the form would be permanently unable to save.
    */
-  it("reads the version before updating and sends it back", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(wire({ version: 9 }));
     send.mockResolvedValue(wire({ version: 10 }));
 
-    await outletApiHttp.createOrUpdateOutlet({ id: ID, nama: "Pangkalan Ahmad Jaya" });
+    await outletApiHttp.createOrUpdateOutlet({ id: ID, version: 8, nama: "Pangkalan Ahmad Jaya" });
 
     const [method, path, body] = send.mock.calls[0];
     expect(method).toBe("put");
     expect(path).toBe(`/outlets/${ID}`);
-    expect(body.version).toBe(9);
+    expect(body.version).toBe(8);
     expect(body.name).toBe("Pangkalan Ahmad Jaya");
   });
 

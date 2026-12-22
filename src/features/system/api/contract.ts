@@ -17,6 +17,6 @@ export interface SupplierView extends SupplierEntity {
 
 export interface SystemApi {
   getSupplierList(): Promise<SupplierView[]>;
-  getSystemConfig(): Promise<{ penomoran: NumberingEntity; operasi: OperationsEntity }>;
-  saveOperations(operasi: OperationsEntity): Promise<OperationsEntity>;
+  getSystemConfig(): Promise<{ penomoran: NumberingEntity; operasi: OperationsEntity; versi?: number }>;
+  saveOperations(operasi: OperationsEntity, versi?: number): Promise<OperationsEntity>;
 }

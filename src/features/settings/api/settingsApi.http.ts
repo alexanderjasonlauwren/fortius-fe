@@ -142,6 +142,8 @@ const OPS_COLUMNS = [
 interface SettingsResponse {
   own: SettingsPayload;
   effective: SettingsPayload;
+  /** The own row's; zero before the first save. */
+  version: number;
   inherited_from: Record<string, { id: string; code: string; name: string }>;
 }
 
@@ -204,6 +206,20 @@ function opsToWire(ops: SettingsEntity["operasi"]): Partial<SettingsPayload> {
     dispatch_max_trips_per_driver: ops.maksRitPerSopir,
     payment_cutoff_time: toWireTime(ops.batasPembayaran),
   };
+}
+
+/**
+ * Only the operating columns the form changed. The form shows a value for every
+ * one, defaults and inherited ones included, and sending them all stored them
+ * as this tenant's own the first time anyone saved a single field.
+ */
+function changedOps(ops: SettingsEntity["operasi"], shown: SettingsPayload): Partial<SettingsPayload> {
+  const next = opsToWire(ops);
+  const before = opsToWire(toDomain(shown).operasi ?? DEFAULT_SETTINGS.operasi);
+  return Object.fromEntries(
+    Object.entries(next).filter(([key, value]) =>
+      JSON.stringify(value) !== JSON.stringify(before[key as keyof SettingsPayload])),
+  );
 }
 
 function tenantBase(): string {
@@ -276,6 +292,7 @@ async function readSettings(): Promise<SettingsEntity> {
   return {
     ...DEFAULT_SETTINGS,
     ...toDomain(row.effective),
+    pengaturanVersi: row.version,
     ...(profile ? profileToDomain(profile) : {}),
   };
 }
@@ -302,10 +319,13 @@ export async function updateSettings(
       outlet_term: patch.istilah.outlet,
       supplier_term: patch.istilah.pemasok,
     }),
-    ...(patch.operasi && opsToWire(patch.operasi)),
+    ...(patch.operasi && changedOps(patch.operasi, current.effective)),
     // Blank or zero is "no target of my own": inherit, or none at all.
     ...(patch.targetHarian !== undefined && { daily_target_qty: patch.targetHarian > 0 ? patch.targetHarian : null }),
     ...(patch.persetujuanTerpisah !== undefined && { separate_approver_required: patch.persetujuanTerpisah }),
+    // The version the form opened with: two people saving the same page must
+    // not undo each other. A caller without one read `current` just above.
+    version: patch.pengaturanVersi ?? current.version,
   });
   return getSettings();
 }
@@ -322,7 +342,7 @@ export async function clearSettingOverride(field: InheritableFieldKey): Promise<
           : field === "operasi"
             ? Object.fromEntries(OPS_COLUMNS.map((column) => [column, null]))
             : {};
-  await send<SettingsResponse>("put", tenantPath(), { ...current.own, ...cleared });
+  await send<SettingsResponse>("put", tenantPath(), { ...current.own, ...cleared, version: current.version });
 }
 
 /** The tenant's own choice (null: inherited) and what applies. */
@@ -337,5 +357,5 @@ export async function getSettlementTarget(): Promise<{ own: SettlementTarget | n
 export async function saveSettlementTarget(target: SettlementTarget): Promise<void> {
   // A replacement like updateSettings: every other field travels as stored.
   const current = await getOne<SettingsResponse>(tenantPath());
-  await send<SettingsResponse>("put", tenantPath(), { ...current.own, sim3lon_settlement_target: target });
+  await send<SettingsResponse>("put", tenantPath(), { ...current.own, sim3lon_settlement_target: target, version: current.version });
 }

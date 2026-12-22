@@ -116,7 +116,7 @@ export function DriverDetailPage() {
       </Button>
 
       <PageHeader
-        eyebrow={`SIM ${d.nomorSim}`}
+        eyebrow={d.nomorSim ? `SIM ${d.nomorSim}` : "SIM belum dicatat"}
         title={d.nama}
         description={`Bergabung ${formatDateId(d.bergabungPada)}. Armada ditetapkan per rit di papan berangkat.`}
         meta={<StatusBadge variant={getStatusVariant(d.status)} label={d.status} />}

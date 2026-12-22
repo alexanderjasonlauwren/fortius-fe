@@ -27,7 +27,7 @@ export function MonthlyBarChart({ data }: { data: MonthlyChartPoint[] }) {
     <ResponsiveContainer debounce={120} width="100%" height={260}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barGap={2}>
         <CartesianGrid stroke={t.grid} vertical={false} />
-        <XAxis dataKey="week" {...axisProps(isDark)} />
+        <XAxis dataKey="week" {...axisProps(isDark)} tickFormatter={(week: string) => week.replace("Minggu", "Mgg")} />
         <YAxis {...axisProps(isDark)} tickFormatter={compactUnit} width={58} />
         <Tooltip
           cursor={{ fill: t.grid, fillOpacity: 0.45 }}

@@ -110,14 +110,26 @@ describe("operating settings", () => {
     });
   });
 
-  it("writes unset fields as null and times with seconds", async () => {
+  // Saving one field used to store every other value the form displayed, so
+  // the tenant stopped following its parent on all of them.
+  it("writes only the fields that changed, cleared ones as null and times with seconds", async () => {
+    serve({ working_days: [1, 2, 3], stop_duration_minutes: 15 });
+    const { operasi } = await getSettings();
+    await updateSettings({ operasi: { ...operasi, batasPembayaran: "15:00", maksRitPerSopir: 3, durasiSinggahMenit: null } });
+    const body = send.mock.calls.find((call) => call[1] === "/tenants/tenant-1/settings")![2];
+    expect(body).toMatchObject({
+      stop_duration_minutes: null, dispatch_max_trips_per_driver: 3, payment_cutoff_time: "15:00:00",
+    });
+    expect(body).not.toHaveProperty("geofence_radius_m");
+    expect(body).not.toHaveProperty("record_driver_location");
+  });
+
+  it("saves against the version the form opened with", async () => {
     serve({ working_days: [1, 2, 3] });
     const { operasi } = await getSettings();
-    await updateSettings({ operasi: { ...operasi, batasPembayaran: "15:00", maksRitPerSopir: 3 } });
-    expect(send).toHaveBeenCalledWith("put", "/tenants/tenant-1/settings", expect.objectContaining({
-      planning_lead_time_days: null, stop_duration_minutes: null, dispatch_start_time: null,
-      dispatch_avg_speed_kmh: null, dispatch_max_trips_per_driver: 3, payment_cutoff_time: "15:00:00",
-    }));
+    await updateSettings({ operasi: { ...operasi, maksRitPerSopir: 3 }, pengaturanVersi: 4 });
+    const body = send.mock.calls.find((call) => call[1] === "/tenants/tenant-1/settings")![2];
+    expect(body).toMatchObject({ version: 4 });
   });
 
   it("returns every operating column to the parent, the new ones included", async () => {

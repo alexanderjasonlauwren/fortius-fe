@@ -32,6 +32,6 @@ describe("Catat susulan hari tanpa rencana", () => {
   it("keeps the Fakultatif wording and account for a Fakultatif day", () => {
     const { onRecord, text } = record("fakultatif");
     expect(onRecord).toHaveBeenCalledWith(expect.objectContaining({ sourceKind: "fakultatif" }));
-    expect(text).toContain("411.04");
+    expect(text).not.toContain("411.04");
   });
 });

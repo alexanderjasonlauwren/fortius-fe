@@ -103,6 +103,9 @@ export function useDeskMutation<TArgs, TResult>({
         description: describeFailure(error),
         tone: "error",
       });
+      // Someone else changed the record. Reopening the form must show their
+      // values, not the cached ones that were just refused.
+      if (error instanceof ApiError && error.code === "STALE_VERSION") void queryClient.invalidateQueries();
       onFail?.(error, args);
     },
   });
@@ -249,7 +252,9 @@ export function describeFailure(error: Error): string {
     return error.message;
   }
   const fields = error.violations
-    .map((v) => (v.message ? `${v.field}: ${v.message}` : v.field))
+    // The message names the field in Indonesian; `field` is the wire key
+    // ("owner_name"), shown only when there is nothing else.
+    .map((v) => v.message || v.field)
     .join(" · ");
   return `${error.message}: ${fields}`;
 }

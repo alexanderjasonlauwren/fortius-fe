@@ -123,9 +123,9 @@ describe("saveOperations", () => {
     };
     updateSettings.mockResolvedValue({ operasi });
 
-    await systemApiHttp.saveOperations(operasi);
+    await systemApiHttp.saveOperations(operasi, 3);
 
-    expect(updateSettings).toHaveBeenCalledWith({ operasi });
+    expect(updateSettings).toHaveBeenCalledWith({ operasi, pengaturanVersi: 3 });
   });
 
   it("validates before ever calling the API", async () => {

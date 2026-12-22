@@ -103,6 +103,7 @@ function parseWeightKg(ukuran: string): number {
 function toView(row: ProductResponse): ProductView {
   return {
     id: row.id,
+    version: row.version,
     kode: row.code,
     nama: row.name,
     kategori: row.category,
@@ -312,7 +313,7 @@ async function createOrUpdateProduct(
     resolveAccountId(input.cogsAccountCode),
   ]);
   const updated = await send<ProductResponse>("put", `/products/${input.id}`, {
-    version: current.version,
+    version: input.version,
     code: input.kode,
     name: input.nama,
     category: input.kategori || undefined,

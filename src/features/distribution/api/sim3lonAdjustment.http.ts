@@ -17,6 +17,7 @@ interface PlanRefResponse {
 
 interface AdjustableTripResponse {
   trip_id: string;
+  plan_number?: string;
   trip_no: number;
   trip_status: "planned" | "dispatched";
   driver_name: string;
@@ -87,6 +88,7 @@ function link(ref?: PlanRefResponse): PlanLink | undefined {
 function toTrip(row: AdjustableTripResponse): AdjustableTrip {
   return {
     tripId: row.trip_id,
+    planNumber: row.plan_number,
     tripNo: row.trip_no,
     tripStatus: row.trip_status,
     driverName: row.driver_name,

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { printDocument } from "@/lib/export";
 import type { BeritaAcaraGroup, BeritaAcaraLine, LoadingOrderLine } from "@/features/transportation/api/contract";
 import { formatRate, formatTariff } from "@/features/transportation/lib/rate";
+import { lastDayOf } from "@/lib/date";
 import { downloadBeritaAcaraPdf, periodMonth } from "@/features/transportation/lib/beritaAcaraPdf";
 import { ActionTooltip } from "@/components/common/ActionTooltip";
 import { useToast } from "@/hooks/useToast";
@@ -208,7 +209,7 @@ function documentHtml(doc: BeritaAcaraDocument): string {
   return `
     <p class="eyebrow">${header.tenantLegalName}${header.tenantAddress ? " · " + header.tenantAddress : ""}</p>
     <h1>Berita Acara Tagihan Transport Fee Agen LPG 3 Kg</h1>
-    <p>Periode Bulan ${formatDateId(header.periodStart)} – ${formatDateId(header.periodEnd)}</p>
+    <p>Periode Bulan ${formatDateId(header.periodStart)} – ${formatDateId(lastDayOf(header.periodEnd))}</p>
     <hr class="rule" />
     <div class="meta">
       <div>Nomor klaim<strong>${header.claimNumber}</strong></div>
@@ -314,7 +315,7 @@ export function TransportationClaimDocumentPage() {
       <PageHeader
         eyebrow={`${doc.kind === "lo" ? "BA LO · LO dari SIM3LON" : "Berita Acara"} · ${header.branchName}`}
         title={header.claimNumber}
-        description={`Periode ${formatDateId(header.periodStart)} – ${formatDateId(header.periodEnd)}. ${header.handoverReference ? `No. BAST ${header.handoverReference}.` : "Belum ada nomor BAST."}`}
+        description={`Periode ${formatDateId(header.periodStart)} – ${formatDateId(lastDayOf(header.periodEnd))}. ${header.handoverReference ? `No. BAST ${header.handoverReference}.` : "Belum ada nomor BAST."}`}
         meta={<StatusBadge variant={getStatusVariant(CLAIM_STATUS_LABEL[header.claimStatus])} label={CLAIM_STATUS_LABEL[header.claimStatus]} />}
         actions={
           <div className="flex gap-2">

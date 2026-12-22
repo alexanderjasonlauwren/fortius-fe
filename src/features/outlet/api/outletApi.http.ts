@@ -121,6 +121,7 @@ function toView(row: OutletResponse, figures: Figures = null): OutletView {
   const stats = figures?.get(row.id);
   return {
     id: row.id,
+    version: row.version,
     // Not on the wire: row-level security decides what this session can see,
     // on the server, and a client-side tenant filter would be a second
     // opinion that can only be wrong. Empty rather than invented; nothing
@@ -276,17 +277,11 @@ async function createOrUpdateOutlet(
     return toView(await send<OutletResponse>("post", "/outlets", toWire(input, false)));
   }
 
-  // The version the caller last read, fetched immediately before the write.
-  //
-  // Read-then-write rather than remembered, because the form holds a domain
-  // object that has no version field: adding one would put an
-  // optimistic-locking counter into the shape every screen passes around. The
-  // window this leaves is the round trip, and the server still refuses a write
-  // that loses it — the client just cannot narrate the conflict as well.
-  const current = await getOne<OutletResponse>(`/outlets/${input.id}`);
+  // The version the form opened with. Reading it again here would make every
+  // save look current, and the later of two editors would undo the earlier one.
   const updated = await send<OutletResponse>("put", `/outlets/${input.id}`, {
     ...toWire(input, true),
-    version: current.version,
+    version: input.version,
   });
   return toView(updated);
 }

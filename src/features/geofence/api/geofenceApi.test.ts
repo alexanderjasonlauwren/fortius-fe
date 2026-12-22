@@ -207,12 +207,13 @@ describe("writing a rule", () => {
     expect(body).not.toHaveProperty("boundary");
   });
 
-  it("echoes back the version the row has now, not one the form remembered", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(circleWire({ version: 9 }));
     send.mockResolvedValue(circleWire({ version: 10 }));
 
     await geofenceApiHttp.createOrUpdateGeofenceRule({
       id: ID,
+      version: 8,
       kode: "depot",
       nama: "Depot Baru",
       subjek: "Depot",
@@ -220,10 +221,9 @@ describe("writing a rule", () => {
       keparahan: "Peringatan",
     });
 
-    expect(getOne).toHaveBeenCalledWith(`/geofence-rules/${ID}`);
     const [method, path, body] = send.mock.calls[0];
     expect([method, path]).toEqual(["put", `/geofence-rules/${ID}`]);
-    expect(body).toMatchObject({ version: 9 });
+    expect(body).toMatchObject({ version: 8 });
   });
 
   it("never sends rule_type on an update", async () => {

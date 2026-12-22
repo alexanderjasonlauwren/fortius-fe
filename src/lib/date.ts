@@ -24,6 +24,14 @@ export function addDaysIso(date: string, days: number): string {
   return isoDate(new Date(y, m - 1, d + days));
 }
 
+/**
+ * The last day of a period whose stored end is the day after it: December
+ * comes as 2026-12-01 to 2027-01-01, and a document must not say "1 Jan 2027".
+ */
+export function lastDayOf(exclusiveEnd: string): string {
+  return addDaysIso(exclusiveEnd.slice(0, 10), -1);
+}
+
 export function todayIso(): string {
   return isoDate(startOfToday());
 }

@@ -195,15 +195,15 @@ describe("writing", () => {
     expect(created.peran).toBe("Kernet");
   });
 
-  it("reads the version before updating and sends it back", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(wire({ version: 5 }));
     send.mockResolvedValue(wire({ version: 6 }));
 
-    await driverApiHttp.createOrUpdateDriver({ id: ID, nama: "Slamet R." });
+    await driverApiHttp.createOrUpdateDriver({ id: ID, version: 4, nama: "Slamet R." });
 
     const [method, , body] = send.mock.calls[0];
     expect(method).toBe("put");
-    expect(body.version).toBe(5);
+    expect(body.version).toBe(4);
     expect(body.full_name).toBe("Slamet R.");
   });
 

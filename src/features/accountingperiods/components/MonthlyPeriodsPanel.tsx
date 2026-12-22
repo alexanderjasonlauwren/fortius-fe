@@ -1,8 +1,8 @@
 /**
  * The twelve months of a year and their lock (accounting parity P7, client
  * requirement §16): open, under review -- only finance may still post -- or
- * closed. Moving a month is one click; reopening a closed one asks why,
- * because figures already reported are about to be allowed to change.
+ * closed. Closing asks first, because it stops everyone from posting to the
+ * month; reopening asks why, because figures already reported may change.
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ import { PERMISSIONS } from "@/features/rbac/permissions";
 import { Panel, PanelHeader, Skeleton } from "@/components/common/Panel";
 import { SelectInput } from "@/components/common/Field";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { ReasonDialog } from "@/components/common/ReasonDialog";
 import { Button } from "@/components/ui/button";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
@@ -35,6 +36,7 @@ function monthName(period: string): string {
 
 export function MonthlyPeriodsPanel() {
   const [year, setYear] = useState(() => new Date().getFullYear());
+  const [closing, setClosing] = useState<AccountingPeriod | null>(null);
   const [reopening, setReopening] = useState<AccountingPeriod | null>(null);
   const months = useQuery({
     queryKey: [...scopeKey(), "accounting-periods", year],
@@ -46,7 +48,10 @@ export function MonthlyPeriodsPanel() {
       setAccountingPeriodStatus(input.month.period, { status: input.status, version: input.month.version, reason: input.reason }),
     errorTitle: "Status periode gagal diubah",
     success: (result) => ({ title: `${monthName(result.period)} ${result.period.slice(0, 4)}: ${PERIOD_STATUS_LABEL[result.status].toLowerCase()}` }),
-    onDone: () => setReopening(null),
+    onDone: () => {
+      setReopening(null);
+      setClosing(null);
+    },
   });
 
   const current = new Date().getFullYear();
@@ -88,7 +93,7 @@ export function MonthlyPeriodsPanel() {
                       </Button>
                     )}
                     {m.status !== "closed" && (
-                      <Button variant="outline" size="sm" disabled={move.isPending} onClick={() => move.mutate({ month: m, status: "closed" })}>
+                      <Button variant="outline" size="sm" disabled={move.isPending} onClick={() => setClosing(m)}>
                         <Lock className="h-3.5 w-3.5" /> Tutup
                       </Button>
                     )}
@@ -109,6 +114,17 @@ export function MonthlyPeriodsPanel() {
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        isOpen={!!closing}
+        title={closing ? `Tutup ${monthName(closing.period)} ${closing.period.slice(0, 4)}?` : ""}
+        message="Setelah ditutup, tidak ada yang bisa mencatat transaksi di bulan ini. Bulan bisa dibuka kembali dengan alasan."
+        details={closing ? `${closing.journals} jurnal tercatat di bulan ini.` : undefined}
+        confirmLabel="Tutup bulan"
+        variant="default"
+        isPending={move.isPending}
+        onConfirm={() => closing && move.mutate({ month: closing, status: "closed" })}
+        onCancel={() => setClosing(null)}
+      />
       <ReasonDialog
         open={!!reopening}
         title={reopening ? `Buka kembali ${monthName(reopening.period)} ${reopening.period.slice(0, 4)}` : ""}

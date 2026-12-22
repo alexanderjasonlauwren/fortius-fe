@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { OperationsEntity } from "@/types/domain";
 import { outletLabel } from "@/lib/lexicon";
+import { holds } from "@/features/rbac/holds";
+import { PERMISSIONS } from "@/features/rbac/permissions";
 
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -24,13 +26,17 @@ export function OperationsSection() {
   );
 
   const saveMutation = useDeskMutation({
-    mutationFn: (values: OperationsEntity) => saveOperations(values),
+    mutationFn: (values: OperationsEntity) => saveOperations(values, config.data?.versi),
     errorTitle: "Jadwal operasi tidak tersimpan",
     success: "Jadwal operasi disimpan",
     refreshesShell: true,
   });
 
+  // The save needs this permission; without it the form was editable and
+  // Simpan answered 403.
+  const canEdit = holds(PERMISSIONS.SETTINGS_EDIT);
   const dirty =
+    canEdit &&
     !!form && !!config.data && JSON.stringify(form) !== JSON.stringify(config.data.operasi);
 
   if (!form) return <Skeleton className="h-64 w-full" />;
@@ -47,7 +53,9 @@ export function OperationsSection() {
     <Panel>
       <PanelHeader
         title="Jadwal operasi"
-        hint="Dipakai untuk perencanaan distribusi dan saran penugasan armada"
+        hint={canEdit
+          ? "Dipakai untuk perencanaan distribusi dan saran penugasan armada"
+          : "Dipakai untuk perencanaan distribusi dan saran penugasan armada. Hanya admin yang bisa mengubahnya."}
         actions={
           dirty && (
             <>
@@ -69,7 +77,8 @@ export function OperationsSection() {
           )
         }
       />
-      <PanelBody className="space-y-5">
+      <PanelBody>
+        <fieldset disabled={!canEdit} className="space-y-5">
         <div>
           <p className="label mb-2 text-2xs text-ink-muted">Hari kerja</p>
           <div className="flex flex-wrap gap-1.5">
@@ -232,6 +241,7 @@ export function OperationsSection() {
             </Field>
           </div>
         </div>
+        </fieldset>
       </PanelBody>
     </Panel>
   );

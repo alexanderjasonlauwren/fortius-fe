@@ -320,7 +320,8 @@ export function Sim3lonAdjustmentPanel({
                       />
                       <span className="min-w-0 flex-1 space-y-1">
                         <span className="block font-medium text-ink">
-                          Susulkan langsung ke Rit {trip.tripNo} ({statusLabel}) · {trip.plate} · {trip.driverName}
+                          Susulkan langsung ke Rit {trip.tripNo} ({statusLabel})
+                          {trip.planNumber && trip.planNumber !== adjustment.planKode && ` dari rencana ${trip.planNumber}`} · {trip.plate} · {trip.driverName}
                         </span>
                         {!trip.eligibleForAllAdditions ? (
                           <span className="block text-rust-ink">

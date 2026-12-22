@@ -116,6 +116,8 @@ export type OutletStatus = "Aktif" | "Nonaktif" | "Ditangguhkan";
 
 export interface OutletEntity extends Scoped {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   kode: string;
   nama: string;
   alamat: string;
@@ -176,6 +178,8 @@ export type DriverStatusEntity =
  */
 export interface DriverEntity extends Scoped {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   /**
    * The depot's own reference, DRV-0001. Required by the service and unique
    * per tenant — it is what a dispatcher writes on paper and reads back.
@@ -217,6 +221,8 @@ export type VehicleStatusEntity = "Aktif" | "Perawatan" | "Nonaktif";
  */
 export interface VehicleEntity extends Scoped {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   plat: string;
   /** Make and model, as the depot says it: "Isuzu Elf NMR". */
   armada: string;
@@ -536,6 +542,8 @@ export type UserStatusEntity = "Aktif" | "Nonaktif";
 
 export interface UserEntity {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   nama: string;
   email: string;
   role: "admin" | "manager" | "finance" | "staff" | "viewer" | "driver";
@@ -564,6 +572,8 @@ export interface UserEntity {
 
 export interface ProductEntity {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   kode: string;
   nama: string;
   /** Category code from the tenant's business type (GET /products/categories). */
@@ -660,6 +670,8 @@ export interface SupplierEntity {
 /** An account outlets transfer into. Finance reconciles against these. */
 export interface BankAccountEntity {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   bank: BankNameEntity;
   nomorRekening: string;
   atasNama: string;
@@ -893,6 +905,8 @@ export interface SettingsEntity {
    * silently undoing it.
    */
   profilVersi?: number;
+  /** The settings row the form was read at; see profilVersi. */
+  pengaturanVersi?: number;
   /** The tenant's own vocabulary. See `LexiconEntity`. */
   istilah: LexiconEntity;
   targetHarian: number;

@@ -375,7 +375,7 @@ async function printReport(range: ReportRange): Promise<void> {
     <div class="meta">
       <div>Periode<strong>${tanggal(summary.range.from)} – ${tanggal(summary.range.to)}</strong></div>
       <div>Surat jalan<strong>${fmt(summary.suratJalan)}</strong></div>
-      <div>Outlet dilayani<strong>${fmt(summary.outletDilayani)}</strong></div>
+      <div>${outletLabelTitle()} dilayani<strong>${fmt(summary.outletDilayani)}</strong></div>
       <div>Dicetak<strong>${new Date().toLocaleString("id-ID")}</strong></div>
     </div>
 

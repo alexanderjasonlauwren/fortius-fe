@@ -27,6 +27,7 @@ const BANKS: BankNameEntity[] = ["BCA", "BNI", "Mandiri", "BRI", "BSI"];
 
 interface BankForm {
   id?: string;
+  version?: number;
   bank: BankNameEntity;
   nomorRekening: string;
   atasNama: string;

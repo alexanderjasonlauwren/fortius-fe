@@ -30,6 +30,7 @@ import { isWithinIndonesia, parseCoordinatePaste } from "@/features/outlet/lib/p
 const BANKS: BankNameEntity[] = ["BCA", "BNI", "Mandiri", "BRI", "BSI"];
 
 interface FormState {
+  version?: number;
   kode: string;
   nama: string;
   penanggungJawab: string;
@@ -106,6 +107,7 @@ export function OutletFormPage() {
     const p = detail.data;
     if (!p) return EMPTY;
     return {
+      version: p.version,
       kode: p.kode,
       nama: p.nama,
       penanggungJawab: p.penanggungJawab,
@@ -183,6 +185,9 @@ export function OutletFormPage() {
     if (!form.kode.trim()) next.kode = "Kode wajib diisi.";
     if (!form.kecamatan.trim()) next.kecamatan = "Kecamatan wajib dipilih.";
     if (!form.telepon.trim()) next.telepon = "Nomor telepon wajib diisi agar bisa dihubungi sopir.";
+    if (!form.penanggungJawab.trim()) next.penanggungJawab = "Penanggung jawab wajib diisi.";
+    if (!form.alamat.trim()) next.alamat = "Alamat wajib diisi.";
+    if (!form.kota.trim()) next.kota = "Kota atau kabupaten wajib diisi.";
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) next.email = "Format email tidak valid.";
 
     setErrors(next);
@@ -208,7 +213,7 @@ export function OutletFormPage() {
 
       <PageHeader
         eyebrow="Data induk"
-        title={isEdit ? `Ubah ${detail.data?.nama ?? "${outletLabel()}"}` : `Daftarkan ${outletLabel()}`}
+        title={isEdit ? `Ubah ${detail.data?.nama ?? outletLabel()}` : `Daftarkan ${outletLabel()}`}
         description={
           isEdit
             ? "Perubahan berlaku untuk rencana distribusi berikutnya. Surat jalan yang sudah terbit tidak ikut berubah."
@@ -216,7 +221,7 @@ export function OutletFormPage() {
         }
       />
 
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Panel className="lg:col-span-2">
             <PanelHeader title="Identitas" />
@@ -276,6 +281,8 @@ export function OutletFormPage() {
               <Field
                 label="Penanggung jawab"
                 htmlFor="pj"
+                required
+                error={errors.penanggungJawab}
                 hint="Orang yang menerima dan menandatangani surat jalan."
               >
                 <TextInput
@@ -387,7 +394,7 @@ export function OutletFormPage() {
               hint="Koordinat menentukan posisi pin pada peta monitoring."
             />
             <PanelBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Alamat" htmlFor="alamat" className="sm:col-span-2">
+              <Field label="Alamat" htmlFor="alamat" className="sm:col-span-2" error={errors.alamat} required>
                 <TextareaInput
                   id="alamat"
                   rows={2}
@@ -418,7 +425,7 @@ export function OutletFormPage() {
                 </datalist>
               </Field>
 
-              <Field label="Kota / kabupaten" htmlFor="kota">
+              <Field label="Kota / kabupaten" htmlFor="kota" error={errors.kota} required>
                 <TextInput
                   id="kota"
                   value={form.kota}

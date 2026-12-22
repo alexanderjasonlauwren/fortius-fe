@@ -45,6 +45,10 @@ const SENTENCES: Record<string, string> = {
 const SUBJECTS: Record<string, string> = {
   outlets: "Data pangkalan", products: "Produk", users: "Pengguna", vehicles: "Armada",
   drivers: "Sopir", tenants: "Profil perusahaan", "schedule-agreements": "Schedule agreement",
+  branches: "Cabang", distribution: "Rencana distribusi", deliveries: "Surat jalan",
+  payments: "Penerimaan", invoices: "Tagihan", purchases: "Tagihan vendor", expenses: "Pengeluaran",
+  orders: "Pesanan", "geofence-rules": "Aturan pagar", "accounting-periods": "Periode buku",
+  "transportation-claims": "Klaim transport fee", "cash-vouchers": "Voucher kas",
   journals: "Jurnal", accounts: "Akun", "bank-accounts": "Rekening", suppliers: "Vendor",
 };
 
@@ -57,5 +61,5 @@ export function activityLabel(module: string, entity: string, action: string): s
   if (sentence) return sentence;
   const subject = SUBJECTS[module] ?? module.replace(/-/g, " ");
   const what = subject.charAt(0).toUpperCase() + subject.slice(1);
-  return `${what} ${VERBS[action] ?? action}`;
+  return `${what} ${VERBS[action] ?? "diproses"}`;
 }

@@ -135,18 +135,26 @@ function tripOf(row: PlanRow): number {
 }
 
 /**
- * The kernet already riding a run, for a stop that joins it.
+ * The kernet and departure of a run, for a stop that joins it.
  *
- * A run has one kernet, stamped on each of its rows like the truck. A stop
+ * A run has one of each, stamped on its rows like the truck. A run nobody has
+ * planned a departure for has none: keeping the old rit's time showed two rit
+ * of one sopir leaving at the same minute. A stop
  * moved onto a run takes that run's kernet rather than carrying its old one
  * over -- otherwise the run's rows disagree and which kernet is saved depends
  * on row order.
  */
-function kernetOfRun(rows: PlanRow[], driverId: string, tripNo: number, except: Set<string>) {
+function crewOfRun(rows: PlanRow[], driverId: string, tripNo: number, except: Set<string>) {
   const rider = rows.find(
     (r) => !except.has(r.id) && r.driverId === driverId && tripOf(r) === tripNo,
   );
-  return { kernetId: rider?.kernetId ?? null, kernet: rider?.kernet };
+  return {
+    kernetId: rider?.kernetId ?? null,
+    kernet: rider?.kernet,
+    berangkat: rider?.berangkat ?? null,
+    // The arrival estimate belonged to the old rit too.
+    jamPengiriman: "—",
+  };
 }
 
 function groupIntoTrips(
@@ -378,8 +386,8 @@ export function PlanDetailPanel({
           Object.assign(
             next,
             next.driverId
-              ? kernetOfRun(prev, next.driverId, tripOf(next), new Set([id]))
-              : { kernetId: null, kernet: undefined },
+              ? crewOfRun(prev, next.driverId, tripOf(next), new Set([id]))
+              : { kernetId: null, kernet: undefined, berangkat: null, jamPengiriman: "—" },
           );
         }
         return next;
@@ -522,7 +530,7 @@ export function PlanDetailPanel({
               // Same reasoning as `patchRow`: a bulk move onto a (possibly new)
               // run cannot keep the old position without risking a collision.
               urutan: null,
-              ...kernetOfRun(prev, bulkDriverId, tripNo, selected),
+              ...crewOfRun(prev, bulkDriverId, tripNo, selected),
             }
           : r,
       ),

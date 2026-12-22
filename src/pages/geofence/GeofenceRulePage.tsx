@@ -35,6 +35,7 @@ const DEFAULT_CENTRE = { lat: -7.3305, lng: 110.5084 };
 
 interface FormState {
   id?: string;
+  version?: number;
   kode: string;
   nama: string;
   keterangan: string;
@@ -92,6 +93,7 @@ export function GeofenceRulePage() {
     mutationFn: (values: FormState) =>
       createOrUpdateGeofenceRule({
         id: values.id,
+        version: values.version,
         kode: values.kode.trim(),
         nama: values.nama.trim(),
         keterangan: values.keterangan.trim() || undefined,
@@ -120,6 +122,7 @@ export function GeofenceRulePage() {
   const openFor = (rule: GeofenceRuleView) =>
     openEditor({
       id: rule.id,
+      version: rule.version,
       kode: rule.kode,
       nama: rule.nama,
       keterangan: rule.keterangan ?? "",

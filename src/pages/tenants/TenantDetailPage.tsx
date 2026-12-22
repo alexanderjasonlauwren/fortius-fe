@@ -85,6 +85,16 @@ export function TenantDetailPage() {
 
   const isActing = acting?.id === id;
 
+  if (detail.isError) {
+    return (
+      <Panel>
+        <PanelBody className="space-y-3 text-sm text-ink-muted">
+          <p>Perusahaan ini tidak ditemukan, atau akun Anda tidak punya akses ke sana.</p>
+          <Button variant="outline" size="sm" onClick={() => navigate("/tenants")}>Ke daftar perusahaan</Button>
+        </PanelBody>
+      </Panel>
+    );
+  }
   if (detail.isLoading || !detail.data) {
     return <Skeleton className="h-64" />;
   }

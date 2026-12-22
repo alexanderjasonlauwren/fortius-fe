@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatDateLong, formatNumber } from "@/lib/format";
+import { todayIso } from "@/lib/date";
 import type { PlanRow } from "@/features/distribution/types";
 import { outletLabel, unitLabel } from "@/lib/lexicon";
 
@@ -161,6 +162,9 @@ export function DistributionPage() {
   });
   const approverChoices = (approvers.data ?? []).filter((a) => a.id !== me);
   const [confirming, setConfirming] = useState(false);
+  // The rit "Berangkatkan" was pressed on. Leaving issues surat jalan and
+  // invoices at once and has no undo, so it asks first.
+  const [dispatchAsk, setDispatchAsk] = useState<{ tripId: string; rows: PlanRow[] } | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
   const total = planDetail.reduce((s, r) => s + r.jumlahUnit, 0);
@@ -196,6 +200,7 @@ export function DistributionPage() {
   };
 
   const handleDispatchTrip = (tripId: string) => {
+    setDispatchAsk(null);
     setBusyBlock(null);
     dispatchTripMutation.mutate(
       { tripId },
@@ -395,7 +400,7 @@ export function DistributionPage() {
               onPrint={() => selectedPlanId && printMutation.mutate(selectedPlanId)}
               isSaving={saveDraftMutation.isPending}
               isConfirming={confirmPlanMutation.isPending}
-              onDispatchTrip={handleDispatchTrip}
+              onDispatchTrip={(tripId, rows) => setDispatchAsk({ tripId, rows })}
               dispatchingTripId={
                 dispatchTripMutation.isPending
                   ? (dispatchTripMutation.variables?.tripId ?? null)
@@ -618,6 +623,35 @@ export function DistributionPage() {
             onSettled: () => setConfirming(false),
           });
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={!!dispatchAsk}
+        variant="default"
+        title={`Berangkatkan rit ${dispatchAsk?.rows[0]?.tripNo ?? 1}?`}
+        message="Surat jalan dan tagihan terbit untuk setiap pemberhentian. Rit yang sudah berangkat tidak bisa ditarik kembali."
+        details={
+          dispatchAsk && selectedPlan && (
+            <ul className="space-y-1.5">
+              <li>
+                {dispatchAsk.rows[0]?.driver} · {dispatchAsk.rows[0]?.vehicle}
+              </li>
+              <li>
+                <span className="data">{formatNumber(dispatchAsk.rows.length)}</span> pemberhentian,{" "}
+                <span className="data">{formatNumber(dispatchAsk.rows.reduce((sum, row) => sum + row.jumlahUnit, 0))}</span>{" "}
+                {unitLabel()}
+              </li>
+              {selectedPlan.tanggal.slice(0, 10) > todayIso() && (
+                <li className="font-semibold text-rust-ink">
+                  Rencana ini untuk {formatDateLong(selectedPlan.tanggal)}, belum hari ini.
+                </li>
+              )}
+            </ul>
+          )
+        }
+        confirmLabel="Berangkatkan"
+        onCancel={() => setDispatchAsk(null)}
+        onConfirm={() => dispatchAsk && handleDispatchTrip(dispatchAsk.tripId)}
       />
 
       <ConfirmDialog

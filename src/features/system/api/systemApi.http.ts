@@ -70,10 +70,10 @@ const FIXED_PREFIXES: NumberingEntity = {
 
 async function getSystemConfig() {
   const settings = await getSettings();
-  return { penomoran: FIXED_PREFIXES, operasi: settings.operasi };
+  return { penomoran: FIXED_PREFIXES, operasi: settings.operasi, versi: settings.pengaturanVersi };
 }
 
-async function saveOperations(operasi: OperationsEntity): Promise<OperationsEntity> {
+async function saveOperations(operasi: OperationsEntity, versi?: number): Promise<OperationsEntity> {
   if (operasi.hariKerja.length === 0) {
     throw new Error("Pilih minimal satu hari kerja.");
   }
@@ -95,7 +95,7 @@ async function saveOperations(operasi: OperationsEntity): Promise<OperationsEnti
   if (operasi.rekamLokasi && operasi.radiusGeofenceMeter < 50) {
     throw new Error("Radius wajar minimal 50 meter agar tidak salah menandai.");
   }
-  const saved = await updateSettings({ operasi });
+  const saved = await updateSettings({ operasi, pengaturanVersi: versi });
   return saved.operasi;
 }
 
