@@ -101,6 +101,23 @@ export interface CreateTenantResult {
   pendiriDitunjuk: boolean;
 }
 
+export interface SaveBranchInput {
+  id?: ID;
+  versi?: number;
+  kode: string;
+  nama: string;
+  alamat: string;
+  kota: string;
+  provinsi: string;
+  penanggungJawab: string;
+  telepon: string;
+  /** 0,0 is "not placed yet", as everywhere else in the console. */
+  lat: number;
+  lng: number;
+  utama: boolean;
+  aktif: boolean;
+}
+
 export interface TenancyApi {
   /** The visible subtree: the acting tenant, its descendants and its ancestors. */
   getTenants(): Promise<TenantEntity[]>;
@@ -120,4 +137,8 @@ export interface TenancyApi {
    * tenant, because the session already names it.
    */
   getBranches(actingTenantId: ID): Promise<BranchEntity[]>;
+  /** Creates a branch of the acting tenant, or edits one when `id` is given. */
+  saveBranch(input: SaveBranchInput): Promise<void>;
+  /** Refused for the default branch and for one still in use. */
+  deleteBranch(id: ID): Promise<void>;
 }

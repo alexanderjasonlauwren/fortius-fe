@@ -77,8 +77,20 @@ async function saveOperations(operasi: OperationsEntity): Promise<OperationsEnti
   if (operasi.hariKerja.length === 0) {
     throw new Error("Pilih minimal satu hari kerja.");
   }
-  if (operasi.durasiSinggahMenit < 15) {
+  if (operasi.durasiSinggahMenit !== null && operasi.durasiSinggahMenit < 15) {
     throw new Error("Durasi singgah minimal 15 menit.");
+  }
+  if (operasi.leadTimeHari !== null && operasi.leadTimeHari < 1) {
+    throw new Error("Jangkauan perencanaan minimal 1 hari. Kosongkan bila tidak dibatasi.");
+  }
+  if (operasi.kecepatanKmJam !== null && operasi.kecepatanKmJam <= 0) {
+    throw new Error("Kecepatan rata-rata harus lebih dari 0 km/jam.");
+  }
+  if (
+    operasi.maksRitPerSopir !== null &&
+    (!Number.isInteger(operasi.maksRitPerSopir) || operasi.maksRitPerSopir < 1 || operasi.maksRitPerSopir > 99)
+  ) {
+    throw new Error("Maksimal rit per sopir harus angka bulat antara 1 dan 99.");
   }
   if (operasi.rekamLokasi && operasi.radiusGeofenceMeter < 50) {
     throw new Error("Radius wajar minimal 50 meter agar tidak salah menandai.");

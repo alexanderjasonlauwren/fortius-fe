@@ -17,7 +17,7 @@ import { financeApiHttp } from "@/features/finance/api/financeApi.http";
 import { getStock, type StockRow } from "@/features/inventory/api/inventoryApi";
 import { holds } from "@/features/rbac/holds";
 import { PERMISSIONS } from "@/features/rbac/permissions";
-import { leafAccounts } from "@/features/finance/lib/accounts";
+import { childlessAccounts } from "@/features/finance/lib/accounts";
 import type { ProductEntity } from "@/types/domain";
 import type { CategoryOption, NewTransportTariff, ProductApi, ProductFilters, ProductView, StockSummary, TransportTariff, UnitOption } from "./contract";
 
@@ -225,7 +225,9 @@ function generateCode(name: string): string {
  */
 async function resolveAccountId(code: string | undefined): Promise<string | undefined> {
   if (!code) return undefined;
-  const accounts = leafAccounts(await financeApiHttp.getChartOfAccounts());
+  // Deactivated ones too: a product may already carry one, and changing its
+  // price must not be refused over that.
+  const accounts = childlessAccounts(await financeApiHttp.getChartOfAccounts());
   const match = accounts.find((a) => a.akun.kode === code);
   if (!match) {
     throw new Error(`Akun "${code}" tidak ditemukan, atau merupakan akun induk. Pilih akun turunannya.`);

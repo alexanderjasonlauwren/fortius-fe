@@ -30,6 +30,7 @@ import {
 import { RegistrationPackageSection } from "@/features/settings/components/RegistrationPackageSection";
 import { NumberingSection } from "@/features/settings/components/NumberingSection";
 import { SettlementSection } from "@/features/settings/components/SettlementSection";
+import { BranchSection } from "@/features/tenancy/components/BranchSection";
 import { OperationsSection } from "@/features/settings/components/OperationsSection";
 import { TransportFeeRateSection } from "@/features/settings/components/TransportFeeRateSection";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
@@ -474,7 +475,7 @@ export function SettingsPage() {
         <Panel>
           <PanelHeader
             title="Operasional"
-            hint="Menentukan rentang papan berangkat dan nilai tagihan"
+            hint="Jam kerja dipakai saran penugasan armada; target dipakai Beranda"
           />
           <PanelBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {inheritable(
@@ -635,6 +636,9 @@ export function SettingsPage() {
               dan penerbit SA di{" "}
               <Link to="/sa" className="font-semibold text-ink underline underline-offset-4">Schedule Agreement</Link>.
             </p>
+            <CanAccess permission={PERMISSIONS.BRANCHES_VIEW}>
+              <BranchSection />
+            </CanAccess>
             <RegistrationPackageSection />
             <NumberingSection />
           </div>

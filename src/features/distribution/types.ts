@@ -80,6 +80,8 @@ export interface PlanRow {
   kernetId?: string | null;
   kernet?: string;
   jamPengiriman: string;
+  /** The estimated arrival falls after closing time. A warning, not a refusal. */
+  lewatJamTutup?: boolean;
   /**
    * "Kredit" is its own state, not a flavour of "Lunas" -- an on-account
    * stop has not been paid, it has been APPROVED to go out unpaid, and
@@ -214,6 +216,8 @@ export interface SuggestedStop {
    * or the trip no departure.
    */
   eta?: string;
+  /** The estimated arrival falls after closing time. */
+  lewatJamTutup?: boolean;
 }
 
 export interface SuggestedTrip {

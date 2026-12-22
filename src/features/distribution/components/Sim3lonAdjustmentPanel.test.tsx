@@ -116,7 +116,7 @@ describe("Tambah dari SIM3LON", () => {
       activeTrips: [{
         tripId: "trip-1", tripNo: 1, tripStatus: "dispatched", driverName: "Ishak", plate: "K 8530 HS",
         capacityQty: 560, cumulativeLoadQty: 210, activeLoadQty: 210, remainingActiveQty: 350, addedQty: 150,
-        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true,
       }],
     };
     const { onApply } = show(withTrip);
@@ -133,7 +133,7 @@ describe("Tambah dari SIM3LON", () => {
       activeTrips: [{
         tripId: "trip-1", tripNo: 1, tripStatus: "dispatched", driverName: "Ishak", plate: "K 8530 HS",
         capacityQty: 560, cumulativeLoadQty: 560, activeLoadQty: 260, remainingActiveQty: 300, addedQty: 150,
-        fitsWithoutReload: false, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+        fitsWithoutReload: false, fitsWithReload: true, eligibleForAllAdditions: true,
       }],
     };
     const { onApply } = show(withReloadTrip);
@@ -156,7 +156,7 @@ describe("Tambah dari SIM3LON", () => {
       activeTrips: [{
         tripId: "trip-1", tripNo: 1, tripStatus: "dispatched", driverName: "Ishak", plate: "K 8530 HS",
         capacityQty: 560, cumulativeLoadQty: 210, activeLoadQty: 210, remainingActiveQty: 350, addedQty: 150,
-        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true,
         supplementalOutletNames: ["SRI KANAH"], mergedOutletNames: [],
       }],
     };
@@ -177,7 +177,7 @@ describe("Tambah dari SIM3LON", () => {
       activeTrips: [{
         tripId: "trip-1", tripNo: 1, tripStatus: "planned", driverName: "Ishak", plate: "K 8530 HS",
         capacityQty: 560, cumulativeLoadQty: 210, activeLoadQty: 210, remainingActiveQty: 350, addedQty: 150,
-        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true, ineligibleOutletNames: [],
+        fitsWithoutReload: true, fitsWithReload: true, eligibleForAllAdditions: true,
         supplementalOutletNames: [], mergedOutletNames: ["SRI KANAH"],
       }],
     };

@@ -324,7 +324,7 @@ export function Sim3lonAdjustmentPanel({
                         </span>
                         {!trip.eligibleForAllAdditions ? (
                           <span className="block text-rust-ink">
-                            Pangkalan {trip.ineligibleOutletNames.join(", ")} sudah ada di rencana ini. Gunakan rencana tambahan terpisah untuk pengiriman kedua.
+                            Rit ini tidak bisa membawa semua tambahan. Gunakan rencana tambahan terpisah.
                           </span>
                         ) : !usable ? (
                           <span className="block text-rust-ink">

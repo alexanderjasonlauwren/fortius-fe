@@ -97,3 +97,34 @@ describe("Profil agen and Target harian", () => {
     expect(send.mock.calls[0][2]).toMatchObject({ daily_target_qty: null });
   });
 });
+
+// The form used to show "1 hari" and "15 menit" for values nobody had set, so
+// saving any other field stored them -- and a one-day planning limit is now
+// enforced.
+describe("operating settings", () => {
+  it("reads what nobody set as unset, not as a default", async () => {
+    serve({ working_days: [1, 2, 3], dispatch_start_time: "05:30:00" });
+    expect((await getSettings()).operasi).toMatchObject({
+      hariKerja: [1, 2, 3], jamBerangkat: "05:30",
+      leadTimeHari: null, durasiSinggahMenit: null, kecepatanKmJam: null, maksRitPerSopir: null, batasPembayaran: null,
+    });
+  });
+
+  it("writes unset fields as null and times with seconds", async () => {
+    serve({ working_days: [1, 2, 3] });
+    const { operasi } = await getSettings();
+    await updateSettings({ operasi: { ...operasi, batasPembayaran: "15:00", maksRitPerSopir: 3 } });
+    expect(send).toHaveBeenCalledWith("put", "/tenants/tenant-1/settings", expect.objectContaining({
+      planning_lead_time_days: null, stop_duration_minutes: null, dispatch_start_time: null,
+      dispatch_avg_speed_kmh: null, dispatch_max_trips_per_driver: 3, payment_cutoff_time: "15:00:00",
+    }));
+  });
+
+  it("returns every operating column to the parent, the new ones included", async () => {
+    serve({ working_days: [1], dispatch_start_time: "05:30:00", payment_cutoff_time: "15:00:00" });
+    await clearSettingOverride("operasi");
+    expect(send).toHaveBeenCalledWith("put", "/tenants/tenant-1/settings", expect.objectContaining({
+      working_days: null, dispatch_start_time: null, payment_cutoff_time: null,
+    }));
+  });
+});

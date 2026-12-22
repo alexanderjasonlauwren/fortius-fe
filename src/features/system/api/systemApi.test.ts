@@ -119,6 +119,7 @@ describe("saveOperations", () => {
       leadTimeHari: 7,
       radiusGeofenceMeter: 200,
       rekamLokasi: true,
+      jamBerangkat: null, kecepatanKmJam: null, maksRitPerSopir: null, batasPembayaran: null,
     };
     updateSettings.mockResolvedValue({ operasi });
 
@@ -135,6 +136,7 @@ describe("saveOperations", () => {
         leadTimeHari: 7,
         radiusGeofenceMeter: 200,
         rekamLokasi: false,
+        jamBerangkat: null, kecepatanKmJam: null, maksRitPerSopir: null, batasPembayaran: null,
       }),
     ).rejects.toThrow(/hari kerja/);
     expect(updateSettings).not.toHaveBeenCalled();

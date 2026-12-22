@@ -31,7 +31,6 @@ interface AdjustableTripResponse {
   fits_without_reload: boolean;
   fits_with_reload: boolean;
   eligible_for_all_additions: boolean;
-  ineligible_outlet_names?: string[];
   supplemental_outlet_names?: string[];
   merged_outlet_names?: string[];
 }
@@ -102,7 +101,6 @@ function toTrip(row: AdjustableTripResponse): AdjustableTrip {
     fitsWithoutReload: row.fits_without_reload,
     fitsWithReload: row.fits_with_reload,
     eligibleForAllAdditions: row.eligible_for_all_additions,
-    ineligibleOutletNames: row.ineligible_outlet_names ?? [],
     supplementalOutletNames: row.supplemental_outlet_names ?? [],
     mergedOutletNames: row.merged_outlet_names ?? [],
   };

@@ -437,7 +437,6 @@ export function PlanDetailPanel({
     const next = outletOptions.find((p) => !used.has(p.id));
     if (!next) return;
     tempSeq += 1;
-    const hour = Math.min(17, 7 + draft.length);
     // The SA this plan draws on, first -- not the whole catalogue's
     // alphabetically-first entry, which has nothing to do with what this
     // agreement was actually imported for.
@@ -456,7 +455,7 @@ export function PlanDetailPanel({
         driverId: null,
         driver: "Belum ditetapkan",
         tripNo: null,
-        jamPengiriman: `${String(hour).padStart(2, "0")}:00`,
+        jamPengiriman: "—",
         statusBayar: "Lunas",
         sisaKuotaOutlet: 0,
         piutang: 0,
@@ -485,7 +484,6 @@ export function PlanDetailPanel({
   );
   const [bulkDriverId, setBulkDriverId] = useState("");
   const [bulkTripNo, setBulkTripNo] = useState("1");
-  const [bulkJam, setBulkJam] = useState("");
 
   const toggleSelected = (id: string, checked: boolean) => {
     setSelected((prev) => {
@@ -525,14 +523,6 @@ export function PlanDetailPanel({
     );
     setDirty(true);
     clearSelection();
-  };
-
-  const applyBulkJam = () => {
-    if (!bulkJam || selected.size === 0) return;
-    setDraft((prev) =>
-      prev.map((r) => (selected.has(r.id) ? { ...r, jamPengiriman: bulkJam } : r)),
-    );
-    setDirty(true);
   };
 
   const bulkRemove = () => {
@@ -835,20 +825,6 @@ export function PlanDetailPanel({
             onClick={applyBulkDriver}
           >
             Tetapkan
-          </Button>
-
-          <span className="mx-1 h-4 w-px bg-line" aria-hidden />
-
-          <TextInput
-            type="time"
-            mono
-            aria-label="Jam pengiriman untuk titik terpilih"
-            className="h-8 w-28 py-1.5 text-xs"
-            value={bulkJam}
-            onChange={(e) => setBulkJam(e.target.value)}
-          />
-          <Button size="sm" variant="outline" disabled={!bulkJam} onClick={applyBulkJam}>
-            Atur jam
           </Button>
 
           <span className="mx-1 h-4 w-px bg-line" aria-hidden />
@@ -1314,6 +1290,9 @@ function StopRow({
             </span>
           ) : (
             <span className="data text-sm text-ink">{row.jamPengiriman}</span>
+          )}
+          {row.lewatJamTutup && (
+            <span className="block text-2xs text-signal-ink">Lewat jam tutup</span>
           )}
         </td>
 

@@ -37,6 +37,19 @@ describe("compareStops", () => {
 describe("applySuggestion", () => {
   const vehicles: VehicleOption[] = [{ id: "v1", label: "H 1234 AB", kapasitas: 300 }];
 
+  it("carries the after-closing mark along with the arrival it belongs to", () => {
+    const suggestion: AssignmentSuggestion = {
+      trips: [{
+        tripNo: 1, driverId: "d1", driver: "Slamet", vehicleId: "v1", armada: "H 1234 AB",
+        kapasitas: 300, muatan: 30, muatanBerisiko: 0,
+        stops: [{ outletId: "a", outlet: "A", jumlahUnit: 30, urutan: 1, lunas: true, eta: "18:20", lewatJamTutup: true }],
+      }],
+      unroutable: [], dasar: "",
+    };
+    const [placed] = applySuggestion([row({ id: "a", outlet: "A" })], suggestion, vehicles);
+    expect(placed).toMatchObject({ jamPengiriman: "18:20", lewatJamTutup: true });
+  });
+
   // The service never suggests a kernet. Re-suggesting used to be harmless;
   // with kernets it would clear a seat the dispatcher filled by hand on every
   // press, so whoever rode with a driver keeps riding with them.

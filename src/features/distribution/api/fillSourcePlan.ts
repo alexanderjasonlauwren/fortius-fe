@@ -15,7 +15,7 @@ export function sourceRowsForEmptyDraft(plan: DistributionPlan, existing: PlanRo
     id: `sa-plan-${index}`, outletId: row.outletId, outlet: row.outlet,
     alamat: byId.get(row.outletId)?.sublabel ?? "", lines: [{ productId: row.productId, jumlah: row.jumlah }],
     jumlahUnit: row.jumlah, driverId: null, driver: "Belum ditetapkan", vehicleId: null,
-    vehicle: "Belum ditetapkan", jamPengiriman: "07:00", statusBayar: "Belum Lunas",
+    vehicle: "Belum ditetapkan", jamPengiriman: "—", statusBayar: "Belum Lunas",
     sisaKuotaOutlet: 0, piutang: 0, piutangJatuhTempo: 0, tripNo: null,
   }));
 }

@@ -11,7 +11,9 @@ import type { SettingsEntity } from "@/types/domain";
  *   operating_hours_start / _end              -> jamOperasional*
  *   working_days, stop_duration_minutes,
  *   planning_lead_time_days, geofence_radius_m,
- *   record_driver_location                    -> operasi
+ *   record_driver_location, dispatch_start_time,
+ *   dispatch_avg_speed_kmh, payment_cutoff_time,
+ *   dispatch_max_trips_per_driver              -> operasi
  *
  * # Two fields that were on this list and should not have been
  *

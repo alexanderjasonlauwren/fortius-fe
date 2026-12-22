@@ -212,7 +212,7 @@ export function DriverPage() {
           <>
             <span className="data block text-ink">{formatNumber(row.unit30Hari)}</span>
             <span className="data block text-2xs text-ink-muted">
-              {formatPercentId(row.ketepatan * 100)} tepat
+              {row.ketepatan === null ? "belum ada yang ditutup" : `${formatPercentId(row.ketepatan * 100)} tepat`}
             </span>
           </>
         ) : (

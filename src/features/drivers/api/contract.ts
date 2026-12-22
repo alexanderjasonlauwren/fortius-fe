@@ -16,27 +16,23 @@
 import type { DriverEntity, DriverStatusEntity } from "@/types/domain";
 
 /**
- * A driver with the figures the screens put beside them.
- *
- * `statistikTersedia` carries the same meaning it does on the outlet view:
- * every number here is counted from `core.deliveries`, which no endpoint
- * aggregates per driver yet. Reported as zero, "0 pengiriman, ketepatan 100%" describes a driver who
- * has done nothing perfectly — a sentence with no true reading.
+ * A driver with the figures the screens put beside them, from
+ * `GET /drivers/statistics`. A kernet is credited with the runs they ride on.
  */
 export interface DriverView extends DriverEntity {
-  /** Surat jalan assigned today. */
+  /** Surat jalan raised today. */
   tugasHariIni: number;
   selesaiHariIni: number;
   muatanHariIni: number;
-  /** Completed drops over the trailing 30 days. */
+  /** Completed surat jalan over the trailing 30 days. */
   pengiriman30Hari: number;
   unit30Hari: number;
-  /** Share of drops finished on the day they were planned, 0..1. */
-  ketepatan: number;
   /**
-   * Whether the six figures above mean anything. False until an endpoint
-   * aggregates them per driver.
+   * Share of closed surat jalan delivered by their planned day, 0..1. Null
+   * when none closed: no record is neither perfect nor zero.
    */
+  ketepatan: number | null;
+  /** False when the figures could not be read; the six above are then zeros. */
   statistikTersedia: boolean;
 }
 

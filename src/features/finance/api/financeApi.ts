@@ -10,6 +10,7 @@ export type {
   ChartRemapResult,
   ChartUpgradeResult,
   CreateAccountInput,
+  UpdateAccountInput,
   CreateManualInvoiceInput,
   CreateManualJournalInput,
   CreditNoteFilters,
@@ -63,6 +64,8 @@ export const getTrialBalance = api.getTrialBalance.bind(api);
 export const getProfitAndLoss = api.getProfitAndLoss.bind(api);
 export const getChartOfAccounts = api.getChartOfAccounts.bind(api);
 export const createAccount = api.createAccount.bind(api);
+export const updateAccount = api.updateAccount.bind(api);
+export const deleteAccount = api.deleteAccount.bind(api);
 export const upgradeChart = api.upgradeChart.bind(api);
 export const remapChart = api.remapChart.bind(api);
 

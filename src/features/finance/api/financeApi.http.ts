@@ -30,6 +30,7 @@ import type {
   ChartRemapResult,
   ChartUpgradeResult,
   CreateAccountInput,
+  UpdateAccountInput,
   CreateManualInvoiceInput,
   CreateManualJournalInput,
   CreditNoteFilters,
@@ -854,6 +855,9 @@ interface AccountResponse {
   is_system: boolean;
   role?: string;
   parent_id?: string;
+  description?: string;
+  status: string;
+  version: number;
 }
 
 const ACCOUNT_TYPE: Record<string, AccountType> = {
@@ -893,7 +897,9 @@ function toAccountEntity(row: AccountResponse, idToCode: Map<string, string>): A
     // consumer.
     role: row.role ? ROLE_TO_DOMAIN[row.role] : undefined,
     sistem: row.is_system,
-    aktif: true,
+    aktif: row.status === "atv",
+    deskripsi: row.description,
+    versi: row.version,
   };
 }
 
@@ -1080,6 +1086,21 @@ async function createAccount(input: CreateAccountInput): Promise<void> {
   });
 }
 
+async function updateAccount(input: UpdateAccountInput): Promise<void> {
+  await send("put", `/accounts/${input.id}`, {
+    version: input.versi,
+    code: input.kode,
+    name: input.nama,
+    // Sent even when blank: that is how it is cleared.
+    description: input.deskripsi,
+    status: input.aktif ? "atv" : "ina",
+  });
+}
+
+async function deleteAccount(id: string): Promise<void> {
+  await send("delete", `/accounts/${id}`);
+}
+
 interface ChartUpgradeConflictResponse {
   code: string;
   reason: string;
@@ -1156,6 +1177,8 @@ export const financeApiHttp: FinanceApi = {
   getProfitAndLoss,
   getChartOfAccounts,
   createAccount,
+  updateAccount,
+  deleteAccount,
   upgradeChart,
   remapChart,
 };

@@ -47,6 +47,7 @@ export function applySuggestion(
       vehicleId?: string;
       vehicle?: string;
       eta?: string;
+      lewatJamTutup?: boolean;
       berangkat?: string;
     }
   >();
@@ -62,6 +63,7 @@ export function applySuggestion(
         vehicleId: trip.vehicleId,
         vehicle: vehicle?.label ?? trip.armada,
         eta: stop.eta,
+        lewatJamTutup: stop.lewatJamTutup,
         berangkat: trip.berangkat,
       });
     }
@@ -103,7 +105,7 @@ export function applySuggestion(
       // Same for the estimate: a stop with no coordinates has none, and an
       // absent eta/berangkat leaves the row's existing value rather than
       // erasing it.
-      ...(at.eta ? { jamPengiriman: at.eta } : {}),
+      ...(at.eta ? { jamPengiriman: at.eta, lewatJamTutup: at.lewatJamTutup } : {}),
       ...(at.berangkat ? { berangkat: at.berangkat } : {}),
     };
   });

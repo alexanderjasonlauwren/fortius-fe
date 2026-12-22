@@ -62,7 +62,6 @@ export interface AdjustableTrip {
   fitsWithoutReload: boolean;
   fitsWithReload: boolean;
   eligibleForAllAdditions: boolean;
-  ineligibleOutletNames: string[];
   supplementalOutletNames?: string[];
   mergedOutletNames?: string[];
 }

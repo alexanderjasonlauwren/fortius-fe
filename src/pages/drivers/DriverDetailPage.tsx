@@ -131,30 +131,32 @@ export function DriverDetailPage() {
         */}
         <Stat
           label="Muatan hari ini"
-          value={formatNumber(d.muatanHariIni)}
+          value={d.statistikTersedia ? formatNumber(d.muatanHariIni) : "—"}
           unit={unitLabel()}
           hint="Kapasitas mengikuti armada yang ditugaskan hari ini"
         />
         <Stat
-          label="Pemberhentian hari ini"
-          value={`${d.selesaiHariIni}/${d.tugasHariIni}`}
+          label="Surat jalan hari ini"
+          value={d.statistikTersedia ? `${d.selesaiHariIni}/${d.tugasHariIni}` : "—"}
           unit="selesai"
           hint={
-            d.tugasHariIni === 0
+            !d.statistikTersedia
+              ? "Belum bisa ditampilkan. Coba muat ulang halaman."
+              : d.tugasHariIni === 0
               ? "Tidak ada penugasan hari ini"
-              : "Diperbarui otomatis saat armada bergerak"
+              : "Selesai dari seluruh surat jalan hari ini"
           }
         />
         <Stat
           label="Pengiriman 30 hari"
-          value={formatNumber(d.pengiriman30Hari)}
+          value={d.statistikTersedia ? formatNumber(d.pengiriman30Hari) : "—"}
           unit="surat jalan"
-          hint={`${formatNumber(d.unit30Hari)} ${unitLabel()} terkirim`}
+          hint={d.statistikTersedia ? `${formatNumber(d.unit30Hari)} ${unitLabel()} terkirim` : undefined}
         />
         <Stat
           label="Ketepatan penyelesaian"
-          value={formatPercentId(d.ketepatan * 100)}
-          hint="Surat jalan selesai dibanding yang ditutup"
+          value={d.ketepatan === null ? "—" : formatPercentId(d.ketepatan * 100)}
+          hint="Terkirim paling lambat pada hari rencana, dari surat jalan yang ditutup 30 hari ini"
         />
       </div>
 

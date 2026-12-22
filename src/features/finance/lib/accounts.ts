@@ -8,15 +8,22 @@ export interface AccountBalance {
   saldo: number;
 }
 
+/** Every account no other account names as `induk`, deactivated ones included. */
+export function childlessAccounts(rows: AccountBalance[]): AccountBalance[] {
+  const parentCodes = new Set(rows.map((r) => r.akun.induk).filter((k): k is string => !!k));
+  return rows.filter((r) => !parentCodes.has(r.akun.kode));
+}
+
 /**
- * Every account no other account names as `induk`.
+ * The accounts a new entry may name.
  *
  * The backend's `ledger.Post` refuses a posting to a parent account ("Akun %s
  * adalah akun induk; posting harus ke sub-akun") — caught live posting a manual
  * journal to the 5-4000 header. Every picker that writes a journal line filters
- * through this so that refusal is never the first thing a user sees.
+ * through this so that refusal is never the first thing a user sees. A
+ * deactivated account is left out too: it is kept for its history, not for new
+ * entries.
  */
 export function leafAccounts(rows: AccountBalance[]): AccountBalance[] {
-  const parentCodes = new Set(rows.map((r) => r.akun.induk).filter((k): k is string => !!k));
-  return rows.filter((r) => !parentCodes.has(r.akun.kode));
+  return childlessAccounts(rows).filter((r) => r.akun.aktif);
 }

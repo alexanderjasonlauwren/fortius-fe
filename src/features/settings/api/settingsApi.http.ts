@@ -32,6 +32,10 @@ interface SettingsPayload {
   planning_lead_time_days: number | null;
   geofence_radius_m: number | null;
   record_driver_location: boolean | null;
+  dispatch_start_time: string | null;
+  dispatch_avg_speed_kmh: number | null;
+  dispatch_max_trips_per_driver: number | null;
+  payment_cutoff_time: string | null;
   sim3lon_settlement_target?: SettlementTarget | null;
   daily_target_qty?: number | null;
   separate_approver_required?: boolean | null;
@@ -126,6 +130,13 @@ function profileToWire(current: ProfileResponse, patch: Partial<SettingsEntity>)
 }
 
 
+/** The columns behind `operasi`: shown, saved and inherited as one set. */
+const OPS_COLUMNS = [
+  "working_days", "stop_duration_minutes", "planning_lead_time_days", "geofence_radius_m",
+  "record_driver_location", "dispatch_start_time", "dispatch_avg_speed_kmh",
+  "dispatch_max_trips_per_driver", "payment_cutoff_time",
+] as const satisfies readonly (keyof SettingsPayload)[];
+
 interface SettingsResponse {
   own: SettingsPayload;
   effective: SettingsPayload;
@@ -133,7 +144,7 @@ interface SettingsResponse {
 }
 
 /** "07:00:00" on the wire, "07:00" in an <input type="time">. */
-const toTime = (value: string | null) => value?.slice(0, 5);
+const toTime = (value: string | null | undefined) => value?.slice(0, 5);
 
 /**
  * Only the fields the backend's tenant_settings actually holds.
@@ -157,21 +168,19 @@ function toDomain(p: SettingsPayload): Partial<SettingsEntity> {
   if (p.operating_hours_start) out.jamOperasionalMulai = toTime(p.operating_hours_start)!;
   if (p.operating_hours_end) out.jamOperasionalSelesai = toTime(p.operating_hours_end)!;
 
-  // The five operational columns map 1:1 onto OperationsEntity. Present only
-  // when at least one is set, so a tenant that has set none of them reports
-  // `operasi` as absent — which is what lets the settings page show it as
-  // inherited rather than as chosen.
-  const hasOps =
-    p.working_days !== null ||
-    p.stop_duration_minutes !== null ||
-    p.planning_lead_time_days !== null ||
-    p.geofence_radius_m !== null ||
-    p.record_driver_location !== null;
+  // Present only when at least one column is set, so a tenant that has set
+  // none of them reports `operasi` as absent — which is what lets the settings
+  // page show it as inherited rather than as chosen.
+  const hasOps = OPS_COLUMNS.some((column) => p[column] != null);
   if (hasOps) {
     out.operasi = {
       hariKerja: p.working_days ?? DEFAULT_SETTINGS.operasi.hariKerja,
-      durasiSinggahMenit: p.stop_duration_minutes ?? DEFAULT_SETTINGS.operasi.durasiSinggahMenit,
-      leadTimeHari: p.planning_lead_time_days ?? DEFAULT_SETTINGS.operasi.leadTimeHari,
+      durasiSinggahMenit: p.stop_duration_minutes ?? null,
+      leadTimeHari: p.planning_lead_time_days ?? null,
+      jamBerangkat: toTime(p.dispatch_start_time) ?? null,
+      kecepatanKmJam: p.dispatch_avg_speed_kmh ?? null,
+      maksRitPerSopir: p.dispatch_max_trips_per_driver ?? null,
+      batasPembayaran: toTime(p.payment_cutoff_time) ?? null,
       radiusGeofenceMeter: p.geofence_radius_m ?? DEFAULT_SETTINGS.operasi.radiusGeofenceMeter,
       rekamLokasi: p.record_driver_location ?? DEFAULT_SETTINGS.operasi.rekamLokasi,
     };
@@ -179,7 +188,10 @@ function toDomain(p: SettingsPayload): Partial<SettingsEntity> {
   return out;
 }
 
-/** OperationsEntity back onto the five columns it came from. */
+/** "07:00" back to the "07:00:00" the service validates; blank clears it. */
+const toWireTime = (value: string | null) => (value ? `${value}:00` : null);
+
+/** OperationsEntity back onto the columns it came from. */
 function opsToWire(ops: SettingsEntity["operasi"]): Partial<SettingsPayload> {
   return {
     working_days: ops.hariKerja,
@@ -187,6 +199,10 @@ function opsToWire(ops: SettingsEntity["operasi"]): Partial<SettingsPayload> {
     planning_lead_time_days: ops.leadTimeHari,
     geofence_radius_m: ops.radiusGeofenceMeter,
     record_driver_location: ops.rekamLokasi,
+    dispatch_start_time: toWireTime(ops.jamBerangkat),
+    dispatch_avg_speed_kmh: ops.kecepatanKmJam,
+    dispatch_max_trips_per_driver: ops.maksRitPerSopir,
+    payment_cutoff_time: toWireTime(ops.batasPembayaran),
   };
 }
 
@@ -226,14 +242,9 @@ export async function getSettingsDetail(): Promise<ResolvedSettingsEntity> {
     inheritedFrom.targetHarian = toTenant(row.inherited_from.daily_target_qty);
   if (row.inherited_from.separate_approver_required)
     inheritedFrom.persetujuanTerpisah = toTenant(row.inherited_from.separate_approver_required);
-  // Same collapse as the lexicon: one domain field over five columns, and
+  // Same collapse as the lexicon: one domain field over several columns, and
   // partly inherited IS inherited — the tenant did not choose the whole set.
-  const opsSource =
-    row.inherited_from.working_days ??
-    row.inherited_from.stop_duration_minutes ??
-    row.inherited_from.planning_lead_time_days ??
-    row.inherited_from.geofence_radius_m ??
-    row.inherited_from.record_driver_location;
+  const opsSource = OPS_COLUMNS.map((column) => row.inherited_from[column]).find(Boolean);
   if (opsSource) inheritedFrom.operasi = toTenant(opsSource);
 
   const effective = await getSettings();
@@ -319,13 +330,7 @@ export async function clearSettingOverride(field: InheritableFieldKey): Promise<
           : field === "persetujuanTerpisah"
             ? { separate_approver_required: null }
           : field === "operasi"
-            ? {
-                working_days: null,
-                stop_duration_minutes: null,
-                planning_lead_time_days: null,
-                geofence_radius_m: null,
-                record_driver_location: null,
-              }
+            ? Object.fromEntries(OPS_COLUMNS.map((column) => [column, null]))
             : {};
   await send<SettingsResponse>("put", tenantPath(), { ...current.own, ...cleared });
 }

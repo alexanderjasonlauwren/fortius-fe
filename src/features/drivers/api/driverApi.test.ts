@@ -113,24 +113,43 @@ it("maps only leave onto a status this endpoint can know", async () => {
   expect((await driverApiHttp.getDriverDetail(ID)).status).toBe("Standby");
 });
 
-/**
- * The delivery-derived figures are flagged, not fabricated. "0 pengiriman,
- * ketepatan 100%" describes a driver who has done nothing perfectly.
- */
-it("marks the delivery-derived figures unavailable", async () => {
-  getOne.mockResolvedValue(wire());
+describe("figures", () => {
+  const figures = {
+    driver_id: ID, today_count: 5, today_done: 3, today_qty: 280,
+    last_30_days_count: 90, last_30_days_qty: 5200, on_time_ratio: 0.95,
+  };
+  const serve = (stats: () => Promise<unknown>) =>
+    getOne.mockImplementation((path: string) =>
+      path === "/drivers/statistics" ? stats() : Promise.resolve(wire()));
 
-  const driver = await driverApiHttp.getDriverDetail(ID);
+  it("puts each person's own figures beside them", async () => {
+    serve(() => Promise.resolve([figures]));
+    expect(await driverApiHttp.getDriverDetail(ID)).toMatchObject({
+      statistikTersedia: true, tugasHariIni: 5, selesaiHariIni: 3, muatanHariIni: 280,
+      pengiriman30Hari: 90, unit30Hari: 5200, ketepatan: 0.95,
+    });
+  });
 
-  expect(driver.statistikTersedia).toBe(false);
-  expect(driver.pengiriman30Hari).toBe(0);
-  expect(driver.ketepatan).toBe(0);
+  it("reads someone absent from the answer as having carried nothing, not as unknown", async () => {
+    serve(() => Promise.resolve([]));
+    expect(await driverApiHttp.getDriverDetail(ID)).toMatchObject({
+      statistikTersedia: true, tugasHariIni: 0, ketepatan: null,
+    });
+  });
+
+  // "0 pengiriman" from a failed read would be a claim nobody checked.
+  it("flags the figures when they cannot be read, and still shows the person", async () => {
+    serve(() => Promise.reject(new Error("down")));
+    expect(await driverApiHttp.getDriverDetail(ID)).toMatchObject({
+      nama: "Slamet Riyadi", statistikTersedia: false, ketepatan: null,
+    });
+  });
 });
 
 describe("getDriverSchedule", () => {
   /** Today's stops for this one driver -- not the whole fleet's, and not
    *  yesterday's. */
-  it("filters by driver and today's date", async () => {
+  it("filters by crew seat, so a kernet's day shows too, and today's date", async () => {
     getList.mockResolvedValue({ items: [], pagination: {} });
 
     await getDriverSchedule(ID);
@@ -138,8 +157,8 @@ describe("getDriverSchedule", () => {
     const [path, params] = getList.mock.calls[0];
     expect(path).toBe("/deliveries");
     const fields = params.filters.map((f: { field: string }) => f.field);
-    expect(fields).toEqual(["driver_id", "date", "date"]);
-    expect(params.filters[0]).toEqual({ field: "driver_id", operator: "eq", value: ID });
+    expect(fields).toEqual(["crew_id", "date", "date"]);
+    expect(params.filters[0]).toEqual({ field: "crew_id", operator: "eq", value: ID });
   });
 
   /** The real five-state lifecycle folds onto the console's four words. */

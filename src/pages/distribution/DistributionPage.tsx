@@ -7,6 +7,8 @@ import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { syncLivePenyaluran } from "@/features/sa/api/saApi";
 import { currentJakartaMonth } from "@/features/sa/lib/period";
 import { PERMISSIONS } from "@/features/rbac/permissions";
+import { getSettings } from "@/features/settings/api/settingsApi";
+import { offDayName } from "@/features/distribution/lib/workingDay";
 import { saForDate } from "@/features/distribution/lib/saForDate";
 import { useDistributionPlan } from "@/features/distribution/hooks/useDistributionPlan";
 import { PlanListPanel } from "@/features/distribution/components/PlanListPanel";
@@ -102,6 +104,12 @@ export function DistributionPage() {
   const [view, setView] = useState<"daily" | "allocation">("daily");
   const [newDate, setNewDate] = useState(tomorrowIso());
   const [newSaId, setNewSaId] = useState("");
+  // The layout's own query, so this reads the cache rather than asking again.
+  const settings = useQuery({ queryKey: [...scopeKey(), "settings"],
+    queryFn: getSettings,
+    staleTime: 5 * 60_000,
+  });
+  const newDateOff = offDayName(newDate, settings.data?.operasi.hariKerja);
   /**
    * A credit-limit breach a dispatch or mid-rit append refused, waiting on a
    * second approver (D3 A-Step 2/3). Accumulates overrides across multi-stop
@@ -409,7 +417,18 @@ export function DistributionPage() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <Field label="Tanggal pengiriman" htmlFor="tanggal" required>
+            <Field
+              label="Tanggal pengiriman"
+              htmlFor="tanggal"
+              hint={
+                newDateOff && (
+                  <span className="text-signal-ink">
+                    {newDateOff} bukan hari kerja di Pengaturan. Rencana tetap bisa dibuat.
+                  </span>
+                )
+              }
+              required
+            >
               <TextInput
                 id="tanggal"
                 type="date"
