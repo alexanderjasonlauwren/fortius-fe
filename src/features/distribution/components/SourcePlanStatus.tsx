@@ -6,10 +6,10 @@ export function SourcePlanStatus({ review, isLoading, error, fillError, isFillin
   review?: SourcePlanReview; isLoading: boolean; error?: Error | null; fillError?: Error | null;
   isFilling: boolean; canFill: boolean; onRetry: () => void;
 }) {
-  return <section aria-label="Sumber alokasi SIM3LON" className="rounded-lg border border-line bg-panel p-4 text-sm text-ink-muted">
+  return <section aria-label="Alokasi SIM3LON" className="rounded-lg border border-line bg-panel p-4 text-sm text-ink-muted">
     <p className="label text-xs text-ink">Rencana SIM3LON</p>
     <p className="mt-1" role={error || fillError ? "alert" : "status"}>
-      {isFilling ? "Memeriksa dan mengisi alokasi; rencana yang dibuat tetap tersimpan." : error ? "Sumber SIM3LON gagal dimuat, bukan berarti alokasinya nol. Coba lagi dari sini, jangan membuat rencana baru." : isLoading ? "Memuat alokasi SIM3LON untuk tanggal rencana." : review ? sourcePlanMessage(review) : "Pilih rencana dengan SA untuk meninjau sumber alokasi."}
+      {isFilling ? "Memeriksa dan mengisi alokasi; rencana yang dibuat tetap tersimpan." : error ? "Data SIM3LON gagal dimuat, bukan berarti alokasinya nol. Coba lagi dari sini, jangan membuat rencana baru." : isLoading ? "Memuat alokasi SIM3LON untuk tanggal rencana." : review ? sourcePlanMessage(review) : "Pilih rencana dengan SA untuk melihat alokasinya."}
     </p>
     {fillError ? <p className="mt-1 text-rust-ink">{fillError.message} Rencana tetap tersimpan.</p> : null}
     {review?.unresolvedRegistrationCodes.length ? <p className="mt-1">Kode pangkalan belum cocok: {review.unresolvedRegistrationCodes.join(", ")}</p> : null}

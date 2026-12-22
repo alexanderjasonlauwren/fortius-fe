@@ -86,7 +86,7 @@ export function ImportBankStatementDialog({ open, onClose, onImported }: ImportB
         <div className="space-y-4">
           <Field label="Akun kas/bank" htmlFor="bsi-bank" required>
             <SelectInput id="bsi-bank" value={bankAccountId} onChange={(e) => setBankAccountId(e.target.value)}>
-              <option value="">— Pilih —</option>
+              <option value="">Pilih</option>
               {(bankAccounts.data ?? []).filter((a) => a.kind === "bank").map((a) => (
                 <option key={a.id} value={a.id}>{a.bank} {a.nomorRekening}</option>
               ))}

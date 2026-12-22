@@ -250,7 +250,7 @@ export function GeofenceRulePage() {
           pageSize={12}
           defaultSortKey="nama"
           emptyIcon={MapPin}
-          emptyMessage="Belum ada pagar geografis"
+          emptyMessage="Belum ada aturan pagar geografis"
           emptyDescription="Tambahkan batas depot atau wilayah agar pelanggaran rute tercatat."
           dense
         />

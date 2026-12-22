@@ -414,7 +414,7 @@ export function FinancialStatementsPage() {
             </Field>
             <Field label="Bandingkan dengan" htmlFor="komparasi-source">
               <SelectInput id="komparasi-source" value={compareSource} onChange={(e) => setCompareSource(e.target.value)}>
-                <option value="">— Pilih —</option>
+                <option value="">Pilih</option>
                 {(externalStatements.data ?? []).map((s) => (
                   <option key={s.id} value={`external:${s.id}`}>{s.label}</option>
                 ))}

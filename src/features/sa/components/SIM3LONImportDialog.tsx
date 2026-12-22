@@ -272,7 +272,7 @@ function ReconciliationLedger({ review }: { review: SIM3LONReconciliationPreview
     <section aria-label="Rekonsiliasi rencana SIM3LON" className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="label text-xs text-ink">Rekonsiliasi sumber</p>
+          <p className="label text-xs text-ink">Rekonsiliasi SIM3LON</p>
           <p className="mt-1 text-2xs text-ink-muted">
             Sumber dibuat {new Date(review.sourceCreatedAt).toLocaleString("id-ID")}
           </p>

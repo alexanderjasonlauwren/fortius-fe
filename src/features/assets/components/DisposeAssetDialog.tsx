@@ -74,7 +74,7 @@ export function DisposeAssetDialog({ asset, onClose, onDisposed }: Props) {
             {proceeds > 0 && (
               <Field label="Diterima di" htmlFor="dsp-proceeds-acct" required hint="Kas/bank, atau piutang bila belum dibayar.">
                 <SelectInput id="dsp-proceeds-acct" value={proceedsAccountId} onChange={(e) => setProceedsAccountId(e.target.value)}>
-                  <option value="">— Pilih —</option>
+                  <option value="">Pilih</option>
                   {proceedsAccounts.map((a) => <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>)}
                 </SelectInput>
               </Field>
@@ -89,7 +89,7 @@ export function DisposeAssetDialog({ asset, onClose, onDisposed }: Props) {
             </dl>
             <Field label="Akun laba/rugi" htmlFor="dsp-gl" hint="Bila kosong: Pendapatan Lain-lain. Rugi dicatat di sisi debit.">
               <SelectInput id="dsp-gl" value={gainLossAccountId} onChange={(e) => setGainLossAccountId(e.target.value)}>
-                <option value="">— Default —</option>
+                <option value="">Bawaan</option>
                 {gainLossAccounts.map((a) => <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>)}
               </SelectInput>
             </Field>

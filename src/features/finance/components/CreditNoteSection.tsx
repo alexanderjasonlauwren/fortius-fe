@@ -158,7 +158,7 @@ export function CreditNoteSection() {
       <Panel>
         <PanelHeader
           title="Nota kredit"
-          hint="Terbitkan dari tagihannya; diterapkan barulah mengurangi piutang."
+          hint="Diterbitkan dari tagihannya. Piutang berkurang setelah nota kredit diterapkan."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <SearchInput value={search} onChange={setSearch} placeholder="Nomor atau keterangan" className="w-56" />

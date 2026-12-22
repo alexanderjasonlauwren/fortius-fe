@@ -115,7 +115,7 @@ export function useDistributionPlan() {
       ]);
       assertScope();
       if (currentPlan.saId !== plan.saId || currentPlan.tanggal !== plan.tanggal) {
-        throw new Error("SA atau tanggal rencana berubah. Buka ulang rencana dan tinjau sumber yang sesuai.");
+        throw new Error("SA atau tanggal rencana berubah. Buka ulang rencananya, lalu tinjau lagi alokasinya.");
       }
       const rows = sourceRowsForEmptyDraft(currentPlan, currentRows, review, outletOptions.data ?? []);
       if (rows.length > 0) await saveDraft(plan.id, rows, currentPlan.version);
@@ -124,7 +124,7 @@ export function useDistributionPlan() {
     errorTitle: "Alokasi SIM3LON belum diisi",
     success: ({ review, count }) => count > 0
       ? { title: `${count} pangkalan diisi dari SIM3LON`, description: "Kuota SA dipesan begitu titik singgah disimpan. Tetapkan armada sebelum konfirmasi." }
-      : { title: "Sumber belum dapat mengisi rencana", description: sourcePlanMessage(review), tone: "warning" },
+      : { title: "Data SIM3LON belum bisa mengisi rencana", description: sourcePlanMessage(review), tone: "warning" },
   });
 
   const outletOptions = useQuery({

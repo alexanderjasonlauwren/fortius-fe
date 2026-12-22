@@ -178,7 +178,7 @@ export function AssetDialog({ open, asset, onClose, onSaved }: AssetDialogProps)
               <Field label="Dikreditkan dari" htmlFor="ast-credit"
                 hint="Akun pembayarannya: kas/bank, atau hutang bila belum dibayar. Kosongkan bila aset sudah tercatat di saldo awal atau lewat tagihan vendor.">
                 <SelectInput id="ast-credit" value={creditAccountId} onChange={(e) => setCreditAccountId(e.target.value)}>
-                  <option value="">— Tidak dijurnal —</option>
+                  <option value="">Tidak dijurnal</option>
                   {creditAccounts.map((a) => (
                     <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                   ))}
@@ -188,7 +188,7 @@ export function AssetDialog({ open, asset, onClose, onSaved }: AssetDialogProps)
               {assetClass === "vehicle" && (
                 <Field label="Kendaraan (opsional)" htmlFor="ast-vehicle">
                   <SelectInput id="ast-vehicle" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-                    <option value="">— Tidak ditautkan —</option>
+                    <option value="">Tidak ditautkan</option>
                     {(vehicles.data ?? []).map((v) => (
                       <option key={v.id} value={v.id}>{v.plat} · {v.armada}</option>
                     ))}
@@ -201,7 +201,7 @@ export function AssetDialog({ open, asset, onClose, onSaved }: AssetDialogProps)
                 <div className="grid grid-cols-3 gap-3">
                   <Field label="Akun aset" htmlFor="ast-acc-asset">
                     <SelectInput id="ast-acc-asset" value={assetAccountId} onChange={(e) => setAssetAccountId(e.target.value)}>
-                      <option value="">— Default —</option>
+                      <option value="">Bawaan</option>
                       {assetAccounts.map((a) => (
                         <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                       ))}
@@ -209,7 +209,7 @@ export function AssetDialog({ open, asset, onClose, onSaved }: AssetDialogProps)
                   </Field>
                   <Field label="Akun akumulasi" htmlFor="ast-acc-accum">
                     <SelectInput id="ast-acc-accum" value={accumulatedAccountId} onChange={(e) => setAccumulatedAccountId(e.target.value)}>
-                      <option value="">— Default —</option>
+                      <option value="">Bawaan</option>
                       {assetAccounts.map((a) => (
                         <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                       ))}
@@ -217,7 +217,7 @@ export function AssetDialog({ open, asset, onClose, onSaved }: AssetDialogProps)
                   </Field>
                   <Field label="Akun beban" htmlFor="ast-acc-expense">
                     <SelectInput id="ast-acc-expense" value={expenseAccountId} onChange={(e) => setExpenseAccountId(e.target.value)}>
-                      <option value="">— Default —</option>
+                      <option value="">Bawaan</option>
                       {expenseAccounts.map((a) => (
                         <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                       ))}

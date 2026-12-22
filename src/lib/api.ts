@@ -18,6 +18,9 @@ export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8007/api/v1",
   headers: {
     "Content-Type": "application/json",
+    // The API writes field errors in the language asked for. Left out, the
+    // browser's own language decides, and an English browser gets English.
+    "Accept-Language": "id",
   },
   timeout: 10000,
 });
@@ -348,7 +351,7 @@ function toApiError(error: unknown): ApiError {
 
   if (envelope && typeof envelope === "object" && "success" in envelope) {
     return new ApiError({
-      message: envelope.message || "Request failed",
+      message: envelope.message || "Permintaan gagal",
       code: envelope.error?.code ?? "UNKNOWN",
       status: axiosError.response?.status,
       requestId: envelope.request_id,
@@ -359,7 +362,10 @@ function toApiError(error: unknown): ApiError {
 
   // No envelope: the request never reached the API (network, timeout, proxy).
   return new ApiError({
-    message: axiosError.message || "Network error",
+    message:
+      axiosError.code === "ECONNABORTED"
+        ? "Server terlalu lama menjawab. Coba lagi."
+        : "Server tidak bisa dihubungi. Periksa koneksi internet, lalu coba lagi.",
     code: "NETWORK",
     status: axiosError.response?.status,
     retryAfterSeconds,

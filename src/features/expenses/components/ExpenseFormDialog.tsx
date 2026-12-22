@@ -158,7 +158,7 @@ export function ExpenseFormDialog({ open, editing, onClose }: ExpenseFormDialogP
               <>
                 <Field label="Vendor" htmlFor="exp-vendor" required>
                   <SelectInput id="exp-vendor" value={form.supplierId} onChange={(e) => set({ supplierId: e.target.value })}>
-                    <option value="">— Pilih —</option>
+                    <option value="">Pilih</option>
                     {(vendors.data ?? []).filter((v) => v.status === "atv").map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                   </SelectInput>
                 </Field>
@@ -198,7 +198,7 @@ export function ExpenseFormDialog({ open, editing, onClose }: ExpenseFormDialogP
               <div key={line.key} className="flex flex-wrap items-end gap-2">
                 <Field label={i === 0 ? "Kategori" : undefined} htmlFor={`exp-cat-${line.key}`} className="w-48">
                   <SelectInput id={`exp-cat-${line.key}`} value={line.category} onChange={(e) => setLine(line.key, { category: e.target.value })}>
-                    <option value="">— Pilih —</option>
+                    <option value="">Pilih</option>
                     {groups.map(([group, cats]) => (
                       <optgroup key={group} label={group}>
                         {cats.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}

@@ -200,7 +200,7 @@ export function FinanceReportPage() {
                   setParams(next, { replace: true });
                 }}
               >
-                <option value="">— Pilih produk —</option>
+                <option value="">Pilih produk</option>
                 {(products.data ?? []).map((p) => (
                   <option key={p.productId} value={p.productId}>{p.code} {p.name}</option>
                 ))}

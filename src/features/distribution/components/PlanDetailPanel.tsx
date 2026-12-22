@@ -612,7 +612,7 @@ export function PlanDetailPanel({
                     }
                     title={
                       sourceBlocked
-                        ? "Sumber SIM3LON belum siap ditinjau; perbaiki sumber sebelum konfirmasi"
+                        ? "Data SIM3LON belum siap ditinjau. Perbaiki datanya sebelum konfirmasi"
                         : dirty
                         ? "Simpan draf terlebih dahulu"
                         : adaHambatan

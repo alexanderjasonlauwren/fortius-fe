@@ -246,7 +246,7 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
                 <Field label="Kategori" htmlFor="ocr-category" required
                   hint={receipt.suggestedExpenseCategory && category === receipt.suggestedExpenseCategory && !receipt.category ? "Usulan mesin OCR" : undefined}>
                   <SelectInput id="ocr-category" value={category} onChange={(e) => set({ category: e.target.value })}>
-                    <option value="">— Pilih —</option>
+                    <option value="">Pilih</option>
                     {groups.map(([group, cats]) => (
                       <optgroup key={group} label={group}>
                         {cats.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}

@@ -408,7 +408,7 @@ export function TransportInvoicePage() {
                 </Field>
                 <Field label="Rekening pembayaran">
                   <SelectInput value={values.bankAccountId} onChange={(e) => set("bankAccountId")(e.target.value)}>
-                    <option value="">— tanpa rekening —</option>
+                    <option value="">Tanpa rekening</option>
                     {bankOptions.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.bank} {b.nomorRekening} · {b.atasNama}

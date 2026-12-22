@@ -149,7 +149,7 @@ export function TenantFormDialog({
           </div>
 
           {form.pkp && (
-            <Field label="Tarif PPN default (%)" htmlFor="ppn">
+            <Field label="Tarif PPN bawaan (%)" htmlFor="ppn">
               <TextInput
                 id="ppn"
                 type="number"

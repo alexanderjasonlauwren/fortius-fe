@@ -181,7 +181,7 @@ export function RegistrationPackageSection() {
                           value={row.productId}
                           onChange={(e) => setEditing({ ...editing, items: editing.items.map((r) => (r.key === row.key ? { ...r, productId: e.target.value } : r)) })}
                         >
-                          <option value="">— Pilih —</option>
+                          <option value="">Pilih</option>
                           {accessoryProducts.map((p) => (
                             <option key={p.id} value={p.id}>{p.nama}</option>
                           ))}

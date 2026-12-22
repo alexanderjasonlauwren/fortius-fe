@@ -33,7 +33,7 @@ function Harness({
           onChange(e.target.value);
         }}
       >
-        <option value="">— Pilih —</option>
+        <option value="">Pilih</option>
         {Array.from({ length: count }, (_, i) => (
           <option key={i} value={`v${i}`}>
             Vendor {i} · {i === 1 ? "Kas" : "Bank"}
@@ -49,7 +49,7 @@ describe("SelectInput", () => {
     const change = vi.fn();
     render(<Harness onChange={change} />);
     const trigger = screen.getByRole("combobox", { name: "Vendor" });
-    expect(trigger.textContent).toContain("— Pilih —");
+    expect(trigger.textContent).toContain("Pilih");
 
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("option", { name: "Vendor 1 · Kas" }));

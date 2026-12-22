@@ -207,7 +207,7 @@ export function ProductFormPage() {
 
               <Field label="Kategori" htmlFor="kategori" required error={errors.kategori}>
                 <SelectInput id="kategori" value={form.kategori} onChange={(e) => set("kategori", e.target.value)}>
-                  <option value="">— Pilih kategori —</option>
+                  <option value="">Pilih kategori</option>
                   {(categories.data ?? []).map((c) => (
                     <option key={c.code} value={c.code}>{c.name}</option>
                   ))}
@@ -216,7 +216,7 @@ export function ProductFormPage() {
 
               <Field label="Satuan" htmlFor="satuan" hint="Satuan hitung: tabung, pcs, kg.">
                 <SelectInput id="satuan" value={form.unitId} onChange={(e) => set("unitId", e.target.value)}>
-                  <option value="">— Belum dipilih —</option>
+                  <option value="">Belum dipilih</option>
                   {(units.data ?? []).map((u) => (
                     <option key={u.id} value={u.id}>{u.name} ({u.abbreviation})</option>
                   ))}
@@ -357,7 +357,7 @@ export function ProductFormPage() {
                 value={form.inventoryAccountCode}
                 onChange={(e) => set("inventoryAccountCode", e.target.value)}
               >
-                <option value="">— Gunakan bawaan —</option>
+                <option value="">Gunakan bawaan</option>
                 {postableAccounts.map((a) => (
                   <option key={a.akun.id} value={a.akun.kode}>{a.akun.kode} · {a.akun.nama}</option>
                 ))}
@@ -369,7 +369,7 @@ export function ProductFormPage() {
                 value={form.revenueAccountCode}
                 onChange={(e) => set("revenueAccountCode", e.target.value)}
               >
-                <option value="">— Gunakan bawaan —</option>
+                <option value="">Gunakan bawaan</option>
                 {postableAccounts.map((a) => (
                   <option key={a.akun.id} value={a.akun.kode}>{a.akun.kode} · {a.akun.nama}</option>
                 ))}
@@ -381,7 +381,7 @@ export function ProductFormPage() {
                 value={form.cogsAccountCode}
                 onChange={(e) => set("cogsAccountCode", e.target.value)}
               >
-                <option value="">— Gunakan bawaan —</option>
+                <option value="">Gunakan bawaan</option>
                 {postableAccounts.map((a) => (
                   <option key={a.akun.id} value={a.akun.kode}>{a.akun.kode} · {a.akun.nama}</option>
                 ))}

@@ -91,7 +91,7 @@ export function PayBillsDialog({ open, onClose, onPaid }: PayBillsDialogProps) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Vendor" htmlFor="pay-bills-vendor" required className="sm:col-span-2">
             <SelectInput id="pay-bills-vendor" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-              <option value="">— Pilih —</option>
+              <option value="">Pilih</option>
               {(vendors.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}
             </SelectInput>
           </Field>

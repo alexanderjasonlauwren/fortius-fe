@@ -189,7 +189,7 @@ export function TenantDetailPage() {
                 <Row label="Nomor registrasi" value={t.profil.nomorRegistrasi ?? "—"} mono />
                 <Row label="PKP" value={t.profil.pkp ? "Ya" : "Belum"} />
                 <Row
-                  label="Tarif PPN default"
+                  label="Tarif PPN bawaan"
                   value={t.profil.pkp ? `${t.profil.tarifPajakDefault}%` : "—"}
                 />
                 <Row label="Telepon" value={t.profil.telepon ?? "—"} mono />

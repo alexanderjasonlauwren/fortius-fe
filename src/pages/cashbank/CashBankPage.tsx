@@ -295,7 +295,7 @@ export function CashBankPage() {
           <div className="flex flex-wrap items-end gap-4 border-b border-line p-4">
             <Field label="Akun kas/bank" htmlFor="recon-bank">
               <SelectInput id="recon-bank" value={reconBankAccountId} onChange={(e) => setReconBankAccountId(e.target.value)}>
-                <option value="">— Pilih —</option>
+                <option value="">Pilih</option>
                 {(bankAccounts.data ?? []).map((a) => (
                   <option key={a.id} value={a.id}>{a.kind === "cash" ? "Kas" : a.bank} {a.nomorRekening}</option>
                 ))}

@@ -219,7 +219,7 @@ export function ExpenseCategorySection() {
                     value={editing.accountId}
                     onChange={(e) => setEditing({ ...editing, accountId: e.target.value })}
                   >
-                    <option value="">— Pilih —</option>
+                    <option value="">Pilih</option>
                     {postableAccounts.map((a) => (
                       <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                     ))}

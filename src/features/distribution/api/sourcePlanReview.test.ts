@@ -39,7 +39,7 @@ describe("source plan review", () => {
   it("never overwrites existing or confirmed plans on fill retry", async () => {
     getOne.mockResolvedValue(response);
     const review = await sourcePlanReviewHttp.getSourcePlanReview("sa", date);
-    expect(() => sourceRowsForEmptyDraft({ status: "Draf" } as DistributionPlan, [{}] as PlanRow[], review, [])).toThrow("Jangan menimpa");
-    expect(() => sourceRowsForEmptyDraft({ status: "Terkonfirmasi" } as DistributionPlan, [], review, [])).toThrow("Jangan menimpa");
+    expect(() => sourceRowsForEmptyDraft({ status: "Draf" } as DistributionPlan, [{}] as PlanRow[], review, [])).toThrow("jangan menimpa");
+    expect(() => sourceRowsForEmptyDraft({ status: "Terkonfirmasi" } as DistributionPlan, [], review, [])).toThrow("jangan menimpa");
   });
 });
