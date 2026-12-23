@@ -132,8 +132,17 @@ export function ProductFormPage() {
     const next: typeof errors = {};
     if (!form.nama.trim()) next.nama = "Nama produk wajib diisi.";
     if (!form.kategori) next.kategori = "Pilih kategori produk.";
-    if (form.hargaJual <= 0) next.hargaJual = "Harga jual harus lebih dari nol.";
-    if (form.hargaBeli > form.hargaJual)
+    // A price is a dated row the server keeps, so one that is set can be
+    // replaced but not cleared: saving 0 over it changed nothing and said
+    // "tersimpan". Without one, 0 means "belum ada harga", which is normal for
+    // equipment that is never sold; a new commodity has to have a price.
+    const sellWas = detail.data?.hargaJual ?? 0;
+    const costWas = detail.data?.hargaBeli ?? 0;
+    if (form.hargaJual < 0 || (form.hargaJual === 0 && (sellWas > 0 || (!isEdit && form.productKind === "commodity"))))
+      next.hargaJual = "Harga jual harus lebih dari nol.";
+    if (form.hargaBeli < 0 || (form.hargaBeli === 0 && costWas > 0))
+      next.hargaBeli = "Harga beli harus lebih dari nol.";
+    else if (form.hargaJual > 0 && form.hargaBeli > form.hargaJual)
       next.hargaBeli = "Harga beli melebihi harga jual, jadi marginnya negatif.";
     if (form.productKind === "container" && !form.inventoryAccountCode)
       next.inventoryAccountCode = "Tabung kosong perlu akun persediaannya sendiri (113.01), bukan Persediaan Isi Gas.";
@@ -164,7 +173,7 @@ export function ProductFormPage() {
         description="Harga jual dipakai untuk menghitung nilai tagihan. Jumlah stoknya dicatat di menu Persediaan."
       />
 
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Panel className="lg:col-span-2">
             <PanelHeader title="Identitas produk" />
@@ -251,11 +260,17 @@ export function ProductFormPage() {
                 />
               </Field>
 
-              <Field label="Harga jual" htmlFor="jual" error={errors.hargaJual} required>
+              <Field
+                label="Harga jual"
+                htmlFor="jual"
+                error={errors.hargaJual}
+                hint={form.hargaJual === 0 && form.productKind !== "commodity" ? "Biarkan 0 bila barang ini tidak dijual." : undefined}
+                required={form.productKind === "commodity"}
+              >
                 <TextInput
                   id="jual"
                   type="number"
-                  min={1}
+                  min={0}
                   step="any"
                   mono
                   value={form.hargaJual}
@@ -271,10 +286,10 @@ export function ProductFormPage() {
               <PanelHeader title="Margin" />
               <PanelBody>
                 <p className="data truncate text-figure font-semibold text-ink">
-                  {formatRupiah(margin)}
+                  {form.hargaJual > 0 ? formatRupiah(margin) : "—"}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  {formatPercentId(marginPct, 1)} dari harga jual
+                  {form.hargaJual > 0 ? `${formatPercentId(marginPct, 1)} dari harga jual` : "Belum ada harga jual"}
                 </p>
               </PanelBody>
             </Panel>

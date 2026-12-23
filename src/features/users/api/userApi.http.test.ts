@@ -149,6 +149,23 @@ describe("role grants", () => {
   });
 });
 
+describe("editing a user", () => {
+  // The login name was rebuilt from the email on every save, which renamed
+  // ary.nurfianto to "ary" and locked the driver out.
+  it("never sends a login name, and leaves an absent email unchanged", async () => {
+    const { createOrUpdateUser } = await import("./userApi.http");
+    send.mockResolvedValue(wire());
+    await createOrUpdateUser({ id: USER_ID, version: 4, nama: "Ary Nurfianto", email: "", telepon: "" });
+    expect(send).toHaveBeenLastCalledWith("put", `/users/${USER_ID}`, {
+      full_name: "Ary Nurfianto", email: undefined, phone: undefined, version: 4,
+    });
+    await createOrUpdateUser({ id: USER_ID, version: 5, nama: "Ary Nurfianto", email: " ary@fortius.local " });
+    const body = send.mock.calls[1][2];
+    expect(body).toMatchObject({ email: "ary@fortius.local", version: 5 });
+    expect(body).not.toHaveProperty("username");
+  });
+});
+
 describe("password reset", () => {
   beforeEach(() => {
     getOne.mockReset();

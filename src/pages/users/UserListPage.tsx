@@ -39,6 +39,8 @@ const ROLES: Role[] = ["admin", "manager", "finance", "staff", "viewer", "driver
 interface FormState {
   id?: string;
   version?: number;
+  /** The email the account had when the form opened; blank for crew accounts. */
+  emailAwal?: string;
   nama: string;
   email: string;
   role: Role;
@@ -99,7 +101,10 @@ export function UserListPage() {
     if (!editing) return;
     const next: typeof errors = {};
     if (!editing.nama.trim()) next.nama = "Nama wajib diisi.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editing.email))
+    const email = editing.email.trim();
+    if (!email && editing.emailAwal)
+      next.email = "Email tidak bisa dikosongkan, hanya diganti.";
+    else if (email ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) : !editing.id)
       next.email = "Masukkan alamat email yang valid.";
     if (!editing.id && (editing.password ?? "").length < 8)
       next.password = "Kata sandi awal minimal 8 karakter.";
@@ -209,6 +214,7 @@ export function UserListPage() {
                 version: row.version,
                 nama: row.nama,
                 email: row.email,
+                emailAwal: row.email,
                 role: row.role,
                 telepon: row.telepon,
                 driverId: row.driverId,
@@ -316,7 +322,13 @@ export function UserListPage() {
                   />
                 </Field>
 
-                <Field label="Email" htmlFor="u-email" error={errors.email} required>
+                <Field
+                  label="Email"
+                  htmlFor="u-email"
+                  error={errors.email}
+                  hint={editing.id && !editing.emailAwal ? "Boleh kosong. Nama untuk masuk tidak berubah." : undefined}
+                  required={!editing.id || !!editing.emailAwal}
+                >
                   <TextInput
                     id="u-email"
                     type="email"
