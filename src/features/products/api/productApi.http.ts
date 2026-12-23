@@ -307,10 +307,15 @@ async function createOrUpdateProduct(
   }
 
   const current = await getOne<ProductResponse>(`/products/${input.id}`);
+  // Only an account that changed is looked up and sent; the server reads absent
+  // as unchanged. A manager edits products but may not read the chart, so
+  // looking up the ones APAR already had refused every save.
+  const changedAccount = (code: string | undefined, was: string | undefined) =>
+    code === was ? undefined : resolveAccountId(code);
   const [inventoryAccountId, revenueAccountId, cogsAccountId] = await Promise.all([
-    resolveAccountId(input.inventoryAccountCode),
-    resolveAccountId(input.revenueAccountCode),
-    resolveAccountId(input.cogsAccountCode),
+    changedAccount(input.inventoryAccountCode, current.inventory_account_code),
+    changedAccount(input.revenueAccountCode, current.revenue_account_code),
+    changedAccount(input.cogsAccountCode, current.cogs_account_code),
   ]);
   const updated = await send<ProductResponse>("put", `/products/${input.id}`, {
     version: input.version,

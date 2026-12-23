@@ -348,6 +348,25 @@ describe("writing", () => {
       expect(send.mock.calls[0][2].cogs_account_id).toBe(LEAF_ID);
     });
 
+    // A manager may edit products but not read the chart: looking up the
+    // account APAR already had refused every save with a 403.
+    it("does not read the chart for an account that did not change", async () => {
+      stubChartOfAccounts();
+      const readOther = getOne.getMockImplementation()!;
+      getOne.mockImplementation((path: string) =>
+        path === "/products/p1"
+          ? Promise.resolve(wire({ product_kind: "accessory", inventory_account_code: "5-4100" }))
+          : readOther(path));
+      send.mockResolvedValue(wire());
+      await productApiHttp.createOrUpdateProduct({ id: "p1", version: 1, nama: "APAR", productKind: "accessory", inventoryAccountCode: "5-4100", revenueAccountCode: "" });
+      expect(getList).not.toHaveBeenCalled();
+      expect(send.mock.calls[0][2].inventory_account_id).toBeUndefined();
+
+      send.mockClear();
+      await productApiHttp.createOrUpdateProduct({ id: "p1", version: 1, nama: "APAR", productKind: "accessory", inventoryAccountCode: "5-4100", cogsAccountCode: "5-4100" });
+      expect(send.mock.calls[0][2]).toMatchObject({ cogs_account_id: LEAF_ID });
+    });
+
     it("refuses a parent/grouping account's code", async () => {
       stubChartOfAccounts();
       send.mockResolvedValue(wire());
