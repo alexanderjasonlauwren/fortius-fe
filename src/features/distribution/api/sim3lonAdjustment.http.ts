@@ -17,6 +17,7 @@ interface PlanRefResponse {
 
 interface AdjustableTripResponse {
   trip_id: string;
+  plan_number?: string;
   trip_no: number;
   trip_status: "planned" | "dispatched";
   driver_name: string;
@@ -31,7 +32,6 @@ interface AdjustableTripResponse {
   fits_without_reload: boolean;
   fits_with_reload: boolean;
   eligible_for_all_additions: boolean;
-  ineligible_outlet_names?: string[];
   supplemental_outlet_names?: string[];
   merged_outlet_names?: string[];
 }
@@ -88,6 +88,7 @@ function link(ref?: PlanRefResponse): PlanLink | undefined {
 function toTrip(row: AdjustableTripResponse): AdjustableTrip {
   return {
     tripId: row.trip_id,
+    planNumber: row.plan_number,
     tripNo: row.trip_no,
     tripStatus: row.trip_status,
     driverName: row.driver_name,
@@ -102,7 +103,6 @@ function toTrip(row: AdjustableTripResponse): AdjustableTrip {
     fitsWithoutReload: row.fits_without_reload,
     fitsWithReload: row.fits_with_reload,
     eligibleForAllAdditions: row.eligible_for_all_additions,
-    ineligibleOutletNames: row.ineligible_outlet_names ?? [],
     supplementalOutletNames: row.supplemental_outlet_names ?? [],
     mergedOutletNames: row.merged_outlet_names ?? [],
   };

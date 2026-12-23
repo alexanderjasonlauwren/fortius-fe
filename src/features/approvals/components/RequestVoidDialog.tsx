@@ -77,8 +77,7 @@ export function RequestVoidDialog({ target, onClose, onRequested }: RequestVoidD
         <DialogHeader>
           <DialogTitle>Ajukan pembatalan {target?.label}</DialogTitle>
           <DialogDescription>
-            {target?.effect} Pembatalan baru berjalan setelah disetujui orang lain; sampai itu dokumen
-            tidak berubah. Bulan yang sudah ditutup tidak berubah: pembaliknya dicatat di bulan terbuka berikutnya.
+            {target?.effect} Pembatalan berjalan setelah disetujui orang lain; sebelum itu dokumennya tidak berubah. Bulan yang sudah ditutup tidak berubah: pembaliknya dicatat di bulan terbuka berikutnya.
           </DialogDescription>
         </DialogHeader>
         <Field label="Alasan pembatalan" htmlFor="void-request-reason" required>

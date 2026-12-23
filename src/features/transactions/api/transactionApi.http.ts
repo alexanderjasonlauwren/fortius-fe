@@ -95,7 +95,7 @@ function toDeliveryStatus(status: string): DeliveryStatus {
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 
@@ -159,7 +159,7 @@ const KIRIM_WIRE: Record<string, string> = {
   Selesai: "delivered,partial",
   Proses: "on_route",
   Tertunda: "failed",
-  Antrian: "pending,cancelled",
+  Antrean: "pending,cancelled",
 };
 const BAYAR_WIRE: Record<string, string> = {
   Lunas: "paid,waived,credited",

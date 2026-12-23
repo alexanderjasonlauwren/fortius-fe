@@ -4,6 +4,8 @@
  * own `code`, so this screen is what gives the expense form's picker
  * anything beyond the twelve categories a tenant starts with.
  */
+import { holds } from "@/features/rbac/holds";
+import { PERMISSIONS } from "@/features/rbac/permissions";
 import { scopeKey } from "@/lib/scope";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -41,8 +43,14 @@ const EMPTY: CategoryForm = { code: "", name: "", accountId: "", groupLabel: "",
 
 export function ExpenseCategorySection() {
   const list = useQuery({ queryKey: [...scopeKey(), "expense-categories"], queryFn: getExpenseCategories });
-  const accounts = useQuery({ queryKey: [...scopeKey(), "chart-of-accounts"], queryFn: getChartOfAccounts });
+  const accounts = useQuery({ queryKey: [...scopeKey(), "chart-of-accounts"], queryFn: getChartOfAccounts, enabled: holds(PERMISSIONS.ACCOUNTS_VIEW) });
   const postableAccounts = leafAccounts(accounts.data ?? []);
+  // The list carries only the code; the name comes from the chart, for whoever
+  // may read it.
+  const accountLabel = (code: string) => {
+    const name = postableAccounts.find((a) => a.akun.kode === code)?.akun.nama;
+    return name ? `${code} · ${name}` : code;
+  };
   const [editing, setEditing] = useState<CategoryForm | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ExpenseCategoryView | null>(null);
 
@@ -107,7 +115,7 @@ export function ExpenseCategorySection() {
       sortValue: (row) => row.sortOrder,
     },
     { key: "group", header: "Kelompok", render: (row) => <span className="text-xs text-ink-muted">{row.groupLabel}</span> },
-    { key: "account", header: "Akun", render: (row) => <span className="data text-xs text-ink-muted">{row.accountCode} · {row.accountName}</span> },
+    { key: "account", header: "Akun", render: (row) => <span className="data text-xs text-ink-muted">{accountLabel(row.accountCode)}</span> },
     {
       key: "status",
       header: "Status",
@@ -173,7 +181,7 @@ export function ExpenseCategorySection() {
           >
             <DialogHeader>
               <DialogTitle>{editing?.id ? `Ubah ${editing.name}` : "Tambah kategori pengeluaran"}</DialogTitle>
-              <DialogDescription>Setiap pengeluaran memposting jurnal ke akun kategori ini.</DialogDescription>
+              <DialogDescription>Setiap pengeluaran di kategori ini dijurnal ke akunnya.</DialogDescription>
             </DialogHeader>
 
             {editing && (
@@ -195,7 +203,7 @@ export function ExpenseCategorySection() {
                     onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                   />
                 </Field>
-                <Field label="Kelompok" htmlFor="cat-group" required hint="Mengelompokkan kategori pada pemilih formulir.">
+                <Field label="Kelompok" htmlFor="cat-group" required hint="Menentukan kelompoknya di daftar pilihan kategori.">
                   <TextInput
                     id="cat-group"
                     value={editing.groupLabel}
@@ -219,7 +227,7 @@ export function ExpenseCategorySection() {
                     value={editing.accountId}
                     onChange={(e) => setEditing({ ...editing, accountId: e.target.value })}
                   >
-                    <option value="">— Pilih —</option>
+                    <option value="">Pilih</option>
                     {postableAccounts.map((a) => (
                       <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                     ))}

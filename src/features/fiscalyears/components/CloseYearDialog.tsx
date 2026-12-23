@@ -48,8 +48,7 @@ export function CloseYearDialog({ open, onClose, onClosed }: CloseYearDialogProp
         <DialogHeader>
           <DialogTitle>Tutup tahun buku</DialogTitle>
           <DialogDescription>
-            Memposting laba/rugi bersih tahun ini ke Laba Ditahan dan mengunci tahun ini dari penjurnalan
-            lebih lanjut. Tahun sebelumnya yang memiliki aktivitas harus sudah ditutup lebih dahulu.
+            Laba atau rugi bersih tahun ini diposting ke Laba Ditahan, lalu tahun ini dikunci: tidak ada jurnal baru yang bisa dicatat. Tahun sebelumnya yang punya transaksi harus ditutup lebih dulu.
           </DialogDescription>
         </DialogHeader>
 

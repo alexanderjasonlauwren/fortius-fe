@@ -72,16 +72,16 @@ it("maps a cash-kind account's ledger code", async () => {
 });
 
 describe("writing", () => {
-  it("reads the version before updating and sends it back", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(wire({ version: 6 }));
     send.mockResolvedValue(wire({ version: 7 }));
 
-    await bankAccountApiHttp.saveBankAccount({ id: ID, nomorRekening: "9999999999" });
+    await bankAccountApiHttp.saveBankAccount({ id: ID, version: 5, nomorRekening: "9999999999" });
 
     const [method, path, body] = send.mock.calls[0];
     expect(method).toBe("put");
     expect(path).toBe(`/bank-accounts/${ID}`);
-    expect(body.version).toBe(6);
+    expect(body.version).toBe(5);
     expect(body.account_number).toBe("9999999999");
   });
 

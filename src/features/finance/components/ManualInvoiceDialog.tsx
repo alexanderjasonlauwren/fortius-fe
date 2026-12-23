@@ -180,7 +180,7 @@ export function ManualInvoiceDialog({ open, onClose, onCreated }: ManualInvoiceD
           <div className="grid grid-cols-2 gap-4">
             <Field label={outletLabel()} htmlFor="mi-outlet" required>
               <SelectInput id="mi-outlet" value={outletId} onChange={(e) => setOutletId(e.target.value)}>
-                <option value="">— Pilih —</option>
+                <option value="">Pilih</option>
                 {(outlets.data ?? []).map((o) => (
                   <option key={o.id} value={o.id}>{o.nama}</option>
                 ))}
@@ -206,7 +206,7 @@ export function ManualInvoiceDialog({ open, onClose, onCreated }: ManualInvoiceD
             <>
               <Field label="Paket pendaftaran" htmlFor="mi-package" hint="Opsional. Mengisi nilai dan item kit di bawah secara otomatis.">
                 <SelectInput id="mi-package" value={packageId} onChange={(e) => applyPackage(e.target.value)}>
-                  <option value="">— Tanpa paket —</option>
+                  <option value="">Tanpa paket</option>
                   {(packages.data ?? []).filter((p: RegistrationPackage) => p.isActive).map((p) => (
                     <option key={p.id} value={p.id}>{p.name} ({formatRupiah(p.feeAmount)})</option>
                   ))}
@@ -225,7 +225,7 @@ export function ManualInvoiceDialog({ open, onClose, onCreated }: ManualInvoiceD
                         value={row.productId}
                         onChange={(e) => setKitRows(kitRows.map((k) => (k.key === row.key ? { ...k, productId: e.target.value } : k)))}
                       >
-                        <option value="">— Pilih —</option>
+                        <option value="">Pilih</option>
                         {accessoryProducts.map((p) => (
                           <option key={p.id} value={p.id}>{p.nama}</option>
                         ))}
@@ -268,7 +268,7 @@ export function ManualInvoiceDialog({ open, onClose, onCreated }: ManualInvoiceD
                         value={row.revenueAccountId}
                         onChange={(e) => setLineRows(lineRows.map((l) => (l.key === row.key ? { ...l, revenueAccountId: e.target.value } : l)))}
                       >
-                        <option value="">— Pilih —</option>
+                        <option value="">Pilih</option>
                         {revenueAccounts.map((a) => (
                           <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                         ))}

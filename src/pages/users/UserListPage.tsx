@@ -38,6 +38,9 @@ const ROLES: Role[] = ["admin", "manager", "finance", "staff", "viewer", "driver
 
 interface FormState {
   id?: string;
+  version?: number;
+  /** The email the account had when the form opened; blank for crew accounts. */
+  emailAwal?: string;
   nama: string;
   email: string;
   role: Role;
@@ -98,7 +101,10 @@ export function UserListPage() {
     if (!editing) return;
     const next: typeof errors = {};
     if (!editing.nama.trim()) next.nama = "Nama wajib diisi.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editing.email))
+    const email = editing.email.trim();
+    if (!email && editing.emailAwal)
+      next.email = "Email tidak bisa dikosongkan, hanya diganti.";
+    else if (email ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) : !editing.id)
       next.email = "Masukkan alamat email yang valid.";
     if (!editing.id && (editing.password ?? "").length < 8)
       next.password = "Kata sandi awal minimal 8 karakter.";
@@ -205,8 +211,10 @@ export function UserListPage() {
             onClick={() =>
               openEditor({
                 id: row.id,
+                version: row.version,
                 nama: row.nama,
                 email: row.email,
+                emailAwal: row.email,
                 role: row.role,
                 telepon: row.telepon,
                 driverId: row.driverId,
@@ -291,7 +299,7 @@ export function UserListPage() {
 
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="sm:max-w-lg">
-          <form onSubmit={submit}>
+          <form onSubmit={submit} noValidate>
             <DialogHeader>
               <DialogTitle>
                 {editing?.id ? `Ubah akses ${editing.nama}` : "Tambah pengguna"}
@@ -314,7 +322,13 @@ export function UserListPage() {
                   />
                 </Field>
 
-                <Field label="Email" htmlFor="u-email" error={errors.email} required>
+                <Field
+                  label="Email"
+                  htmlFor="u-email"
+                  error={errors.email}
+                  hint={editing.id && !editing.emailAwal ? "Boleh kosong. Nama untuk masuk tidak berubah." : undefined}
+                  required={!editing.id || !!editing.emailAwal}
+                >
                   <TextInput
                     id="u-email"
                     type="email"
@@ -377,8 +391,8 @@ export function UserListPage() {
       <ConfirmDialog
         isOpen={!!pendingDelete}
         title={`Hapus akun ${pendingDelete?.nama}?`}
-        message="Pengguna kehilangan akses ke konsol seketika."
-        details="Jejak aktivitas yang sudah tercatat atas nama mereka tetap tersimpan."
+        message="Akses pengguna ini ke konsol langsung dicabut."
+        details="Jejak aktivitas yang sudah tercatat atas namanya tetap tersimpan."
         confirmLabel="Hapus akun"
         isPending={deleteMutation.isPending}
         onCancel={() => setPendingDelete(null)}

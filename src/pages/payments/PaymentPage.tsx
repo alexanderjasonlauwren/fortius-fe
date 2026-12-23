@@ -540,7 +540,7 @@ function AllocateDialog({
         <div className="max-h-72 overflow-auto rounded-md border border-line">
           {(invoices.data ?? []).length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-ink-muted">
-              Tidak ada tagihan terbuka untuk {outletLabel()} ini.
+              Tidak ada tagihan yang belum lunas untuk {outletLabel()} ini.
             </p>
           ) : (
             <table className="w-full text-left">
@@ -915,7 +915,7 @@ function RecordPaymentDialog({
             <div className="max-h-56 overflow-auto rounded-md border border-line">
               {(openInvoices.data ?? []).length === 0 ? (
                 <p className="px-4 py-6 text-center text-xs text-ink-muted">
-                  Tidak ada tagihan terbuka; penerimaan dicatat sebagai uang muka {outletLabel()}.
+                  Tidak ada tagihan yang belum lunas; penerimaan dicatat sebagai uang muka {outletLabel()}.
                 </p>
               ) : (
                 <table className="w-full text-left">

@@ -69,7 +69,7 @@ export interface MonitoringRow {
   target: number;
   realisasi: number;
   pencapaianPersen: number;
-  status: "Selesai" | "Proses" | "Antrian" | "Tertunda";
+  status: "Selesai" | "Proses" | "Antrean" | "Tertunda";
   coord: GeoPoint;
   /** From the most recent filing, when the driver's device supplied one. */
   lokasi?: FilingLocation;
@@ -112,7 +112,7 @@ export interface RunDocument {
   dimuat: number;
   diterima: number;
   kembali: number;
-  status: "Antrian" | "Proses" | "Selesai" | "Tertunda";
+  status: "Antrean" | "Proses" | "Selesai" | "Tertunda";
   /** The run close has confirmed these counts. */
   dikonfirmasi: boolean;
   /**

@@ -133,7 +133,7 @@ export function ManualJournalDialog({ open, onClose, onPosted, template }: Manua
                   value={row.accountId}
                   onChange={(e) => setRows(rows.map((r) => (r.key === row.key ? { ...r, accountId: e.target.value } : r)))}
                 >
-                  <option value="">— Pilih —</option>
+                  <option value="">Pilih</option>
                   {postableAccounts.map((a) => (
                     <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                   ))}

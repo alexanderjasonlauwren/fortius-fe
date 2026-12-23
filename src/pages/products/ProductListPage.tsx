@@ -288,7 +288,7 @@ export function ProductListPage() {
         isOpen={!!pendingDelete}
         title={`Hapus ${pendingDelete?.nama}?`}
         message="Produk hilang dari katalog dan tidak dapat dipilih lagi."
-        details="Riwayat penjualan pada laporan periode sebelumnya tidak terpengaruh."
+        details="Riwayat penjualan di laporan periode sebelumnya tidak berubah."
         confirmLabel="Hapus produk"
         isPending={deleteMutation.isPending}
         onCancel={() => setPendingDelete(null)}

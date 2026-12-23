@@ -360,7 +360,7 @@ export const NAV_GROUPS: NavGroup[] = [
         name: "Pagar Geografis",
         href: "/geofence",
         icon: MapPin,
-        hint: "Batas depot dan wilayah yang diperiksa terhadap posisi armada",
+        hint: "Batas depot dan wilayah untuk memantau posisi armada",
         permission: PERMISSIONS.GEOFENCE_VIEW,
       },
       {

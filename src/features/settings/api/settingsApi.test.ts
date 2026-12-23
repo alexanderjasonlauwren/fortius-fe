@@ -79,7 +79,7 @@ describe("Profil agen and Target harian", () => {
 
   it("does not touch the profile when only settings changed", async () => {
     serve({});
-    await updateSettings({ jamOperasionalMulai: "06:00" });
+    await updateSettings({ targetHarian: 960 });
     expect(send.mock.calls.map(([, path]) => path)).toEqual(["/tenants/tenant-1/settings"]);
   });
 
@@ -95,5 +95,48 @@ describe("Profil agen and Target harian", () => {
     serve({ daily_target_qty: 960 });
     await clearSettingOverride("targetHarian");
     expect(send.mock.calls[0][2]).toMatchObject({ daily_target_qty: null });
+  });
+});
+
+// The form used to show "1 hari" and "15 menit" for values nobody had set, so
+// saving any other field stored them -- and a one-day planning limit is now
+// enforced.
+describe("operating settings", () => {
+  it("reads what nobody set as unset, not as a default", async () => {
+    serve({ working_days: [1, 2, 3], dispatch_start_time: "05:30:00" });
+    expect((await getSettings()).operasi).toMatchObject({
+      hariKerja: [1, 2, 3], jamBerangkat: "05:30",
+      leadTimeHari: null, durasiSinggahMenit: null, kecepatanKmJam: null, maksRitPerSopir: null, batasPembayaran: null,
+    });
+  });
+
+  // Saving one field used to store every other value the form displayed, so
+  // the tenant stopped following its parent on all of them.
+  it("writes only the fields that changed, cleared ones as null and times with seconds", async () => {
+    serve({ working_days: [1, 2, 3], stop_duration_minutes: 15 });
+    const { operasi } = await getSettings();
+    await updateSettings({ operasi: { ...operasi, batasPembayaran: "15:00", maksRitPerSopir: 3, durasiSinggahMenit: null } });
+    const body = send.mock.calls.find((call) => call[1] === "/tenants/tenant-1/settings")![2];
+    expect(body).toMatchObject({
+      stop_duration_minutes: null, dispatch_max_trips_per_driver: 3, payment_cutoff_time: "15:00:00",
+    });
+    expect(body).not.toHaveProperty("geofence_radius_m");
+    expect(body).not.toHaveProperty("record_driver_location");
+  });
+
+  it("saves against the version the form opened with", async () => {
+    serve({ working_days: [1, 2, 3] });
+    const { operasi } = await getSettings();
+    await updateSettings({ operasi: { ...operasi, maksRitPerSopir: 3 }, pengaturanVersi: 4 });
+    const body = send.mock.calls.find((call) => call[1] === "/tenants/tenant-1/settings")![2];
+    expect(body).toMatchObject({ version: 4 });
+  });
+
+  it("returns every operating column to the parent, the new ones included", async () => {
+    serve({ working_days: [1], dispatch_start_time: "05:30:00", payment_cutoff_time: "15:00:00" });
+    await clearSettingOverride("operasi");
+    expect(send).toHaveBeenCalledWith("put", "/tenants/tenant-1/settings", expect.objectContaining({
+      working_days: null, dispatch_start_time: null, payment_cutoff_time: null,
+    }));
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The "Input banyak" table (partner doc C8): many bill lines at once, each
+ * The "Banyak sekaligus" table (partner doc C8): many bill lines at once, each
  * with its own date, vendor and Keterangan. Rows sharing date, vendor and
  * vendor invoice number become one bill on the server.
  */

@@ -39,7 +39,7 @@ export function TenantListPage() {
       <PageHeader
         eyebrow="Data induk"
         title="Tenant"
-        description="Struktur perusahaan yang dapat Anda lihat: tenant Anda, turunannya, dan induk yang diwarisi."
+        description="Struktur perusahaan yang dapat Anda lihat: tenant Anda, turunannya, dan induknya."
         actions={
           <Button onClick={() => setCreating(true)}>
             <Plus className="mr-1.5 h-4 w-4" />

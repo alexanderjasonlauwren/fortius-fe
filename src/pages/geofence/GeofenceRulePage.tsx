@@ -35,6 +35,7 @@ const DEFAULT_CENTRE = { lat: -7.3305, lng: 110.5084 };
 
 interface FormState {
   id?: string;
+  version?: number;
   kode: string;
   nama: string;
   keterangan: string;
@@ -92,6 +93,7 @@ export function GeofenceRulePage() {
     mutationFn: (values: FormState) =>
       createOrUpdateGeofenceRule({
         id: values.id,
+        version: values.version,
         kode: values.kode.trim(),
         nama: values.nama.trim(),
         keterangan: values.keterangan.trim() || undefined,
@@ -120,6 +122,7 @@ export function GeofenceRulePage() {
   const openFor = (rule: GeofenceRuleView) =>
     openEditor({
       id: rule.id,
+      version: rule.version,
       kode: rule.kode,
       nama: rule.nama,
       keterangan: rule.keterangan ?? "",
@@ -229,7 +232,7 @@ export function GeofenceRulePage() {
       <PageHeader
         eyebrow="Data induk"
         title="Pagar Geografis"
-        description="Batas yang diperiksa terhadap posisi armada. Pelanggaran muncul di papan monitoring."
+        description="Batas wilayah untuk memantau posisi armada. Pelanggaran muncul di papan monitoring."
         actions={
           <CanAccess permission={PERMISSIONS.GEOFENCE_CREATE}>
             <Button onClick={() => openEditor(EMPTY)}>
@@ -250,7 +253,7 @@ export function GeofenceRulePage() {
           pageSize={12}
           defaultSortKey="nama"
           emptyIcon={MapPin}
-          emptyMessage="Belum ada pagar geografis"
+          emptyMessage="Belum ada aturan pagar geografis"
           emptyDescription="Tambahkan batas depot atau wilayah agar pelanggaran rute tercatat."
           dense
         />
@@ -364,7 +367,7 @@ export function GeofenceRulePage() {
                   </SelectInput>
                 </Field>
 
-                <Field label="Picu peringatan" htmlFor="mode">
+                <Field label="Beri peringatan" htmlFor="mode">
                   <SelectInput
                     id="mode"
                     value={editing.mode}

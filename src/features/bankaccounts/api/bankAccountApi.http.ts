@@ -4,7 +4,7 @@
  * A clean mapping — `internal/controller/bankaccount` is a plain tenant-wide
  * CRUD resource with no model mismatch, unlike `products`' own HTTP adapter.
  */
-import { getAllPages, getOne, send } from "@/lib/api";
+import { getAllPages, send } from "@/lib/api";
 import type { BankAccountEntity, BankNameEntity } from "@/types/domain";
 import type { BankAccountApi } from "./contract";
 
@@ -25,6 +25,7 @@ interface BankAccountResponse {
 function toEntity(row: BankAccountResponse): BankAccountEntity {
   return {
     id: row.id,
+    version: row.version,
     // The console offers a closed set of Indonesian banks; the service
     // accepts any string. Only the console itself writes this field in
     // practice, so a value it wrote round-trips exactly.
@@ -69,9 +70,8 @@ async function saveBankAccount(
     );
   }
 
-  const current = await getOne<BankAccountResponse>(`/bank-accounts/${input.id}`);
   const updated = await send<BankAccountResponse>("put", `/bank-accounts/${input.id}`, {
-    version: current.version,
+    version: input.version,
     // A drawer has no bank: the picker's untouched "BCA" named it (G23).
         bank_name: input.kind === "cash" ? "Kas" : input.bank,
     account_number: input.nomorRekening,

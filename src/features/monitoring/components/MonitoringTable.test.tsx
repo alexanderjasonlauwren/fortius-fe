@@ -56,7 +56,7 @@ describe("closing distance on the surat jalan table", () => {
       row("E"),
       { ...row("F"), status: "Tertunda" },
       { ...row("G"), status: "Proses" },
-      { ...row("H"), status: "Antrian" },
+      { ...row("H"), status: "Antrean" },
     ]);
     expect(screen.getAllByText("Lokasi penutupan tidak terekam")).toHaveLength(3);
     expect(screen.queryByText(/Ditutup/)).toBeNull();

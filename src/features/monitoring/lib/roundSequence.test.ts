@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MonitoringRow } from "../types";
 import { buildRoundSequence } from "./roundSequence";
 
-function stop(urutan: number, outletId: string, tripId = "rit-1", status: MonitoringRow["status"] = "Antrian") {
+function stop(urutan: number, outletId: string, tripId = "rit-1", status: MonitoringRow["status"] = "Antrean") {
   return { id: `${tripId}:${urutan}`, driverId: "d1", outletId, tripId, urutan, status } as MonitoringRow;
 }
 

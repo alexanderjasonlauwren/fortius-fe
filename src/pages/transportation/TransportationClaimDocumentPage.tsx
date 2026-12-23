@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { printDocument } from "@/lib/export";
 import type { BeritaAcaraGroup, BeritaAcaraLine, LoadingOrderLine } from "@/features/transportation/api/contract";
 import { formatRate, formatTariff } from "@/features/transportation/lib/rate";
+import { lastDayOf } from "@/lib/date";
 import { downloadBeritaAcaraPdf, periodMonth } from "@/features/transportation/lib/beritaAcaraPdf";
 import { ActionTooltip } from "@/components/common/ActionTooltip";
 import { useToast } from "@/hooks/useToast";
@@ -101,7 +102,7 @@ const lineColumns: Column<BeritaAcaraLine>[] = [
         {row.hasDrift && (
           <span
             className="ml-1 inline-flex items-center text-rust"
-            title={`Data pengiriman berubah setelah lini dibuat. Sekarang ${row.currentDeliveredQty ?? "?"} tabung`}
+            title={`Data pengiriman berubah setelah baris ini dibuat. Sekarang ${row.currentDeliveredQty ?? "?"} tabung`}
           >
             <AlertTriangle className="h-3 w-3" />
           </span>
@@ -208,7 +209,7 @@ function documentHtml(doc: BeritaAcaraDocument): string {
   return `
     <p class="eyebrow">${header.tenantLegalName}${header.tenantAddress ? " · " + header.tenantAddress : ""}</p>
     <h1>Berita Acara Tagihan Transport Fee Agen LPG 3 Kg</h1>
-    <p>Periode Bulan ${formatDateId(header.periodStart)} – ${formatDateId(header.periodEnd)}</p>
+    <p>Periode Bulan ${formatDateId(header.periodStart)} – ${formatDateId(lastDayOf(header.periodEnd))}</p>
     <hr class="rule" />
     <div class="meta">
       <div>Nomor klaim<strong>${header.claimNumber}</strong></div>
@@ -314,7 +315,7 @@ export function TransportationClaimDocumentPage() {
       <PageHeader
         eyebrow={`${doc.kind === "lo" ? "BA LO · LO dari SIM3LON" : "Berita Acara"} · ${header.branchName}`}
         title={header.claimNumber}
-        description={`Periode ${formatDateId(header.periodStart)} – ${formatDateId(header.periodEnd)}. ${header.handoverReference ? `No. BAST ${header.handoverReference}.` : "Belum ada nomor BAST."}`}
+        description={`Periode ${formatDateId(header.periodStart)} – ${formatDateId(lastDayOf(header.periodEnd))}. ${header.handoverReference ? `No. BAST ${header.handoverReference}.` : "Belum ada nomor BAST."}`}
         meta={<StatusBadge variant={getStatusVariant(CLAIM_STATUS_LABEL[header.claimStatus])} label={CLAIM_STATUS_LABEL[header.claimStatus]} />}
         actions={
           <div className="flex gap-2">
@@ -346,7 +347,7 @@ export function TransportationClaimDocumentPage() {
         <Panel spine="text-rust">
           <PanelBody className="flex items-center gap-2 text-sm text-rust-ink">
             <AlertTriangle className="h-4 w-4 shrink-0" />
-            {footer.driftedLineCount} lini di dokumen ini datanya sudah berubah sejak dibuat. Lihat tanda peringatan di barisnya. Nilai klaim tetap memakai angka saat lini dibuat.
+            {footer.driftedLineCount} baris di dokumen ini datanya sudah berubah sejak dibuat, dan diberi tanda peringatan. Nilai klaim tetap memakai angka saat baris dibuat.
           </PanelBody>
         </Panel>
       )}
@@ -356,8 +357,8 @@ export function TransportationClaimDocumentPage() {
         <Stat label="Total kilogram" value={formatNumber(footer.totalWeightKg)} unit="kg" />
         <Stat label="Nilai klaim" value={formatRupiah(footer.amount)} />
         <Stat
-          label={doc.kind === "lo" ? "Jumlah LO" : "Jumlah lini"}
-          value={doc.kind === "lo" ? `${footer.lineCount} LO` : `${footer.lineCount} lini / ${footer.groupCount} kelompok`}
+          label={doc.kind === "lo" ? "Jumlah LO" : "Jumlah baris"}
+          value={doc.kind === "lo" ? `${footer.lineCount} LO` : `${footer.lineCount} baris / ${footer.groupCount} kelompok`}
         />
       </div>
 
@@ -367,7 +368,7 @@ export function TransportationClaimDocumentPage() {
         <p className="text-xs text-ink-muted">
           Selisih pembulatan {formatRupiah(footer.roundingDifference)} antara nilai klaim
           ({formatRupiah(footer.amount)}, dihitung dari total kg &times; tarif) dan jumlah baris
-          per lini ({formatRupiah(footer.sumOfLineAmounts)}). Keduanya ditampilkan supaya selisihnya terlihat.
+          per baris ({formatRupiah(footer.sumOfLineAmounts)}). Keduanya ditampilkan supaya selisihnya terlihat.
         </p>
       )}
 
@@ -401,8 +402,8 @@ export function TransportationClaimDocumentPage() {
           isLoading={false}
           rowKey={(row, i) => `${row.deliveryDate}-${row.tripNumber ?? "x"}-${row.productCode}-${i}`}
           emptyIcon={FileText}
-          emptyMessage="Belum ada lini"
-          emptyDescription="Buat lini klaim ini dari daftar klaim untuk melihat rinciannya di sini."
+          emptyMessage="Belum ada baris"
+          emptyDescription="Hitung baris klaim ini dari daftar klaim untuk melihat rinciannya di sini."
           dense
         />
       </Panel>
@@ -418,7 +419,7 @@ export function TransportationClaimDocumentPage() {
           isLoading={false}
           rowKey={(row) => String(row.no)}
           emptyIcon={FileText}
-          emptyMessage="Belum ada lini"
+          emptyMessage="Belum ada baris"
           dense
         />
       </Panel>

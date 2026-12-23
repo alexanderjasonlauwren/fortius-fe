@@ -32,7 +32,7 @@ interface LateSourcePlanDialogProps {
 
 /**
  * Records an entire unplanned past SIM3LON day as delivered, billed, and
- * settled on that date in one transaction. Fakultatif bills to 411.04.
+ * settled on that date in one transaction.
  */
 export function LateSourcePlanDialog({
   day,
@@ -106,7 +106,7 @@ export function LateSourcePlanDialog({
 
         <p className="text-xs text-ink-muted">
           Yang dibukukan bertanggal {labelDate}: rencana{kind} ({day.agreementNumber}), surat jalan
-          terkirim, {isFak ? "tagihan ke 411.04 Penjualan Fakultatif" : "tagihan"}, pelunasan SIM3LON, dan stok keluar.
+          terkirim, tagihan, pelunasan SIM3LON, dan stok keluar.
         </p>
 
         <div className="grid gap-3 sm:grid-cols-3">

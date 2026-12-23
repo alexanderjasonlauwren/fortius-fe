@@ -119,12 +119,13 @@ describe("saveOperations", () => {
       leadTimeHari: 7,
       radiusGeofenceMeter: 200,
       rekamLokasi: true,
+      jamBerangkat: null, kecepatanKmJam: null, maksRitPerSopir: null, batasPembayaran: null,
     };
     updateSettings.mockResolvedValue({ operasi });
 
-    await systemApiHttp.saveOperations(operasi);
+    await systemApiHttp.saveOperations(operasi, 3);
 
-    expect(updateSettings).toHaveBeenCalledWith({ operasi });
+    expect(updateSettings).toHaveBeenCalledWith({ operasi, pengaturanVersi: 3 });
   });
 
   it("validates before ever calling the API", async () => {
@@ -135,6 +136,7 @@ describe("saveOperations", () => {
         leadTimeHari: 7,
         radiusGeofenceMeter: 200,
         rekamLokasi: false,
+        jamBerangkat: null, kecepatanKmJam: null, maksRitPerSopir: null, batasPembayaran: null,
       }),
     ).rejects.toThrow(/hari kerja/);
     expect(updateSettings).not.toHaveBeenCalled();

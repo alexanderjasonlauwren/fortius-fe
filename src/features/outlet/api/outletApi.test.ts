@@ -86,22 +86,33 @@ it("keeps latitude and longitude the right way round", async () => {
   expect(outlet.lng).toBe(110.5084);
 });
 
-/**
- * The delivery-derived figures are flagged, not fabricated.
- *
- * Reported as zero without the flag, "0 tagihan tertunda" says this outlet owes
- * nothing and "sisa kuota 0" says it may take no more cylinders. Both are
- * claims a planner acts on, and neither is one this build can make.
- */
-it("marks the delivery-derived figures unavailable", async () => {
-  getOne.mockResolvedValue(wire());
+describe("figures", () => {
+  const serve = (stats: () => Promise<unknown>) =>
+    getOne.mockImplementation((path: string) =>
+      path === "/outlets/statistics" ? stats() : Promise.resolve(wire()));
 
-  const outlet = await outletApiHttp.getOutletDetail(ID);
+  it("measures the quota by what counts against it, not by everything delivered", async () => {
+    serve(() => Promise.resolve([
+      { outlet_id: ID, delivered_qty: 200, quota_used_qty: 180, open_invoices: 2, last_delivered_at: "2026-12-20T03:00:00Z" },
+    ]));
+    expect(await outletApiHttp.getOutletDetail(ID)).toMatchObject({
+      statistikTersedia: true, terpakaiBulanIni: 200, kuotaTerpakai: 180, sisaKuota: 240,
+      tagihanTertunda: 2, pengirimanTerakhir: "2026-12-20T03:00:00Z",
+    });
+  });
 
-  expect(outlet.statistikTersedia).toBe(false);
-  expect(outlet.terpakaiBulanIni).toBe(0);
-  expect(outlet.tagihanTertunda).toBe(0);
-  expect(outlet.pengirimanTerakhir).toBeUndefined();
+  it("never reports a negative remainder when the target was passed", async () => {
+    serve(() => Promise.resolve([{ outlet_id: ID, delivered_qty: 500, quota_used_qty: 500, open_invoices: 0 }]));
+    expect((await outletApiHttp.getOutletDetail(ID)).sisaKuota).toBe(0);
+  });
+
+  // "0 tagihan tertunda" from a failed read says this outlet owes nothing.
+  it("flags the figures when they cannot be read, and still shows the outlet", async () => {
+    serve(() => Promise.reject(new Error("down")));
+    expect(await outletApiHttp.getOutletDetail(ID)).toMatchObject({
+      nama: "Pangkalan Ahmad", statistikTersedia: false,
+    });
+  });
 });
 
 /**
@@ -222,7 +233,7 @@ describe("getOutletHistory", () => {
 
     const rows = await getOutletHistory(ID);
 
-    expect(rows.map((r) => r.status)).toEqual(["Selesai", "Selesai", "Proses", "Tertunda", "Antrian"]);
+    expect(rows.map((r) => r.status)).toEqual(["Selesai", "Selesai", "Proses", "Tertunda", "Antrean"]);
   });
 });
 
@@ -234,16 +245,16 @@ describe("writing", () => {
    * with no version field. Without it the service refuses every update with
    * 409, and the form would be permanently unable to save.
    */
-  it("reads the version before updating and sends it back", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(wire({ version: 9 }));
     send.mockResolvedValue(wire({ version: 10 }));
 
-    await outletApiHttp.createOrUpdateOutlet({ id: ID, nama: "Pangkalan Ahmad Jaya" });
+    await outletApiHttp.createOrUpdateOutlet({ id: ID, version: 8, nama: "Pangkalan Ahmad Jaya" });
 
     const [method, path, body] = send.mock.calls[0];
     expect(method).toBe("put");
     expect(path).toBe(`/outlets/${ID}`);
-    expect(body.version).toBe(9);
+    expect(body.version).toBe(8);
     expect(body.name).toBe("Pangkalan Ahmad Jaya");
   });
 

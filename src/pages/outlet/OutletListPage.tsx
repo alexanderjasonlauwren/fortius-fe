@@ -71,9 +71,7 @@ export function OutletListPage() {
 
   const rows = list.data ?? [];
   const aktif = rows.filter((p) => p.status === "Aktif").length;
-  // Outlets with an unverified invoice. The header clause below already hides
-  // itself when this is empty, which it is until invoices are counted per
-  // outlet (see OutletView.statistikTersedia).
+  // Outlets that still owe on an invoice.
   const tertunggak = rows.filter((p) => p.tagihanTertunda > 0);
 
   const columns: Column<OutletView>[] = [
@@ -121,11 +119,9 @@ export function OutletListPage() {
       width: "14rem",
       render: (row) => {
         const pct =
-          row.kuotaBulanan === 0 ? 0 : (row.terpakaiBulanIni / row.kuotaBulanan) * 100;
-        // No deliveries, no realisation -- so the column shows the obligation
-        // rather than a meter pinned at zero, which would read as "this outlet
-        // has taken none of its quota" when the truth is that nobody here can
-        // see what it has taken.
+          row.kuotaBulanan === 0 ? 0 : (row.kuotaTerpakai / row.kuotaBulanan) * 100;
+        // The figures could not be read: show the obligation rather than a
+        // meter pinned at zero, which would claim none of it was taken.
         if (!row.statistikTersedia) {
           return (
             <span className="data text-ink">
@@ -134,17 +130,27 @@ export function OutletListPage() {
             </span>
           );
         }
+        // Nothing to measure against without a target, but what arrived is still
+        // worth saying.
+        if (row.kuotaBulanan === 0) {
+          return (
+            <span className="data text-ink">
+              {formatNumber(row.terpakaiBulanIni)}
+              <span className="text-ink-muted"> terkirim, belum ada target</span>
+            </span>
+          );
+        }
         return (
           <div className="min-w-[9rem]">
             <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
               <span className="data text-ink">
-                {formatNumber(row.terpakaiBulanIni)}
+                {formatNumber(row.kuotaTerpakai)}
                 <span className="text-ink-muted"> / {formatNumber(row.kuotaBulanan)}</span>
               </span>
               <span className="data text-ink-muted">{formatPercentId(pct)}</span>
             </div>
             <Meter
-              value={row.terpakaiBulanIni}
+              value={row.kuotaTerpakai}
               max={row.kuotaBulanan}
               tone={pct >= 95 ? "rust" : pct >= 70 ? "signal" : "pine"}
               label={`Kuota ${row.nama}`}
@@ -153,7 +159,7 @@ export function OutletListPage() {
         );
       },
       sortValue: (row) =>
-        row.kuotaBulanan === 0 ? 0 : row.terpakaiBulanIni / row.kuotaBulanan,
+        row.kuotaBulanan === 0 ? 0 : row.kuotaTerpakai / row.kuotaBulanan,
     },
     {
       key: "tagihan",

@@ -241,13 +241,12 @@ async function createOrUpdateGeofenceRule(
     );
   }
 
-  // The version the row has right now, not one this form remembered: an
-  // update without it is refused with 409, which is the point.
-  const current = await getOne<RuleResponse>(`/geofence-rules/${input.id}`);
+  // The version the form opened with, so a rule someone else changed since is
+  // refused with 409 rather than put back.
   return toRuleView(
     await send<RuleResponse>("put", `/geofence-rules/${input.id}`, {
       ...common,
-      version: current.version,
+      version: input.version,
       // rule_type is never sent: the service has no field for it on update,
       // and sending a shape belonging to the other kind is a 422 naming it.
       ...(input.bentuk ? shapeToWire(input.bentuk) : {}),

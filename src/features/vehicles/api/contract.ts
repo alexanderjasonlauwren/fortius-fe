@@ -18,6 +18,8 @@ import type { VehicleEntity, VehicleStatusEntity } from "@/types/domain";
  * and the schema indexes both for exactly that.
  */
 export interface VehicleView extends VehicleEntity {
+  /** Make and model as recorded; blank when neither is. */
+  merek?: string;
   stnkBerakhir?: string;
   kirBerakhir?: string;
   /** True when either certificate has lapsed or lapses within 30 days. */

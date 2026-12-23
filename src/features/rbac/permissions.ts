@@ -174,6 +174,8 @@ export const PERMISSIONS = {
    * upgrade (financial-statements plan, phase P1), which only ever adds.
    */
   ACCOUNTS_CREATE: "finance.create.accounts",
+  ACCOUNTS_EDIT: "finance.update.accounts",
+  ACCOUNTS_DELETE: "finance.delete.accounts",
   /**
    * The generated statements themselves (Laba Rugi, Neraca, Penjelasan
    * Akun, Buku Besar) -- financial-statements plan, phase P2. Granted
@@ -340,6 +342,9 @@ export const PERMISSIONS = {
   // and its own action, separate from editing the plan's stops.
   DRIVERS_VIEW: "masterdata.read.drivers",
   BRANCHES_VIEW: "masterdata.read.branches",
+  BRANCHES_CREATE: "masterdata.create.branches",
+  BRANCHES_EDIT: "masterdata.update.branches",
+  BRANCHES_DELETE: "masterdata.delete.branches",
   DRIVERS_ASSIGN: "distribution.assign.distribution_orders",
   DRIVERS_MANAGE: "masterdata.update.drivers",
   // Each write its own: the buttons follow what the route asserts, so a role

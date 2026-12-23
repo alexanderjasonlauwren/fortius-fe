@@ -55,25 +55,32 @@ function toWireOperational(status?: VehicleStatusEntity): string | undefined {
   return status === "Perawatan" ? "maintenance" : "available";
 }
 
+/** What the service calls a type when no make was recorded. */
+const VEHICLE_TYPE_LABEL: Record<string, string> = { truck: "Truk", pickup: "Pikap", van: "Van" };
+
 function toView(row: VehicleResponse): VehicleView {
+  // Saves made before 22 Dec 2026 stored the type ("truck") as the make.
+  const brand = row.brand === row.vehicle_type ? undefined : row.brand;
+  const merek = [brand, row.model].filter(Boolean).join(" ");
   const vehicle: VehicleEntity = {
     id: row.id,
+    version: row.version,
     // See the outlet adapter: row-level security decides visibility on the
     // server, so a client-side tenant would be a second opinion.
     tenantId: "",
     branchId: row.branch_id,
     plat: row.plate_number,
     // What the depot calls the truck. The service keeps make and model apart;
-    // the console shows them as one phrase, and falls back to the vehicle type
-    // when neither is recorded rather than showing an empty cell.
-    armada: [row.brand, row.model].filter(Boolean).join(" ") || row.vehicle_type,
+    // the console shows them as one phrase. Neither recorded reads "Truk", not
+    // an empty cell; the form edits `merek`, or that word would be saved.
+    armada: merek || VEHICLE_TYPE_LABEL[row.vehicle_type] || row.vehicle_type,
     kapasitas: row.capacity_qty,
     kapasitasKg: row.capacity_kg,
     status: toStatus(row),
     terdaftarPada: row.created_at,
   };
   // One definition of "lapsing within 30 days", shared with the list badges.
-  return decorateVehicle(vehicle, row.stnk_expires_at, row.kir_expires_at);
+  return { ...decorateVehicle(vehicle, row.stnk_expires_at, row.kir_expires_at), merek };
 }
 
 function toWire(input: Partial<VehicleEntity>) {
@@ -123,10 +130,9 @@ async function createOrUpdateVehicle(
   if (!input.id) {
     return toView(await send<VehicleResponse>("post", "/vehicles", toWire(input)));
   }
-  const current = await getOne<VehicleResponse>(`/vehicles/${input.id}`);
   const updated = await send<VehicleResponse>("put", `/vehicles/${input.id}`, {
     ...toWire(input),
-    version: current.version,
+    version: input.version,
   });
   return toView(updated);
 }

@@ -33,7 +33,7 @@ export function UploadReceiptDialog({ open, onClose, onUploaded }: Props) {
   const save = useDeskMutation({
     mutationFn: (f: File) => uploadReceipt({ file: f, documentType }),
     success: (row) => row.processStatus === "queued"
-      ? { title: "Bukti diunggah", description: "Mesin OCR sedang membacanya; hasilnya muncul di antrian dalam beberapa detik." }
+      ? { title: "Bukti diunggah", description: "Mesin OCR sedang membacanya; hasilnya muncul di antrean dalam beberapa detik." }
       : { title: "Bukti diunggah dan menunggu diperiksa" },
     errorTitle: "Bukti tidak terunggah",
     onDone: () => { onUploaded(); close(); },
@@ -54,7 +54,7 @@ export function UploadReceiptDialog({ open, onClose, onUploaded }: Props) {
                 className="block w-full text-sm text-ink file:mr-3 file:rounded-md file:border file:border-line file:bg-paper file:px-3 file:py-1.5 file:text-xs"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </Field>
-            <Field label="Jenis bukti" htmlFor="ocr-doc-type" hint="Biarkan Otomatis kecuali hasil bacaannya keliru jenis.">
+            <Field label="Jenis bukti" htmlFor="ocr-doc-type" hint="Biarkan Otomatis, kecuali jenisnya salah terbaca.">
               <SegmentedControl value={documentType} onChange={setDocumentType}
                 options={[
                   { value: "auto" as const, label: "Otomatis" },

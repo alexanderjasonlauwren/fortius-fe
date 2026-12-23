@@ -62,7 +62,7 @@ export function RunDepreciationDialog({ open, latestPostedPeriod, onClose, onPos
 
   const post = useDeskMutation({
     mutationFn: () => createRun(period),
-    success: (row) => ({ title: `Run ${row.period} diposting`, description: `${row.lines.length} aset, total ${formatRupiah(row.totalAmount)}.` }),
+    success: (row) => ({ title: `Penyusutan ${row.period} diposting`, description: `${row.lines.length} aset, total ${formatRupiah(row.totalAmount)}.` }),
     errorTitle: "Posting gagal",
     onDone: () => { onPosted(); onClose(); },
   });

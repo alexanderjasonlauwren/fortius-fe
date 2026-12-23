@@ -30,8 +30,7 @@ export function ReopenYearDialog({ year, onClose, onReopened }: ReopenYearDialog
         <DialogHeader>
           <DialogTitle>Buka kembali tahun buku {year?.year}?</DialogTitle>
           <DialogDescription>
-            Membalik jurnal penutup dan membuka tahun ini kembali untuk penjurnalan. Tahun setelahnya harus
-            sudah dibuka terlebih dahulu.
+            Jurnal penutup dibalik dan jurnal bisa dicatat lagi di tahun ini. Bila tahun setelahnya sudah ditutup, buka tahun itu lebih dulu.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

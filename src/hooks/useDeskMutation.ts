@@ -103,6 +103,9 @@ export function useDeskMutation<TArgs, TResult>({
         description: describeFailure(error),
         tone: "error",
       });
+      // Someone else changed the record. Reopening the form must show their
+      // values, not the cached ones that were just refused.
+      if (error instanceof ApiError && error.code === "STALE_VERSION") void queryClient.invalidateQueries();
       onFail?.(error, args);
     },
   });
@@ -211,15 +214,15 @@ const FRIENDLY: Record<string, string> = {
     "Perusahaan ini belum punya cabang utama. Pindah ke perusahaan operasional, atau buat cabang dan jadikan utama.",
   CONTAINER_ACCOUNT_MISSING:
     "Produk tabung kosong ini belum punya akun persediaan. Atur Persediaan Tabung Kosong (113.01) di halaman produk.",
-  FILE_INFECTED: "Berkas ini terdeteksi mengandung malware dan tidak bisa dibuka. Hubungi operator.",
+  FILE_INFECTED: "Berkas ini terdeteksi mengandung malware dan tidak bisa dibuka. Hubungi admin sistem.",
   FILE_NOT_SCANNED: "Berkas ini belum selesai dipindai keamanannya. Coba lagi beberapa menit lagi.",
   CURRENT_PASSWORD_INCORRECT: "Kata sandi saat ini salah. Periksa lalu coba lagi.",
   AGREEMENT_INACTIVE: "SA ini belum aktif atau sudah berakhir. Hanya SA aktif yang kuotanya bisa direncanakan.",
   AGREEMENT_LAPSED: "Penawaran SA ini sudah lewat batas tebus, jadi kuotanya tidak bisa direncanakan.",
   CHANNEL_NOT_CONFIGURED:
-    "Kanal ini belum terhubung pada instalasi ini (email: server SMTP; WhatsApp: penyedia). Hubungi operator.",
+    "Kanal ini belum diatur di server (email: SMTP; WhatsApp: penyedia). Hubungi admin sistem.",
   CHANNEL_SEND_FAILED:
-    "Server email menolak atau tidak dapat dihubungi. Rinciannya ada di log server; hubungi operator.",
+    "Server email menolak atau tidak dapat dihubungi. Rinciannya ada di log server. Hubungi admin sistem.",
   // What a driver meets when the kernet's phone or the office got there first.
   DROP_ALREADY_CLOSED:
     "Surat jalan ini sudah ditutup, mungkin dari ponsel kernet atau oleh kantor. Muat ulang rute Anda.",
@@ -249,7 +252,9 @@ export function describeFailure(error: Error): string {
     return error.message;
   }
   const fields = error.violations
-    .map((v) => (v.message ? `${v.field}: ${v.message}` : v.field))
+    // The message names the field in Indonesian; `field` is the wire key
+    // ("owner_name"), shown only when there is nothing else.
+    .map((v) => v.message || v.field)
     .join(" · ");
   return `${error.message}: ${fields}`;
 }

@@ -164,7 +164,7 @@ export function AssetsPage() {
       {tab === "daftar" && (
         <Panel>
           <PanelHeader
-            title="Register aset"
+            title="Daftar aset"
             hint={`${assets.data?.length ?? 0} aset`}
             actions={
               <CanAccess permission={PERMISSIONS.ASSETS_CREATE}>
@@ -193,8 +193,8 @@ export function AssetsPage() {
       {tab === "penyusutan" && (
         <Panel>
           <PanelHeader
-            title="Run penyusutan"
-            hint={`${runs.data?.length ?? 0} run`}
+            title="Riwayat penyusutan"
+            hint={`${runs.data?.length ?? 0} periode`}
             actions={
               <CanAccess permission={PERMISSIONS.DEPRECIATION_RUNS_CREATE}>
                 <Button onClick={() => setRunDialogOpen(true)}>
@@ -222,7 +222,7 @@ export function AssetsPage() {
                       {run.status === "posted" && latestPosted?.id === run.id && (
                         <CanAccess permissions={[PERMISSIONS.DEPRECIATION_RUNS_UPDATE, PERMISSIONS.VOID_REQUESTS_CREATE]} requireAll>
                           <Button
-                            variant="ghost" size="icon-xs" aria-label={`Ajukan pembatalan run ${run.period}`}
+                            variant="ghost" size="icon-xs" aria-label={`Ajukan pembatalan penyusutan ${run.period}`}
                             className="hover:bg-rust-soft hover:text-rust-ink"
                             onClick={() => setVoidTarget(run)}
                           >
@@ -269,12 +269,12 @@ export function AssetsPage() {
                   {row.ledgerAccounts.length > 0 && (
                     <p className="mt-0.5 text-2xs text-ink-muted">
                       Akun {row.ledgerAccounts.join(", ")}
-                      {row.assetClasses.length > 1 && " — digabung karena memakai akun yang sama"}
+                      {row.assetClasses.length > 1 && " (digabung karena memakai akun yang sama)"}
                     </p>
                   )}
                   <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <div>
-                      <p className="text-2xs text-ink-muted">Harga perolehan (register)</p>
+                      <p className="text-2xs text-ink-muted">Harga perolehan (daftar aset)</p>
                       <p className="data mt-0.5 text-sm text-ink">{formatRupiah(row.registerCost)}</p>
                     </div>
                     <div>
@@ -289,7 +289,7 @@ export function AssetsPage() {
                     </div>
                     <div />
                     <div>
-                      <p className="text-2xs text-ink-muted">Akumulasi (register)</p>
+                      <p className="text-2xs text-ink-muted">Akumulasi (daftar aset)</p>
                       <p className="data mt-0.5 text-sm text-ink">{formatRupiah(row.registerAccumulated)}</p>
                     </div>
                     <div>

@@ -20,7 +20,7 @@ const OPTIONS: { value: SettlementTarget; label: string; hint: string }[] = [
   {
     value: "customer_deposit",
     label: "Dari Hutang Titipan",
-    hint: "Setoran pangkalan sudah dicatat sebagai titipan saat rekening koran diimpor; saat berangkat hanya dipindah ke piutang, tanpa menyentuh bank lagi.",
+    hint: "Setoran pangkalan sudah dicatat sebagai titipan saat rekening koran diimpor; saat berangkat hanya dipindah ke piutang, tidak dicatat ke bank lagi.",
   },
 ];
 

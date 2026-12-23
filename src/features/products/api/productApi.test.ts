@@ -250,12 +250,13 @@ describe("writing", () => {
     expect(send.mock.calls[0][2].category).toBe("non_subsidi");
   });
 
-  it("reads the version before updating and sends it back", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(wire({ version: 4 }));
     send.mockResolvedValue(wire({ version: 5 }));
 
     await productApiHttp.createOrUpdateProduct({
       id: ID,
+      version: 3,
       kode: "LPG-003",
       nama: "LPG 3 Kg Subsidi",
       ukuran: "3 kg",
@@ -265,7 +266,7 @@ describe("writing", () => {
     const [method, path, body] = send.mock.calls[0];
     expect(method).toBe("put");
     expect(path).toBe(`/products/${ID}`);
-    expect(body.version).toBe(4);
+    expect(body.version).toBe(3);
   });
 
   // Regression 2026-11-02: the list said "Stok belum tersedia" for everyone
@@ -345,6 +346,25 @@ describe("writing", () => {
       });
 
       expect(send.mock.calls[0][2].cogs_account_id).toBe(LEAF_ID);
+    });
+
+    // A manager may edit products but not read the chart: looking up the
+    // account APAR already had refused every save with a 403.
+    it("does not read the chart for an account that did not change", async () => {
+      stubChartOfAccounts();
+      const readOther = getOne.getMockImplementation()!;
+      getOne.mockImplementation((path: string) =>
+        path === "/products/p1"
+          ? Promise.resolve(wire({ product_kind: "accessory", inventory_account_code: "5-4100" }))
+          : readOther(path));
+      send.mockResolvedValue(wire());
+      await productApiHttp.createOrUpdateProduct({ id: "p1", version: 1, nama: "APAR", productKind: "accessory", inventoryAccountCode: "5-4100", revenueAccountCode: "" });
+      expect(getList).not.toHaveBeenCalled();
+      expect(send.mock.calls[0][2].inventory_account_id).toBeUndefined();
+
+      send.mockClear();
+      await productApiHttp.createOrUpdateProduct({ id: "p1", version: 1, nama: "APAR", productKind: "accessory", inventoryAccountCode: "5-4100", cogsAccountCode: "5-4100" });
+      expect(send.mock.calls[0][2]).toMatchObject({ cogs_account_id: LEAF_ID });
     });
 
     it("refuses a parent/grouping account's code", async () => {

@@ -28,7 +28,7 @@ function lane(driverId: string, ...stages: StopStage[]): DispatchLane {
 describe("the board's order", () => {
   it("takes a truck's state from its most urgent stop", () => {
     expect(laneStage(lane("a", "Selesai", "Tertunda", "Proses"))).toBe("Tertunda");
-    expect(laneStage(lane("b", "Selesai", "Antrian"))).toBe("Antrian");
+    expect(laneStage(lane("b", "Selesai", "Antrean"))).toBe("Antrean");
     expect(laneStage(lane("c", "Selesai"))).toBe("Selesai");
   });
 
@@ -37,7 +37,7 @@ describe("the board's order", () => {
       lane("done", "Selesai"),
       lane("road-1", "Proses"),
       lane("failed", "Selesai", "Tertunda"),
-      lane("waiting", "Antrian"),
+      lane("waiting", "Antrean"),
       lane("road-2", "Proses"),
     ]);
     expect(ordered.map((l) => l.driverId)).toEqual(["failed", "road-1", "road-2", "waiting", "done"]);
@@ -46,7 +46,7 @@ describe("the board's order", () => {
 
 describe("folding a large fleet", () => {
   it("draws a normal day whole", () => {
-    const split = splitLanes([lane("ishak", "Proses"), lane("ary", "Antrian")], false);
+    const split = splitLanes([lane("ishak", "Proses"), lane("ary", "Antrean")], false);
     expect(split.folds).toBe(false);
     expect(split.shown).toHaveLength(2);
   });
@@ -59,7 +59,7 @@ describe("folding a large fleet", () => {
   it("folds the rest, and what is shown plus what is counted is every truck", () => {
     const lanes = [
       ...Array.from({ length: 40 }, (_, i) => lane(`done${i}`, "Selesai")),
-      ...Array.from({ length: 6 }, (_, i) => lane(`wait${i}`, "Antrian")),
+      ...Array.from({ length: 6 }, (_, i) => lane(`wait${i}`, "Antrean")),
       ...Array.from({ length: 5 }, (_, i) => lane(`road${i}`, "Proses")),
       lane("failed", "Tertunda"),
     ];
@@ -68,7 +68,7 @@ describe("folding a large fleet", () => {
     expect(split.shown.map((l) => l.driverId)).toEqual(["failed", "road0", "road1", "road2", "road3", "road4"]);
     expect(split.shown.length + split.hidden.length).toBe(lanes.length);
     expect(split.hiddenByStage).toEqual([
-      { stage: "Antrian", count: 6 },
+      { stage: "Antrean", count: 6 },
       { stage: "Selesai", count: 40 },
     ]);
   });

@@ -180,7 +180,7 @@ export function ExpensePage() {
       <PageHeader
         eyebrow="Keuangan"
         title="Pengeluaran & Kas Kecil"
-        description="Catat biaya operasional. Persetujuan memposting debit biaya per kategori dan kredit kas atau bank dalam satu transaksi."
+        description="Catat biaya operasional. Saat disetujui, biaya didebit per kategori dan kas atau bank dikredit dalam satu transaksi."
         actions={<CanAccess permission={PERMISSIONS.EXPENSES_CREATE}><Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-3.5 w-3.5" />Catat pengeluaran</Button></CanAccess>}
         meta={<span className="text-xs text-ink-muted"><span className="data">{pending.data?.length ?? "–"}</span> menunggu persetujuan senilai <span className="data font-semibold text-ink">{formatRupiah(pendingTotal)}</span></span>}
       />
@@ -227,7 +227,7 @@ export function ExpensePage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Setujui {approving?.expenseNumber}?</DialogTitle>
-            <DialogDescription>Persetujuan langsung memposting jurnal; koreksi sesudahnya lewat pembatalan. Pilih penyetuju kedua bila nilainya melewati batas yang ditetapkan perusahaan.</DialogDescription>
+            <DialogDescription>Jurnalnya langsung diposting saat disetujui; koreksi sesudahnya lewat pembatalan. Pilih penyetuju kedua bila nilainya melewati batas yang ditetapkan perusahaan.</DialogDescription>
           </DialogHeader>
           <Field label="Penyetuju kedua" htmlFor="expense-second-approver" hint="Wajib bila nilainya melewati batas yang ditetapkan perusahaan.">
             <SelectInput id="expense-second-approver" value={secondApproverId} onChange={(event) => setSecondApproverId(event.target.value)}>
@@ -245,7 +245,7 @@ export function ExpensePage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Tolak {rejecting?.expenseNumber}?</DialogTitle>
-            <DialogDescription>Pengeluaran yang ditolak tidak memposting jurnal.</DialogDescription>
+            <DialogDescription>Pengeluaran yang ditolak tidak dijurnal.</DialogDescription>
           </DialogHeader>
           <Field label="Alasan" htmlFor="expense-reason" required><TextareaInput id="expense-reason" value={reason} onChange={(event) => setReason(event.target.value)} /></Field>
           <DialogFooter>

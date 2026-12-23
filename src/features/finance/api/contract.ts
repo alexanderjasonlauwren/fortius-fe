@@ -402,6 +402,9 @@ export interface FinanceApi {
   /** Adds a plain sub-account to the chart -- never a system account, which
    *  only the starting chart (or an upgrade) can create. */
   createAccount(input: CreateAccountInput): Promise<void>;
+  updateAccount(input: UpdateAccountInput): Promise<void>;
+  /** Refused for a system account and for one still in use. */
+  deleteAccount(id: string): Promise<void>;
   /** Brings this tenant's chart of accounts and statement layouts up to the
    *  current chart-v2 seed (financial-statements plan, phase P1). dryRun
    *  defaults true: preview before writing. Only ever adds. */
@@ -410,6 +413,17 @@ export interface FinanceApi {
    *  place: renames, merges with one reclass journal, retires, then adds
    *  what is missing. dryRun defaults true; any conflict refuses the apply. */
   remapChart(dryRun?: boolean): Promise<ChartRemapResult>;
+}
+
+/** What may change on an account. Its type and parent never do: both would
+ *  move figures already reported. */
+export interface UpdateAccountInput {
+  id: string;
+  versi: number;
+  kode: string;
+  nama: string;
+  deskripsi: string;
+  aktif: boolean;
 }
 
 export interface CreateAccountInput {

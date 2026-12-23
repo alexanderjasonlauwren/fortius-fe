@@ -70,7 +70,7 @@ export function OcrPage() {
           ) : <span className="w-6" />}
           <span>
             <span className="block text-xs font-medium">
-              {row.merchantName || (isInFlight(row) ? "Sedang dibaca…" : "Merchant belum diisi")}
+              {row.merchantName || (isInFlight(row) ? "Sedang dibaca…" : "Penerima belum diisi")}
             </span>
             <span className="data text-2xs text-ink-muted">{row.fileName ?? "—"}{row.hasFile ? "" : " · tanpa berkas"}</span>
           </span>
@@ -139,11 +139,11 @@ export function OcrPage() {
       />
       <Panel>
         <PanelHeader
-          title="Antrian bukti"
+          title="Antrean bukti"
           hint={`${waiting} menunggu keputusan`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <SearchInput value={search} onChange={setSearch} placeholder="Merchant atau nama berkas" className="w-64" />
+              <SearchInput value={search} onChange={setSearch} placeholder="Nama penerima atau nama berkas" className="w-64" />
               <SelectInput aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as ReceiptStatus | "Semua")}>
                 <option value="Semua">Semua status</option>
                 {Object.entries(RECEIPT_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

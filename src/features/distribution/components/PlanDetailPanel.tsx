@@ -75,6 +75,8 @@ interface PlanDetailPanelProps {
    * confirmed and a real trip exists to name.
    */
   onDispatchTrip?: (tripId: string, rows: PlanRow[]) => void;
+  /** Pengaturan's usual rit per sopir. Above it a rit is noted, never refused. */
+  usualTripsPerDriver?: number;
   /** The trip currently mid-dispatch, so only its own button shows pending. */
   dispatchingTripId?: string | null;
 }
@@ -82,13 +84,15 @@ interface PlanDetailPanelProps {
 /** A stop that has not been persisted yet gets a temporary id. */
 let tempSeq = 0;
 
-/**
- * How many depot cycles one driver may be given by hand.
- *
- * Matches the planner's own ceiling, so a board typed manually and a board
- * accepted from a suggestion can express the same days.
- */
-const MAX_TRIP = 3;
+/** The rit choices always offered; more appear as a plan uses them. */
+const BASE_TRIPS = 3;
+
+/** Rit numbers to choose from: always one more than the plan already uses, so
+ *  a heavy day is never stopped by the list. */
+function tripChoices(rows: PlanRow[]): number[] {
+  const highest = Math.max(0, ...rows.map((r) => r.tripNo ?? 0));
+  return Array.from({ length: Math.max(BASE_TRIPS, highest + 1) }, (_, i) => i + 1);
+}
 
 interface TripGroup {
   key: string;
@@ -131,18 +135,26 @@ function tripOf(row: PlanRow): number {
 }
 
 /**
- * The kernet already riding a run, for a stop that joins it.
+ * The kernet and departure of a run, for a stop that joins it.
  *
- * A run has one kernet, stamped on each of its rows like the truck. A stop
+ * A run has one of each, stamped on its rows like the truck. A run nobody has
+ * planned a departure for has none: keeping the old rit's time showed two rit
+ * of one sopir leaving at the same minute. A stop
  * moved onto a run takes that run's kernet rather than carrying its old one
  * over -- otherwise the run's rows disagree and which kernet is saved depends
  * on row order.
  */
-function kernetOfRun(rows: PlanRow[], driverId: string, tripNo: number, except: Set<string>) {
+function crewOfRun(rows: PlanRow[], driverId: string, tripNo: number, except: Set<string>) {
   const rider = rows.find(
     (r) => !except.has(r.id) && r.driverId === driverId && tripOf(r) === tripNo,
   );
-  return { kernetId: rider?.kernetId ?? null, kernet: rider?.kernet };
+  return {
+    kernetId: rider?.kernetId ?? null,
+    kernet: rider?.kernet,
+    berangkat: rider?.berangkat ?? null,
+    // The arrival estimate belonged to the old rit too.
+    jamPengiriman: "—",
+  };
 }
 
 function groupIntoTrips(
@@ -227,6 +239,7 @@ export function PlanDetailPanel({
   isSaving,
   isConfirming,
   onDispatchTrip,
+  usualTripsPerDriver = 2,
   dispatchingTripId,
 }: PlanDetailPanelProps) {
   // Server state wins whenever the selected plan or its saved rows change.
@@ -299,6 +312,7 @@ export function PlanDetailPanel({
   }, [trips]);
 
   const overloaded = trips.filter((t) => t.muatan > t.kapasitas);
+  const tripNumbers = tripChoices(draft);
   const unassigned = draft.filter((r) => !r.driverId);
   // A line with no product cannot be priced, so it cannot be invoiced either.
   const tanpaProduk = draft.filter((r) => r.lines.some((l) => !l.productId));
@@ -372,8 +386,8 @@ export function PlanDetailPanel({
           Object.assign(
             next,
             next.driverId
-              ? kernetOfRun(prev, next.driverId, tripOf(next), new Set([id]))
-              : { kernetId: null, kernet: undefined },
+              ? crewOfRun(prev, next.driverId, tripOf(next), new Set([id]))
+              : { kernetId: null, kernet: undefined, berangkat: null, jamPengiriman: "—" },
           );
         }
         return next;
@@ -437,7 +451,6 @@ export function PlanDetailPanel({
     const next = outletOptions.find((p) => !used.has(p.id));
     if (!next) return;
     tempSeq += 1;
-    const hour = Math.min(17, 7 + draft.length);
     // The SA this plan draws on, first -- not the whole catalogue's
     // alphabetically-first entry, which has nothing to do with what this
     // agreement was actually imported for.
@@ -456,7 +469,7 @@ export function PlanDetailPanel({
         driverId: null,
         driver: "Belum ditetapkan",
         tripNo: null,
-        jamPengiriman: `${String(hour).padStart(2, "0")}:00`,
+        jamPengiriman: "—",
         statusBayar: "Lunas",
         sisaKuotaOutlet: 0,
         piutang: 0,
@@ -485,7 +498,6 @@ export function PlanDetailPanel({
   );
   const [bulkDriverId, setBulkDriverId] = useState("");
   const [bulkTripNo, setBulkTripNo] = useState("1");
-  const [bulkJam, setBulkJam] = useState("");
 
   const toggleSelected = (id: string, checked: boolean) => {
     setSelected((prev) => {
@@ -518,21 +530,13 @@ export function PlanDetailPanel({
               // Same reasoning as `patchRow`: a bulk move onto a (possibly new)
               // run cannot keep the old position without risking a collision.
               urutan: null,
-              ...kernetOfRun(prev, bulkDriverId, tripNo, selected),
+              ...crewOfRun(prev, bulkDriverId, tripNo, selected),
             }
           : r,
       ),
     );
     setDirty(true);
     clearSelection();
-  };
-
-  const applyBulkJam = () => {
-    if (!bulkJam || selected.size === 0) return;
-    setDraft((prev) =>
-      prev.map((r) => (selected.has(r.id) ? { ...r, jamPengiriman: bulkJam } : r)),
-    );
-    setDirty(true);
   };
 
   const bulkRemove = () => {
@@ -590,7 +594,7 @@ export function PlanDetailPanel({
                       ? `Tambahkan ${outletLabel()} terlebih dahulu`
                       : dirty
                         ? "Simpan draf dulu. Usulan disusun dari titik singgah yang sudah tersimpan"
-                        : "Susun usulan trip; belum tersimpan sampai Anda menekan Simpan."
+                        : "Susun usulan rit. Belum tersimpan sampai Anda menekan Simpan."
                   }
                 >
                   <Route className="h-3.5 w-3.5" />
@@ -622,12 +626,12 @@ export function PlanDetailPanel({
                     }
                     title={
                       sourceBlocked
-                        ? "Sumber SIM3LON belum siap ditinjau; perbaiki sumber sebelum konfirmasi"
+                        ? "Data SIM3LON belum siap ditinjau. Perbaiki datanya sebelum konfirmasi"
                         : dirty
                         ? "Simpan draf terlebih dahulu"
                         : adaHambatan
                           ? "Selesaikan hambatan di atas sebelum konfirmasi"
-                          : "Kunci rencana dan serahkan ke dispatch"
+                          : "Kunci rencana agar ritnya bisa diberangkatkan"
                     }
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -704,7 +708,7 @@ export function PlanDetailPanel({
                 // Matched by substring rather than exact equality: the point is
                 // to offer the fix for the one reason a person can act on from
                 // here, not to fail silently the day the copy is reworded.
-                const noCoordinates = u.alasan.toLowerCase().includes("coordinates");
+                const noCoordinates = u.alasan.toLowerCase().includes("koordinat");
                 return (
                   <li key={u.outletId} className="flex items-baseline gap-2 text-xs">
                     <TriangleAlert className="h-3 w-3 shrink-0 translate-y-0.5 text-rust-ink" />
@@ -712,7 +716,7 @@ export function PlanDetailPanel({
                     <span className="data text-2xs text-ink-muted">
                       {formatNumber(u.jumlahUnit)} {unitLabel()}
                     </span>
-                    <span className="text-ink-muted">— {u.alasan}</span>
+                    <span className="text-ink-muted">{u.alasan}</span>
                     {noCoordinates && (
                       // The path segment is always the literal "outlet", not
                       // this tenant's word for it: the router's routes are
@@ -822,7 +826,7 @@ export function PlanDetailPanel({
             value={bulkTripNo}
             onChange={(e) => setBulkTripNo(e.target.value)}
           >
-            {Array.from({ length: MAX_TRIP }, (_, i) => i + 1).map((n) => (
+            {tripNumbers.map((n) => (
               <option key={n} value={n}>
                 Rit {n}
               </option>
@@ -835,20 +839,6 @@ export function PlanDetailPanel({
             onClick={applyBulkDriver}
           >
             Tetapkan
-          </Button>
-
-          <span className="mx-1 h-4 w-px bg-line" aria-hidden />
-
-          <TextInput
-            type="time"
-            mono
-            aria-label="Jam pengiriman untuk titik terpilih"
-            className="h-8 w-28 py-1.5 text-xs"
-            value={bulkJam}
-            onChange={(e) => setBulkJam(e.target.value)}
-          />
-          <Button size="sm" variant="outline" disabled={!bulkJam} onClick={applyBulkJam}>
-            Atur jam
           </Button>
 
           <span className="mx-1 h-4 w-px bg-line" aria-hidden />
@@ -932,6 +922,7 @@ export function PlanDetailPanel({
                   <TripHeader
                     trip={trip}
                     colSpan={editable ? 7 : 5}
+                    usualTripsPerDriver={usualTripsPerDriver}
                     editable={editable}
                     editableCrew={crewEditable}
                     vehicleOptions={vehicleOptions}
@@ -954,6 +945,7 @@ export function PlanDetailPanel({
                       over={trip.muatan > trip.kapasitas}
                       driverOptions={driverOptions}
                       productOptions={productOptions}
+                      tripNumbers={tripNumbers}
                       patchRow={patchRow}
                       patchLines={patchLines}
                       removeRow={removeRow}
@@ -992,6 +984,7 @@ export function PlanDetailPanel({
                       over={false}
                       driverOptions={driverOptions}
                       productOptions={productOptions}
+                      tripNumbers={tripNumbers}
                       patchRow={patchRow}
                       patchLines={patchLines}
                       removeRow={removeRow}
@@ -1019,7 +1012,7 @@ export function PlanDetailPanel({
               ? "Alokasi mengikuti SIM3LON; kuantitas tidak diedit manual. Atur armada dan rute sebelum konfirmasi."
               : plan.status === "Batal"
               ? "Rencana dibatalkan. Kuota sudah dikembalikan ke SA."
-              : `Dikonfirmasi oleh ${plan.dikonfirmasiOleh ?? "—"}. Titik singgah tidak dapat diubah di sini; surat jalan diterbitkan saat trip diberangkatkan.`}
+              : `Dikonfirmasi oleh ${plan.dikonfirmasiOleh ?? "—"}. Titik singgah tidak dapat diubah di sini; surat jalan terbit saat rit berangkat.`}
           </p>
         )}
         {dirty && editable && (
@@ -1210,6 +1203,7 @@ function StopRow({
   over,
   driverOptions,
   productOptions,
+  tripNumbers,
   patchRow,
   patchLines,
   removeRow,
@@ -1229,6 +1223,7 @@ function StopRow({
   over: boolean;
   driverOptions: DriverOption[];
   productOptions: { id: string; label: string; satuan: string }[];
+  tripNumbers: number[];
   patchRow: (id: string, patch: Partial<PlanRow>) => void;
   patchLines: (id: string, lines: PlanRow["lines"]) => void;
   removeRow: (id: string) => void;
@@ -1364,7 +1359,7 @@ function StopRow({
                   invalid={over}
                   onChange={(e) => patchRow(row.id, { tripNo: Number(e.target.value) })}
                 >
-                  {Array.from({ length: MAX_TRIP }, (_, i) => i + 1).map((n) => (
+                  {tripNumbers.map((n) => (
                     <option key={n} value={n}>
                       Rit {n}
                     </option>
@@ -1441,6 +1436,7 @@ function StopRow({
 function TripHeader({
   trip,
   colSpan,
+  usualTripsPerDriver,
   editable,
   editableCrew = editable,
   vehicleOptions,
@@ -1453,6 +1449,7 @@ function TripHeader({
 }: {
   trip: TripGroup;
   colSpan: number;
+  usualTripsPerDriver: number;
   editable: boolean;
   /** Whether the truck may be changed: needs the assign permission too. */
   editableCrew?: boolean;
@@ -1491,6 +1488,12 @@ function TripHeader({
           {trip.berangkat && (
             <span className="data text-2xs text-ink-muted">
               Berangkat ± {trip.berangkat}
+            </span>
+          )}
+          {/* A note, never a refusal: SIM3LON decides what must go out. */}
+          {trip.tripNo > usualTripsPerDriver && (
+            <span className="text-2xs text-signal-ink">
+              Lebih dari {usualTripsPerDriver} rit untuk sopir ini
             </span>
           )}
 

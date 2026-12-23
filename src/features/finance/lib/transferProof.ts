@@ -80,7 +80,7 @@ export function proofNotices(proof: ReceiptExtraction): ProofNotice[] {
   if (transfer?.outlet?.matchedBy === "name") {
     notices.push({
       tone: "warn",
-      text: `Pangkalan ${transfer.outlet.name} ditebak dari nama pengirim${transfer.senderName ? ` (${transfer.senderName})` : ""}. Pastikan benar sebelum mencatat.`,
+      text: `Pangkalan ${transfer.outlet.name} diperkirakan dari nama pengirim${transfer.senderName ? ` (${transfer.senderName})` : ""}. Pastikan benar sebelum mencatat.`,
     });
   }
   // A BNI Agen46 receipt says how many tabung, for which day: hold it

@@ -94,6 +94,8 @@ export interface BranchEntity {
   /** The branch loaded at login when none is specified. */
   utama: boolean;
   aktif: boolean;
+  /** The row's version, sent back with an edit so a concurrent one is refused. */
+  versi?: number;
   /**
    * core.branches.planning_start_date: the first date this branch plans in
    * the system. Earlier SIM3LON days are the Base quota's opening balance.
@@ -114,6 +116,8 @@ export type OutletStatus = "Aktif" | "Nonaktif" | "Ditangguhkan";
 
 export interface OutletEntity extends Scoped {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   kode: string;
   nama: string;
   alamat: string;
@@ -174,6 +178,8 @@ export type DriverStatusEntity =
  */
 export interface DriverEntity extends Scoped {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   /**
    * The depot's own reference, DRV-0001. Required by the service and unique
    * per tenant — it is what a dispatcher writes on paper and reads back.
@@ -215,6 +221,8 @@ export type VehicleStatusEntity = "Aktif" | "Perawatan" | "Nonaktif";
  */
 export interface VehicleEntity extends Scoped {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   plat: string;
   /** Make and model, as the depot says it: "Isuzu Elf NMR". */
   armada: string;
@@ -282,7 +290,7 @@ export interface InvoiceLine {
   subtotal: number;
 }
 
-export type DeliveryStatus = "Antrian" | "Proses" | "Selesai" | "Tertunda";
+export type DeliveryStatus = "Antrean" | "Proses" | "Selesai" | "Tertunda";
 
 /* ── transportation claims ─────────────────────────────────────────────── */
 
@@ -469,6 +477,9 @@ export interface AccountEntity {
    */
   kontrol?: boolean;
   aktif: boolean;
+  deskripsi?: string;
+  /** The row's version, sent back with an edit so a concurrent one is refused. */
+  versi?: number;
 }
 
 export type JournalSourceType =
@@ -531,6 +542,8 @@ export type UserStatusEntity = "Aktif" | "Nonaktif";
 
 export interface UserEntity {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   nama: string;
   email: string;
   role: "admin" | "manager" | "finance" | "staff" | "viewer" | "driver";
@@ -559,6 +572,8 @@ export interface UserEntity {
 
 export interface ProductEntity {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   kode: string;
   nama: string;
   /** Category code from the tenant's business type (GET /products/categories). */
@@ -655,6 +670,8 @@ export interface SupplierEntity {
 /** An account outlets transfer into. Finance reconciles against these. */
 export interface BankAccountEntity {
   id: ID;
+  /** The row version this was read at; a save sends it back so it cannot undo a newer edit. */
+  version?: number;
   bank: BankNameEntity;
   nomorRekening: string;
   atasNama: string;
@@ -747,10 +764,23 @@ export interface OperationsEntity {
   radiusGeofenceMeter: number;
   /** Days the agency dispatches, 0 = Sunday. */
   hariKerja: number[];
-  /** Minutes budgeted per stop — drives the width of a block on the rail. */
-  durasiSinggahMenit: number;
-  /** How many days ahead a plan may be created. */
-  leadTimeHari: number;
+  /**
+   * The rest are null when nobody has set them. Each has a real effect, so an
+   * invented value in the form would be saved as a decision along with
+   * whatever else was changed.
+   */
+  /** Minutes per stop in the suggested schedule. Null: 15. */
+  durasiSinggahMenit: number | null;
+  /** How many days ahead a plan may be created. Null: no limit. */
+  leadTimeHari: number | null;
+  /** HH:MM the first run leaves. Null: opening time. */
+  jamBerangkat: string | null;
+  /** km/h used to estimate arrivals. Null: 25. */
+  kecepatanKmJam: number | null;
+  /** Runs one driver may be suggested in a day. Null: 2. */
+  maksRitPerSopir: number | null;
+  /** HH:MM by which a day's payment must arrive. Null: not checked. */
+  batasPembayaran: string | null;
 }
 
 /* ── notification rules ────────────────────────────────────────────────── */
@@ -875,8 +905,8 @@ export interface SettingsEntity {
    * silently undoing it.
    */
   profilVersi?: number;
-  jamOperasionalMulai: string;
-  jamOperasionalSelesai: string;
+  /** The settings row the form was read at; see profilVersi. */
+  pengaturanVersi?: number;
   /** The tenant's own vocabulary. See `LexiconEntity`. */
   istilah: LexiconEntity;
   targetHarian: number;

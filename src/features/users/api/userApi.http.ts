@@ -93,6 +93,7 @@ function toDomain(row: UserResponse): UserEntity {
 
   return {
     id: row.id,
+    version: row.version,
     nama: row.full_name,
     email: row.email ?? "",
     role: primaryRole as UserRole as UserEntity["role"],
@@ -139,24 +140,32 @@ export async function createOrUpdateUser(
   input: Partial<UserEntity> & { id?: string; password?: string },
 ): Promise<UserEntity> {
   const body = {
-    username: input.email?.split("@")[0] ?? input.nama,
     full_name: input.nama,
-    email: input.email,
+    // Crew accounts have none. The server reads absent as unchanged.
+    email: input.email?.trim() || undefined,
     phone: input.telepon || undefined,
   };
 
   if (input.id) {
-    // Read first for the version. The server refuses a write whose version does
-    // not match the row, so a form opened five minutes ago cannot silently
-    // overwrite someone else's edit — it gets 409 STALE_VERSION instead.
-    const current = await getOne<UserResponse>(`/users/${input.id}`);
+    // The version the form opened with. The server refuses one that has moved
+    // on, so a form opened five minutes ago cannot silently overwrite someone
+    // else's edit. Reading it again here defeated that.
+    //
+    // No username: it is the login name, and this form does not show it.
+    // Deriving it from the email renamed ary.nurfianto to "ary" on any save.
     const updated = await send<UserResponse>("put", `/users/${input.id}`, {
       ...body,
-      version: current.version,
+      version: input.version,
     });
     return toDomain(updated);
   }
-  return toDomain(await send<UserResponse>("post", "/users", { ...body, password: input.password }));
+  return toDomain(
+    await send<UserResponse>("post", "/users", {
+      ...body,
+      username: input.email?.trim().split("@")[0] || input.nama,
+      password: input.password,
+    }),
+  );
 }
 
 interface RoleWire {

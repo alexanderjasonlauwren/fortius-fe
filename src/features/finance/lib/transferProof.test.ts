@@ -116,6 +116,6 @@ describe("a BNI Agen46 receipt against the plan", () => {
 
   it("asks the cashier to confirm a pangkalan guessed from the sender's name", () => {
     const p = proof({ transfer: { bank: "BCA", senderName: "BUDI SANTOSO", outlet: { id: OUTLET, name: "Warung Budi", matchedBy: "name" } } });
-    expect(texts(p)[0]).toContain("ditebak dari nama pengirim (BUDI SANTOSO)");
+    expect(texts(p)[0]).toContain("diperkirakan dari nama pengirim (BUDI SANTOSO)");
   });
 });

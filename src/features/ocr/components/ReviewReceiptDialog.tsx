@@ -213,7 +213,7 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
               <p className="col-span-2 text-xs text-ink-muted">Catatan pemeriksaan sebelumnya: {receipt.note}</p>
             )}
 
-            <Field className="col-span-2" label={transfer ? "Penerima" : "Merchant"} htmlFor="ocr-merchant">
+            <Field className="col-span-2" label="Penerima" htmlFor="ocr-merchant">
               <TextInput id="ocr-merchant" maxLength={255} value={form.merchantName}
                 onChange={(e) => set({ merchantName: e.target.value })} placeholder={transfer ? "Nama penerima" : "SPBU 44.501.02"} />
             </Field>
@@ -246,7 +246,7 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
                 <Field label="Kategori" htmlFor="ocr-category" required
                   hint={receipt.suggestedExpenseCategory && category === receipt.suggestedExpenseCategory && !receipt.category ? "Usulan mesin OCR" : undefined}>
                   <SelectInput id="ocr-category" value={category} onChange={(e) => set({ category: e.target.value })}>
-                    <option value="">— Pilih —</option>
+                    <option value="">Pilih</option>
                     {groups.map(([group, cats]) => (
                       <optgroup key={group} label={group}>
                         {cats.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}

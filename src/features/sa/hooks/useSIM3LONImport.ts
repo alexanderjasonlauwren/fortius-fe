@@ -160,7 +160,7 @@ export function useSIM3LONImport() {
       setReconciliation(null);
       setReviewNotice(
         originScope && sameScope(scopeKey(), originScope)
-          ? "Sumber atau rencana berubah setelah ditinjau. Muat ulang rekonsiliasi, periksa perubahan terbaru, lalu terima kembali."
+          ? "Data SIM3LON atau rencananya berubah setelah ditinjau. Tekan Muat ulang rekonsiliasi, periksa perubahannya, lalu terapkan lagi."
           : "Perusahaan yang aktif berganti setelah diperiksa. Pindah kembali ke perusahaan semula, lalu muat ulang perbandingannya.",
       );
     },

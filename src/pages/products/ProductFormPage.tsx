@@ -1,3 +1,4 @@
+import { holds } from "@/features/rbac/holds";
 import { scopeKey } from "@/lib/scope";
 import { TransportTariffPanel } from "@/features/products/components/TransportTariffPanel";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
@@ -23,6 +24,7 @@ import { formatPercentId, formatRupiah } from "@/lib/format";
 import { useResettableState } from "@/hooks/useResettableState";
 
 interface FormState {
+  version?: number;
   kode: string;
   nama: string;
   ukuran: string;
@@ -74,7 +76,7 @@ export function ProductFormPage() {
     queryFn: () => getProductDetail(id!),
     enabled: isEdit,
   });
-  const accounts = useQuery({ queryKey: [...scopeKey(), "chart-of-accounts"], queryFn: getChartOfAccounts });
+  const accounts = useQuery({ queryKey: [...scopeKey(), "chart-of-accounts"], queryFn: getChartOfAccounts, enabled: holds(PERMISSIONS.ACCOUNTS_VIEW) });
   // Units are global (a kilogram does not vary by agency): no scope key.
   const units = useQuery({ queryKey: ["product-units"], queryFn: getUnits, staleTime: Infinity });
   // Categories belong to the tenant's business type, so the key is scoped.
@@ -88,6 +90,7 @@ export function ProductFormPage() {
     const p = detail.data;
     if (!p) return EMPTY;
     return {
+      version: p.version,
       kode: p.kode,
       nama: p.nama,
       ukuran: p.ukuran,
@@ -129,8 +132,17 @@ export function ProductFormPage() {
     const next: typeof errors = {};
     if (!form.nama.trim()) next.nama = "Nama produk wajib diisi.";
     if (!form.kategori) next.kategori = "Pilih kategori produk.";
-    if (form.hargaJual <= 0) next.hargaJual = "Harga jual harus lebih dari nol.";
-    if (form.hargaBeli > form.hargaJual)
+    // A price is a dated row the server keeps, so one that is set can be
+    // replaced but not cleared: saving 0 over it changed nothing and said
+    // "tersimpan". Without one, 0 means "belum ada harga", which is normal for
+    // equipment that is never sold; a new commodity has to have a price.
+    const sellWas = detail.data?.hargaJual ?? 0;
+    const costWas = detail.data?.hargaBeli ?? 0;
+    if (form.hargaJual < 0 || (form.hargaJual === 0 && (sellWas > 0 || (!isEdit && form.productKind === "commodity"))))
+      next.hargaJual = "Harga jual harus lebih dari nol.";
+    if (form.hargaBeli < 0 || (form.hargaBeli === 0 && costWas > 0))
+      next.hargaBeli = "Harga beli harus lebih dari nol.";
+    else if (form.hargaJual > 0 && form.hargaBeli > form.hargaJual)
       next.hargaBeli = "Harga beli melebihi harga jual, jadi marginnya negatif.";
     if (form.productKind === "container" && !form.inventoryAccountCode)
       next.inventoryAccountCode = "Tabung kosong perlu akun persediaannya sendiri (113.01), bukan Persediaan Isi Gas.";
@@ -158,10 +170,10 @@ export function ProductFormPage() {
       <PageHeader
         eyebrow="Data induk"
         title={isEdit ? `Ubah ${detail.data?.nama ?? "produk"}` : "Tambah produk"}
-        description="Harga jual dipakai untuk menghitung nilai tagihan. Jumlah stok belum dicatat per produk; stok minimum tetap dapat diubah di sini."
+        description="Harga jual dipakai untuk menghitung nilai tagihan. Jumlah stoknya dicatat di menu Persediaan."
       />
 
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Panel className="lg:col-span-2">
             <PanelHeader title="Identitas produk" />
@@ -207,7 +219,7 @@ export function ProductFormPage() {
 
               <Field label="Kategori" htmlFor="kategori" required error={errors.kategori}>
                 <SelectInput id="kategori" value={form.kategori} onChange={(e) => set("kategori", e.target.value)}>
-                  <option value="">— Pilih kategori —</option>
+                  <option value="">Pilih kategori</option>
                   {(categories.data ?? []).map((c) => (
                     <option key={c.code} value={c.code}>{c.name}</option>
                   ))}
@@ -216,7 +228,7 @@ export function ProductFormPage() {
 
               <Field label="Satuan" htmlFor="satuan" hint="Satuan hitung: tabung, pcs, kg.">
                 <SelectInput id="satuan" value={form.unitId} onChange={(e) => set("unitId", e.target.value)}>
-                  <option value="">— Belum dipilih —</option>
+                  <option value="">Belum dipilih</option>
                   {(units.data ?? []).map((u) => (
                     <option key={u.id} value={u.id}>{u.name} ({u.abbreviation})</option>
                   ))}
@@ -248,11 +260,17 @@ export function ProductFormPage() {
                 />
               </Field>
 
-              <Field label="Harga jual" htmlFor="jual" error={errors.hargaJual} required>
+              <Field
+                label="Harga jual"
+                htmlFor="jual"
+                error={errors.hargaJual}
+                hint={form.hargaJual === 0 && form.productKind !== "commodity" ? "Biarkan 0 bila barang ini tidak dijual." : undefined}
+                required={form.productKind === "commodity"}
+              >
                 <TextInput
                   id="jual"
                   type="number"
-                  min={1}
+                  min={0}
                   step="any"
                   mono
                   value={form.hargaJual}
@@ -268,10 +286,10 @@ export function ProductFormPage() {
               <PanelHeader title="Margin" />
               <PanelBody>
                 <p className="data truncate text-figure font-semibold text-ink">
-                  {formatRupiah(margin)}
+                  {form.hargaJual > 0 ? formatRupiah(margin) : "—"}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  {formatPercentId(marginPct, 1)} dari harga jual
+                  {form.hargaJual > 0 ? `${formatPercentId(marginPct, 1)} dari harga jual` : "Belum ada harga jual"}
                 </p>
               </PanelBody>
             </Panel>
@@ -350,38 +368,38 @@ export function ProductFormPage() {
                 />
               )}
             </Field>
-            <Field label="Akun persediaan" htmlFor="product-inv-account" hint="Menimpa akun 'persediaan' bawaan."
+            <Field label="Akun persediaan" htmlFor="product-inv-account" hint="Menggantikan akun persediaan bawaan."
               error={errors.inventoryAccountCode} required={form.productKind === "container"}>
               <SelectInput
                 id="product-inv-account"
                 value={form.inventoryAccountCode}
                 onChange={(e) => set("inventoryAccountCode", e.target.value)}
               >
-                <option value="">— Gunakan bawaan —</option>
+                <option value="">Gunakan bawaan</option>
                 {postableAccounts.map((a) => (
                   <option key={a.akun.id} value={a.akun.kode}>{a.akun.kode} · {a.akun.nama}</option>
                 ))}
               </SelectInput>
             </Field>
-            <Field label="Akun pendapatan" htmlFor="product-rev-account" hint="Menimpa akun 'pendapatan' bawaan.">
+            <Field label="Akun pendapatan" htmlFor="product-rev-account" hint="Menggantikan akun pendapatan bawaan.">
               <SelectInput
                 id="product-rev-account"
                 value={form.revenueAccountCode}
                 onChange={(e) => set("revenueAccountCode", e.target.value)}
               >
-                <option value="">— Gunakan bawaan —</option>
+                <option value="">Gunakan bawaan</option>
                 {postableAccounts.map((a) => (
                   <option key={a.akun.id} value={a.akun.kode}>{a.akun.kode} · {a.akun.nama}</option>
                 ))}
               </SelectInput>
             </Field>
-            <Field label="Akun HPP" htmlFor="product-cogs-account" hint="Menimpa akun 'hpp' bawaan.">
+            <Field label="Akun HPP" htmlFor="product-cogs-account" hint="Menggantikan akun HPP bawaan.">
               <SelectInput
                 id="product-cogs-account"
                 value={form.cogsAccountCode}
                 onChange={(e) => set("cogsAccountCode", e.target.value)}
               >
-                <option value="">— Gunakan bawaan —</option>
+                <option value="">Gunakan bawaan</option>
                 {postableAccounts.map((a) => (
                   <option key={a.akun.id} value={a.akun.kode}>{a.akun.kode} · {a.akun.nama}</option>
                 ))}

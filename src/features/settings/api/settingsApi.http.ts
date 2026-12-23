@@ -26,12 +26,18 @@ interface SettingsPayload {
   outlet_term: string | null;
   supplier_term: string | null;
   working_days: number[] | null;
+  /** Stored but unused: operating hours drive nothing (decided 22 Dec 2026).
+   *  Kept here so saving the other settings sends them back unchanged. */
   operating_hours_start: string | null;
   operating_hours_end: string | null;
   stop_duration_minutes: number | null;
   planning_lead_time_days: number | null;
   geofence_radius_m: number | null;
   record_driver_location: boolean | null;
+  dispatch_start_time: string | null;
+  dispatch_avg_speed_kmh: number | null;
+  dispatch_max_trips_per_driver: number | null;
+  payment_cutoff_time: string | null;
   sim3lon_settlement_target?: SettlementTarget | null;
   daily_target_qty?: number | null;
   separate_approver_required?: boolean | null;
@@ -126,14 +132,23 @@ function profileToWire(current: ProfileResponse, patch: Partial<SettingsEntity>)
 }
 
 
+/** The columns behind `operasi`: shown, saved and inherited as one set. */
+const OPS_COLUMNS = [
+  "working_days", "stop_duration_minutes", "planning_lead_time_days", "geofence_radius_m",
+  "record_driver_location", "dispatch_start_time", "dispatch_avg_speed_kmh",
+  "dispatch_max_trips_per_driver", "payment_cutoff_time",
+] as const satisfies readonly (keyof SettingsPayload)[];
+
 interface SettingsResponse {
   own: SettingsPayload;
   effective: SettingsPayload;
+  /** The own row's; zero before the first save. */
+  version: number;
   inherited_from: Record<string, { id: string; code: string; name: string }>;
 }
 
 /** "07:00:00" on the wire, "07:00" in an <input type="time">. */
-const toTime = (value: string | null) => value?.slice(0, 5);
+const toTime = (value: string | null | undefined) => value?.slice(0, 5);
 
 /**
  * Only the fields the backend's tenant_settings actually holds.
@@ -154,24 +169,20 @@ function toDomain(p: SettingsPayload): Partial<SettingsEntity> {
   }
   if (p.daily_target_qty) out.targetHarian = p.daily_target_qty;
   if (p.separate_approver_required != null) out.persetujuanTerpisah = p.separate_approver_required;
-  if (p.operating_hours_start) out.jamOperasionalMulai = toTime(p.operating_hours_start)!;
-  if (p.operating_hours_end) out.jamOperasionalSelesai = toTime(p.operating_hours_end)!;
 
-  // The five operational columns map 1:1 onto OperationsEntity. Present only
-  // when at least one is set, so a tenant that has set none of them reports
-  // `operasi` as absent — which is what lets the settings page show it as
-  // inherited rather than as chosen.
-  const hasOps =
-    p.working_days !== null ||
-    p.stop_duration_minutes !== null ||
-    p.planning_lead_time_days !== null ||
-    p.geofence_radius_m !== null ||
-    p.record_driver_location !== null;
+  // Present only when at least one column is set, so a tenant that has set
+  // none of them reports `operasi` as absent — which is what lets the settings
+  // page show it as inherited rather than as chosen.
+  const hasOps = OPS_COLUMNS.some((column) => p[column] != null);
   if (hasOps) {
     out.operasi = {
       hariKerja: p.working_days ?? DEFAULT_SETTINGS.operasi.hariKerja,
-      durasiSinggahMenit: p.stop_duration_minutes ?? DEFAULT_SETTINGS.operasi.durasiSinggahMenit,
-      leadTimeHari: p.planning_lead_time_days ?? DEFAULT_SETTINGS.operasi.leadTimeHari,
+      durasiSinggahMenit: p.stop_duration_minutes ?? null,
+      leadTimeHari: p.planning_lead_time_days ?? null,
+      jamBerangkat: toTime(p.dispatch_start_time) ?? null,
+      kecepatanKmJam: p.dispatch_avg_speed_kmh ?? null,
+      maksRitPerSopir: p.dispatch_max_trips_per_driver ?? null,
+      batasPembayaran: toTime(p.payment_cutoff_time) ?? null,
       radiusGeofenceMeter: p.geofence_radius_m ?? DEFAULT_SETTINGS.operasi.radiusGeofenceMeter,
       rekamLokasi: p.record_driver_location ?? DEFAULT_SETTINGS.operasi.rekamLokasi,
     };
@@ -179,7 +190,10 @@ function toDomain(p: SettingsPayload): Partial<SettingsEntity> {
   return out;
 }
 
-/** OperationsEntity back onto the five columns it came from. */
+/** "07:00" back to the "07:00:00" the service validates; blank clears it. */
+const toWireTime = (value: string | null) => (value ? `${value}:00` : null);
+
+/** OperationsEntity back onto the columns it came from. */
 function opsToWire(ops: SettingsEntity["operasi"]): Partial<SettingsPayload> {
   return {
     working_days: ops.hariKerja,
@@ -187,7 +201,25 @@ function opsToWire(ops: SettingsEntity["operasi"]): Partial<SettingsPayload> {
     planning_lead_time_days: ops.leadTimeHari,
     geofence_radius_m: ops.radiusGeofenceMeter,
     record_driver_location: ops.rekamLokasi,
+    dispatch_start_time: toWireTime(ops.jamBerangkat),
+    dispatch_avg_speed_kmh: ops.kecepatanKmJam,
+    dispatch_max_trips_per_driver: ops.maksRitPerSopir,
+    payment_cutoff_time: toWireTime(ops.batasPembayaran),
   };
+}
+
+/**
+ * Only the operating columns the form changed. The form shows a value for every
+ * one, defaults and inherited ones included, and sending them all stored them
+ * as this tenant's own the first time anyone saved a single field.
+ */
+function changedOps(ops: SettingsEntity["operasi"], shown: SettingsPayload): Partial<SettingsPayload> {
+  const next = opsToWire(ops);
+  const before = opsToWire(toDomain(shown).operasi ?? DEFAULT_SETTINGS.operasi);
+  return Object.fromEntries(
+    Object.entries(next).filter(([key, value]) =>
+      JSON.stringify(value) !== JSON.stringify(before[key as keyof SettingsPayload])),
+  );
 }
 
 function tenantBase(): string {
@@ -218,22 +250,13 @@ export async function getSettingsDetail(): Promise<ResolvedSettingsEntity> {
     row.inherited_from.outlet_term ??
     row.inherited_from.supplier_term;
   if (lexiconSource) inheritedFrom.istilah = toTenant(lexiconSource);
-  if (row.inherited_from.operating_hours_start)
-    inheritedFrom.jamOperasionalMulai = toTenant(row.inherited_from.operating_hours_start);
-  if (row.inherited_from.operating_hours_end)
-    inheritedFrom.jamOperasionalSelesai = toTenant(row.inherited_from.operating_hours_end);
   if (row.inherited_from.daily_target_qty)
     inheritedFrom.targetHarian = toTenant(row.inherited_from.daily_target_qty);
   if (row.inherited_from.separate_approver_required)
     inheritedFrom.persetujuanTerpisah = toTenant(row.inherited_from.separate_approver_required);
-  // Same collapse as the lexicon: one domain field over five columns, and
+  // Same collapse as the lexicon: one domain field over several columns, and
   // partly inherited IS inherited — the tenant did not choose the whole set.
-  const opsSource =
-    row.inherited_from.working_days ??
-    row.inherited_from.stop_duration_minutes ??
-    row.inherited_from.planning_lead_time_days ??
-    row.inherited_from.geofence_radius_m ??
-    row.inherited_from.record_driver_location;
+  const opsSource = OPS_COLUMNS.map((column) => row.inherited_from[column]).find(Boolean);
   if (opsSource) inheritedFrom.operasi = toTenant(opsSource);
 
   const effective = await getSettings();
@@ -269,6 +292,7 @@ async function readSettings(): Promise<SettingsEntity> {
   return {
     ...DEFAULT_SETTINGS,
     ...toDomain(row.effective),
+    pengaturanVersi: row.version,
     ...(profile ? profileToDomain(profile) : {}),
   };
 }
@@ -295,12 +319,13 @@ export async function updateSettings(
       outlet_term: patch.istilah.outlet,
       supplier_term: patch.istilah.pemasok,
     }),
-    ...(patch.jamOperasionalMulai && { operating_hours_start: patch.jamOperasionalMulai }),
-    ...(patch.jamOperasionalSelesai && { operating_hours_end: patch.jamOperasionalSelesai }),
-    ...(patch.operasi && opsToWire(patch.operasi)),
+    ...(patch.operasi && changedOps(patch.operasi, current.effective)),
     // Blank or zero is "no target of my own": inherit, or none at all.
     ...(patch.targetHarian !== undefined && { daily_target_qty: patch.targetHarian > 0 ? patch.targetHarian : null }),
     ...(patch.persetujuanTerpisah !== undefined && { separate_approver_required: patch.persetujuanTerpisah }),
+    // The version the form opened with: two people saving the same page must
+    // not undo each other. A caller without one read `current` just above.
+    version: patch.pengaturanVersi ?? current.version,
   });
   return getSettings();
 }
@@ -310,24 +335,14 @@ export async function clearSettingOverride(field: InheritableFieldKey): Promise<
   const cleared: Partial<SettingsPayload> =
     field === "istilah"
       ? { unit_term: null, outlet_term: null, supplier_term: null }
-      : field === "jamOperasionalMulai"
-        ? { operating_hours_start: null }
-        : field === "jamOperasionalSelesai"
-          ? { operating_hours_end: null }
-          : field === "targetHarian"
-            ? { daily_target_qty: null }
-          : field === "persetujuanTerpisah"
-            ? { separate_approver_required: null }
+      : field === "targetHarian"
+        ? { daily_target_qty: null }
+        : field === "persetujuanTerpisah"
+          ? { separate_approver_required: null }
           : field === "operasi"
-            ? {
-                working_days: null,
-                stop_duration_minutes: null,
-                planning_lead_time_days: null,
-                geofence_radius_m: null,
-                record_driver_location: null,
-              }
+            ? Object.fromEntries(OPS_COLUMNS.map((column) => [column, null]))
             : {};
-  await send<SettingsResponse>("put", tenantPath(), { ...current.own, ...cleared });
+  await send<SettingsResponse>("put", tenantPath(), { ...current.own, ...cleared, version: current.version });
 }
 
 /** The tenant's own choice (null: inherited) and what applies. */
@@ -342,5 +357,5 @@ export async function getSettlementTarget(): Promise<{ own: SettlementTarget | n
 export async function saveSettlementTarget(target: SettlementTarget): Promise<void> {
   // A replacement like updateSettings: every other field travels as stored.
   const current = await getOne<SettingsResponse>(tenantPath());
-  await send<SettingsResponse>("put", tenantPath(), { ...current.own, sim3lon_settlement_target: target });
+  await send<SettingsResponse>("put", tenantPath(), { ...current.own, sim3lon_settlement_target: target, version: current.version });
 }

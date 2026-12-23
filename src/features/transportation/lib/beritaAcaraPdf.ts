@@ -3,6 +3,7 @@ import { formatDateId, formatNumber, formatRupiah } from "@/lib/format";
 import type { BeritaAcaraDocument } from "../api/contract";
 import { CLAIM_STATUS_LABEL } from "../api/contract";
 import { formatRate, formatTariff } from "./rate";
+import { lastDayOf } from "@/lib/date";
 
 /** "MARET 2026" -- the BA LO names the month its LOs fall in. */
 export function periodMonth(periodStart?: string): string {
@@ -64,7 +65,7 @@ export async function buildBeritaAcaraPdf(doc: BeritaAcaraDocument): Promise<jsP
     pdf.setFont("helvetica", "normal").setFontSize(10);
     y += 5.5;
     pdf.text(
-      `Periode Bulan ${header.periodStart ? formatDateId(header.periodStart) : "—"} – ${header.periodEnd ? formatDateId(header.periodEnd) : "—"}`,
+      `Periode Bulan ${header.periodStart ? formatDateId(header.periodStart) : "—"} – ${header.periodEnd ? formatDateId(lastDayOf(header.periodEnd)) : "—"}`,
       MARGIN,
       y,
     );

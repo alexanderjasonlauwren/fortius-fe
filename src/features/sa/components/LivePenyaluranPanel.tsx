@@ -7,11 +7,14 @@ import { TextInput } from "@/components/common/Field";
 import { Panel, PanelBody, PanelHeader } from "@/components/common/Panel";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { scopeKey } from "@/lib/scope";
-import { formatNumber } from "@/lib/format";
+import { formatDateId, formatNumber } from "@/lib/format";
+import { outletLabelTitle } from "@/lib/lexicon";
+import { getOutletOptions } from "@/features/distribution/api/distributionApi";
 import { cn } from "@/lib/utils";
 import { applySIM3LON, getLivePenyaluranCandidates, getSIM3LONReconciliation, getSIM3LONSyncHealth, syncLivePenyaluran } from "../api/saApi";
 import { buildSIM3LONApplyReview } from "../hooks/useSIM3LONImport";
 import { currentJakartaMonth } from "../lib/period";
+import { keptDifferences, sourceChanges } from "../lib/sourceChanges";
 import type { SIM3LONLiveCandidate } from "../types";
 
 export function LivePenyaluranPanel() {
@@ -33,6 +36,14 @@ export function LivePenyaluranPanel() {
     queryFn: () => getSIM3LONReconciliation(selectedId!),
     enabled: selectedId !== null,
   });
+  const outlets = useQuery({
+    queryKey: [...scopeKey(), "outlet-options"],
+    queryFn: getOutletOptions,
+    enabled: selectedId !== null,
+  });
+  const outletName = (id: string) => outlets.data?.find((outlet) => outlet.id === id)?.label ?? "—";
+  const changed = sourceChanges(review.data?.changes ?? []);
+  const kept = keptDifferences(review.data?.changes ?? []);
   const sync = useDeskMutation({
     mutationFn: syncLivePenyaluran,
     errorTitle: "Penyaluran gagal ditarik dari SIM3LON",
@@ -132,11 +143,38 @@ export function LivePenyaluranPanel() {
         {selectedId && (
           <div className="space-y-3 rounded-sm border border-line bg-panel-sunk p-3">
             <p className="text-xs font-semibold text-ink">Pemeriksaan data Penyaluran</p>
-            {review.isPending && <p className="text-xs text-ink-muted">Memeriksa dampak terhadap rencana…</p>}
+            {review.isPending && <p className="text-xs text-ink-muted">Memeriksa dampaknya pada rencana…</p>}
             {review.isError && <p className="text-xs text-rust-ink">{(review.error as Error).message}</p>}
             {review.data && (
               <>
-                <p className="text-xs text-ink-muted">{formatNumber(review.data.changes.filter((change) => change.classification !== "unchanged").length)} perubahan harian · {formatNumber(review.data.blockers.length)} masalah</p>
+                <p className="text-xs text-ink-muted">
+                  {formatNumber(changed.length)} perubahan harian · {formatNumber(review.data.blockers.length)} masalah
+                  {kept > 0 && ` · ${formatNumber(kept)} hari di rencana sudah berbeda dari SIM3LON dan tidak diubah`}
+                </p>
+                {changed.length > 0 && (
+                  <div className="max-h-64 overflow-y-auto rounded-sm border border-line bg-panel">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-line text-left text-2xs text-ink-muted">
+                          <th className="px-3 py-2 font-medium">Tanggal</th>
+                          <th className="px-3 py-2 font-medium">{outletLabelTitle()}</th>
+                          <th className="px-3 py-2 text-right font-medium">Sebelumnya</th>
+                          <th className="px-3 py-2 text-right font-medium">SIM3LON</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {changed.map((change, index) => (
+                          <tr key={`${change.operationalDate}-${change.outletId}-${index}`} className="border-b border-line last:border-0">
+                            <td className="whitespace-nowrap px-3 py-1.5 text-ink-muted">{formatDateId(change.operationalDate)}</td>
+                            <td className="px-3 py-1.5 text-ink">{outletName(change.outletId)}</td>
+                            <td className="data px-3 py-1.5 text-right text-ink-muted">{formatNumber(change.baselineQty)}</td>
+                            <td className="data px-3 py-1.5 text-right font-semibold text-ink">{formatNumber(change.proposedQty)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
                 {review.data.blockers.length > 0 && (
                   <ul className="space-y-1 text-xs text-rust-ink">
                     {review.data.blockers.map((blocker, index) => (

@@ -102,7 +102,7 @@ it("builds the fleet description from make and model, falling back to the type",
   expect((await vehicleApiHttp.getVehicleDetail(ID)).armada).toBe("Isuzu Elf NMR");
 
   getOne.mockResolvedValue(wire({ brand: undefined, model: undefined }));
-  expect((await vehicleApiHttp.getVehicleDetail(ID)).armada).toBe("truck");
+  expect((await vehicleApiHttp.getVehicleDetail(ID)).armada).toBe("Truk");
 });
 
 /**
@@ -122,15 +122,15 @@ it("flags a certificate that has lapsed or lapses within 30 days", async () => {
 });
 
 describe("writing", () => {
-  it("reads the version before updating and sends it back", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(wire({ version: 6 }));
     send.mockResolvedValue(wire({ version: 7 }));
 
-    await vehicleApiHttp.createOrUpdateVehicle({ id: ID, kapasitas: 300 });
+    await vehicleApiHttp.createOrUpdateVehicle({ id: ID, version: 5, kapasitas: 300 });
 
     const [method, , body] = send.mock.calls[0];
     expect(method).toBe("put");
-    expect(body.version).toBe(6);
+    expect(body.version).toBe(5);
     expect(body.capacity_qty).toBe(300);
   });
 

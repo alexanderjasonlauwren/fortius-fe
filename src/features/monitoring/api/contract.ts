@@ -37,7 +37,7 @@ export interface SetDeliveryStatusInput {
   /** The row's id — the stop's id, which is its first document's uuid. */
   deliveryId: string;
   /**
-   * "Antrian" is deliberately not offered: a truck that has left cannot be
+   * "Antrean" is deliberately not offered: a truck that has left cannot be
    * un-departed, the service has no endpoint for it, and the board has no
    * button for it either. A status this type can express but nothing can
    * perform is a defect waiting to be found.

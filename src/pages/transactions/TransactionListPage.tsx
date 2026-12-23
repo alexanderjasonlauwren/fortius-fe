@@ -33,7 +33,7 @@ import {
 } from "@/lib/format";
 import { outletLabel, outletLabelTitle, unitLabel, unitLabelTitle } from "@/lib/lexicon";
 
-const STATUS_KIRIM = ["Semua", "Antrian", "Proses", "Selesai", "Tertunda"];
+const STATUS_KIRIM = ["Semua", "Antrean", "Proses", "Selesai", "Tertunda"];
 // Matches TransactionRow.statusBayar's actual type, InvoiceStatus |
 // "Belum ditagih" -- these used to be PaymentStatusEntity's values
 // ("Menunggu Verifikasi" | "Terverifikasi" | "Ditolak"), which never equal
@@ -258,7 +258,7 @@ export function TransactionListPage() {
       <PageHeader
         eyebrow="Keuangan"
         title="Daftar Penjualan"
-        description="Setiap surat jalan beserta tagihan dan status bayarnya, ditambah kwitansi yang masuk lewat pindaian. Pakai sebagai daftar kerja untuk menagih yang belum ditagih atau belum lunas. Saring, lalu unduh untuk diolah di Excel."
+        description="Setiap surat jalan beserta tagihan dan status bayarnya, ditambah kuitansi hasil pindai. Pakai sebagai daftar kerja untuk menagih yang belum ditagih atau belum lunas. Saring, lalu unduh untuk diolah di Excel."
         actions={
           <CanAccess permission={PERMISSIONS.TRANSACTIONS_EXPORT}>
             <Button
@@ -315,7 +315,7 @@ export function TransactionListPage() {
       {/* Filters */}
       <div className="rounded-md border border-line bg-panel p-4">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="label text-2xs text-ink-muted">Saringan</p>
+          <p className="label text-2xs text-ink-muted">Filter</p>
           <Button variant="ghost" size="xs" onClick={reset}>
             <RotateCcw className="h-3 w-3" />
             Atur ulang
@@ -424,7 +424,7 @@ export function TransactionListPage() {
 
       {s && !s.lengkap && (
         <p role="status" className="rounded-md border border-signal/40 bg-signal-soft px-4 py-3 text-xs text-signal-ink">
-          Transaksi pada saringan ini terlalu banyak untuk dijumlah sekaligus, jadi ringkasan adalah batas bawah.
+          Transaksi pada filter ini terlalu banyak untuk dijumlah sekaligus, jadi ringkasannya belum lengkap dan jumlah sebenarnya lebih besar.
           Persempit rentang tanggal untuk angka yang lengkap.
         </p>
       )}
@@ -450,11 +450,11 @@ export function TransactionListPage() {
           }
           server={rows.data && { ...rows.data, onPageChange: setPage }}
           emptyIcon={ReceiptText}
-          emptyMessage="Tidak ada transaksi pada saringan ini"
+          emptyMessage="Tidak ada transaksi pada filter ini"
           emptyDescription="Longgarkan rentang tanggal atau kosongkan sebagian filter untuk melihat lebih banyak baris."
           emptyAction={
             <Button size="sm" variant="outline" onClick={reset}>
-              Atur ulang saringan
+              Atur ulang filter
             </Button>
           }
           dense

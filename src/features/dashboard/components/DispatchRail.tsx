@@ -84,7 +84,7 @@ export function DispatchRail({
       <EmptyState
         icon={Truck}
         title="Belum ada armada berangkat hari ini"
-        description="Rencana distribusi yang dikonfirmasi akan menerbitkan surat jalan dan mengisi papan ini."
+        description="Papan ini terisi setelah rit dari rencana distribusi berangkat."
         action={
           canPlan ? (
             <Button asChild size="sm">
@@ -229,7 +229,7 @@ export function DispatchRail({
 const STAGE_SWATCH: Record<StopStage, string> = {
   Selesai: "bg-pine",
   Proses: "bg-signal",
-  Antrian: "bg-panel-raised ring-1 ring-inset ring-line-strong",
+  Antrean: "bg-panel-raised ring-1 ring-inset ring-line-strong",
   Tertunda: "bg-rust",
 };
 
@@ -318,14 +318,14 @@ function StopBlock({
   // A queued stop whose window has already passed is running late — the one
   // thing on this screen worth interrupting someone for. Meaningless without
   // a real window to have passed.
-  const late = hasSchedule && stop.stage === "Antrian" && nowMinute > stop.endMinute;
+  const late = hasSchedule && stop.stage === "Antrean" && nowMinute > stop.endMinute;
 
   const tone = late
     ? "bg-rust-soft text-rust-ink ring-1 ring-inset ring-rust"
     : {
         Selesai: "bg-pine text-white",
         Proses: "bg-signal text-[rgb(23_26_22)]",
-        Antrian: "bg-panel-raised text-ink-muted ring-1 ring-inset ring-line-strong",
+        Antrean: "bg-panel-raised text-ink-muted ring-1 ring-inset ring-line-strong",
         Tertunda: "bg-rust text-white",
       }[stop.stage];
 

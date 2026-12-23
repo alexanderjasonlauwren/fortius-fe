@@ -7,6 +7,8 @@ import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { syncLivePenyaluran } from "@/features/sa/api/saApi";
 import { currentJakartaMonth } from "@/features/sa/lib/period";
 import { PERMISSIONS } from "@/features/rbac/permissions";
+import { getSettings } from "@/features/settings/api/settingsApi";
+import { offDayName } from "@/features/distribution/lib/workingDay";
 import { saForDate } from "@/features/distribution/lib/saForDate";
 import { useDistributionPlan } from "@/features/distribution/hooks/useDistributionPlan";
 import { PlanListPanel } from "@/features/distribution/components/PlanListPanel";
@@ -38,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatDateLong, formatNumber } from "@/lib/format";
+import { todayIso } from "@/lib/date";
 import type { PlanRow } from "@/features/distribution/types";
 import { outletLabel, unitLabel } from "@/lib/lexicon";
 
@@ -102,6 +105,12 @@ export function DistributionPage() {
   const [view, setView] = useState<"daily" | "allocation">("daily");
   const [newDate, setNewDate] = useState(tomorrowIso());
   const [newSaId, setNewSaId] = useState("");
+  // The layout's own query, so this reads the cache rather than asking again.
+  const settings = useQuery({ queryKey: [...scopeKey(), "settings"],
+    queryFn: getSettings,
+    staleTime: 5 * 60_000,
+  });
+  const newDateOff = offDayName(newDate, settings.data?.operasi.hariKerja);
   /**
    * A credit-limit breach a dispatch or mid-rit append refused, waiting on a
    * second approver (D3 A-Step 2/3). Accumulates overrides across multi-stop
@@ -153,6 +162,9 @@ export function DistributionPage() {
   });
   const approverChoices = (approvers.data ?? []).filter((a) => a.id !== me);
   const [confirming, setConfirming] = useState(false);
+  // The rit "Berangkatkan" was pressed on. Leaving issues surat jalan and
+  // invoices at once and has no undo, so it asks first.
+  const [dispatchAsk, setDispatchAsk] = useState<{ tripId: string; rows: PlanRow[] } | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
   const total = planDetail.reduce((s, r) => s + r.jumlahUnit, 0);
@@ -188,6 +200,7 @@ export function DistributionPage() {
   };
 
   const handleDispatchTrip = (tripId: string) => {
+    setDispatchAsk(null);
     setBusyBlock(null);
     dispatchTripMutation.mutate(
       { tripId },
@@ -232,7 +245,7 @@ export function DistributionPage() {
       <PageHeader
         eyebrow="Operasi harian"
         title="Perencanaan Distribusi"
-        description="Tinjau alokasi dan tetapkan armada untuk satu hari pengiriman. Menyimpan titik singgah mereservasi kuota SA; surat jalan diterbitkan saat trip diberangkatkan."
+        description="Tinjau alokasi dan tetapkan armada untuk satu hari pengiriman. Kuota SA dipesan begitu titik singgah disimpan; surat jalan terbit saat rit berangkat."
         actions={
           canSyncSIM3LON && !intakePolicy.allowsManualIntake ? (
             <Button
@@ -369,6 +382,7 @@ export function DistributionPage() {
 
           <div className="lg:col-span-9">
             <PlanDetailPanel
+              usualTripsPerDriver={settings.data?.operasi.maksRitPerSopir ?? undefined}
               allowsManualDemand={allowsManualDemand}
               sourceBlocked={sourceBlocked || fillSourceMutation.isPending}
               plan={selectedPlan}
@@ -386,7 +400,7 @@ export function DistributionPage() {
               onPrint={() => selectedPlanId && printMutation.mutate(selectedPlanId)}
               isSaving={saveDraftMutation.isPending}
               isConfirming={confirmPlanMutation.isPending}
-              onDispatchTrip={handleDispatchTrip}
+              onDispatchTrip={(tripId, rows) => setDispatchAsk({ tripId, rows })}
               dispatchingTripId={
                 dispatchTripMutation.isPending
                   ? (dispatchTripMutation.variables?.tripId ?? null)
@@ -403,13 +417,23 @@ export function DistributionPage() {
           <DialogHeader>
             <DialogTitle>Buat rencana distribusi</DialogTitle>
             <DialogDescription>
-              Satu rencana mewakili satu hari pengiriman. Rencana kosong belum memakai
-              kuota; menyimpan titik singgah langsung mereservasi kuota SA.
+              Satu rencana untuk satu hari pengiriman. Rencana kosong belum memakai kuota; kuota SA dipesan begitu titik singgah disimpan.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
-            <Field label="Tanggal pengiriman" htmlFor="tanggal" required>
+            <Field
+              label="Tanggal pengiriman"
+              htmlFor="tanggal"
+              hint={
+                newDateOff && (
+                  <span className="text-signal-ink">
+                    {newDateOff} bukan hari kerja di Pengaturan. Rencana tetap bisa dibuat.
+                  </span>
+                )
+              }
+              required
+            >
               <TextInput
                 id="tanggal"
                 type="date"
@@ -574,7 +598,7 @@ export function DistributionPage() {
           selectedPlan && (
             <ul className="space-y-1.5">
               <li>
-                <span className="data">{formatNumber(total)}</span> {unitLabel()} sudah direservasi dari{" "}
+                <span className="data">{formatNumber(total)}</span> {unitLabel()} sudah dipesan dari{" "}
                 <span className="data">{selectedPlan.nomorSA}</span>. Sisa kuota tersedia:{" "}
                 <span className="data">
                   {formatNumber(selectedPlan.sisaKuotaSA)}
@@ -602,6 +626,35 @@ export function DistributionPage() {
       />
 
       <ConfirmDialog
+        isOpen={!!dispatchAsk}
+        variant="default"
+        title={`Berangkatkan rit ${dispatchAsk?.rows[0]?.tripNo ?? 1}?`}
+        message="Surat jalan dan tagihan terbit untuk setiap pemberhentian. Rit yang sudah berangkat tidak bisa ditarik kembali."
+        details={
+          dispatchAsk && selectedPlan && (
+            <ul className="space-y-1.5">
+              <li>
+                {dispatchAsk.rows[0]?.driver} · {dispatchAsk.rows[0]?.vehicle}
+              </li>
+              <li>
+                <span className="data">{formatNumber(dispatchAsk.rows.length)}</span> pemberhentian,{" "}
+                <span className="data">{formatNumber(dispatchAsk.rows.reduce((sum, row) => sum + row.jumlahUnit, 0))}</span>{" "}
+                {unitLabel()}
+              </li>
+              {selectedPlan.tanggal.slice(0, 10) > todayIso() && (
+                <li className="font-semibold text-rust-ink">
+                  Rencana ini untuk {formatDateLong(selectedPlan.tanggal)}, belum hari ini.
+                </li>
+              )}
+            </ul>
+          )
+        }
+        confirmLabel="Berangkatkan"
+        onCancel={() => setDispatchAsk(null)}
+        onConfirm={() => dispatchAsk && handleDispatchTrip(dispatchAsk.tripId)}
+      />
+
+      <ConfirmDialog
         isOpen={cancelling}
         title={
           selectedPlan?.status === "Draf"
@@ -610,7 +663,7 @@ export function DistributionPage() {
         }
         message={
           selectedPlan?.status === "Draf"
-            ? "Draf dibatalkan tanpa menghapus histori. Kuota yang dipesan titik singgah yang belum berjalan dikembalikan ke SA."
+            ? "Draf dibatalkan, riwayatnya tetap tersimpan. Kuota yang dipesan untuk titik singgah yang belum berangkat dikembalikan ke SA."
             : "Surat jalan yang belum berjalan akan ditarik kembali dan kuotanya dikembalikan ke SA."
         }
         details={

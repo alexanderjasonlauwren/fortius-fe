@@ -28,7 +28,7 @@ function wire(overrides: Record<string, unknown> = {}) {
     id: ID,
     type: "reminder",
     severity: "warning",
-    title: "Agreement mendekati kedaluwarsa",
+    title: "SA mendekati kedaluwarsa",
     message: "SA-001 berakhir pada 14 September 2026.",
     subject_table: "schedule_agreements",
     subject_id: 5,

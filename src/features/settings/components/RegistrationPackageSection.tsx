@@ -20,6 +20,7 @@ import {
 import { getProducts } from "@/features/products/api/productApi";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
+import { holds } from "@/features/rbac/holds";
 import { PERMISSIONS } from "@/features/rbac/permissions";
 import { Panel, PanelBody, PanelHeader, Skeleton } from "@/components/common/Panel";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -54,7 +55,8 @@ const EMPTY_FORM: PackageForm = {
 };
 
 export function RegistrationPackageSection() {
-  const list = useQuery({ queryKey: [...scopeKey(), "registration-packages"], queryFn: listPackages });
+  const canView = holds(PERMISSIONS.REGISTRATION_PACKAGES_VIEW);
+  const list = useQuery({ queryKey: [...scopeKey(), "registration-packages"], queryFn: listPackages, enabled: canView });
   const products = useQuery({ queryKey: [...scopeKey(), "registration-packages", "products"], queryFn: () => getProducts({ onlyActive: true }) });
   // Kit items: papan, timbangan, APAR, and the empty cylinders a new
   // pangkalan buys (partner doc C7).
@@ -110,6 +112,12 @@ export function RegistrationPackageSection() {
             {Array.from({ length: 2 }).map((_, i) => (
               <Skeleton key={i} className="h-16 w-full" />
             ))}
+          </PanelBody>
+        ) : !canView ? (
+          <PanelBody>
+            <p className="py-8 text-center text-sm text-ink-muted">
+              Paket pendaftaran hanya bisa dilihat admin dan bagian keuangan.
+            </p>
           </PanelBody>
         ) : (list.data ?? []).length === 0 ? (
           <PanelBody>
@@ -181,7 +189,7 @@ export function RegistrationPackageSection() {
                           value={row.productId}
                           onChange={(e) => setEditing({ ...editing, items: editing.items.map((r) => (r.key === row.key ? { ...r, productId: e.target.value } : r)) })}
                         >
-                          <option value="">— Pilih —</option>
+                          <option value="">Pilih</option>
                           {accessoryProducts.map((p) => (
                             <option key={p.id} value={p.id}>{p.nama}</option>
                           ))}

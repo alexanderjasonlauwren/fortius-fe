@@ -64,6 +64,7 @@ import type {
   RunDocument,
   RunSummary,
 } from "../types";
+import { escapeHtml } from "@/lib/export";
 import { formatNumber } from "@/lib/format";
 
 /** Mirrors the backend's BoardDelivery. */
@@ -178,6 +179,7 @@ const FALLBACK_COORD = { lat: -7.3305, lng: 110.5084 };
 const stopIndex = new Map<string, BoardDeliveryWire[]>();
 /** The full stop, kept alongside `stopIndex` for printing. */
 const stopCache = new Map<string, BoardStopWire>();
+const driverCache = new Map<string, BoardDriverWire>();
 /** The date the board was last read for — the only date printing has. */
 let boardDate = "";
 
@@ -220,7 +222,7 @@ function toRowStatus(stopStatus: string): MonitoringRow["status"] {
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 
@@ -373,7 +375,7 @@ function toAssignment(
 }
 
 const DOCUMENT_STATUS: Record<string, RunDocument["status"]> = {
-  pending: "Antrian",
+  pending: "Antrean",
   on_route: "Proses",
   delivered: "Selesai",
   partial: "Selesai",
@@ -406,7 +408,7 @@ export function toRuns(board: Pick<BoardResponseWire, "drivers" | "stops">): Run
                 dimuat: doc.dispatched_qty,
                 diterima: doc.delivered_qty,
                 kembali: doc.returned_qty,
-                status: DOCUMENT_STATUS[doc.delivery_status] ?? "Antrian",
+                status: DOCUMENT_STATUS[doc.delivery_status] ?? "Antrean",
                 dikonfirmasi: !!doc.reconciled,
                 koreksiTertunda: !!doc.return_pending,
                 notaKredit: doc.return_credit_note_number,
@@ -437,6 +439,12 @@ async function getMonitoringSnapshot(dateRange: DateRange): Promise<MonitoringSn
 
   stopIndex.clear();
   stopCache.clear();
+  driverCache.clear();
+  board.drivers.forEach((driver) => {
+    // One entry per rit; the bare id is for a board that names none.
+    driverCache.set(driver.driver_id, driver);
+    driverCache.set(`${driver.driver_id}#${driver.trip_id ?? ""}`, driver);
+  });
   boardDate = board.date_from;
   board.stops.forEach((stop) => {
     stopIndex.set(stop.stop_id, stop.deliveries);
@@ -499,7 +507,7 @@ function receipt(
 /**
  * Records what actually happened at a stop, fanned out one call per document.
  *
- * "Antrian" is not handled here — the contract does not offer it, because
+ * "Antrean" is not handled here — the contract does not offer it, because
  * nothing can un-depart a truck.
  */
 async function setDeliveryStatus(input: SetDeliveryStatusInput): Promise<StatusReceipt> {
@@ -566,8 +574,7 @@ async function printSuratJalan(rowId: string): Promise<void> {
   const settings = await getSettings();
   const fmt = (n: number) => formatNumber(n);
   const kode = stop.deliveries.map((d) => d.delivery_number).join(", ");
-  const target = stop.deliveries.reduce((s, d) => s + d.dispatched_qty, 0);
-  const realisasi = stop.deliveries.reduce((s, d) => s + d.delivered_qty, 0);
+  const crew = driverCache.get(`${stop.driver_id}#${stop.trip_id}`) ?? driverCache.get(stop.driver_id);
   const tanggal = boardDate
     ? new Date(boardDate).toLocaleDateString("id-ID", {
         day: "2-digit",
@@ -586,27 +593,34 @@ async function printSuratJalan(rowId: string): Promise<void> {
       <div>Nomor<strong class="code">${kode}</strong></div>
       <div>Tanggal<strong>${tanggal}</strong></div>
       <div>Status<strong>${toRowStatus(stop.stop_status)}</strong></div>
+      <div>Sopir<strong>${escapeHtml(crew?.driver_name ?? "—")}</strong></div>
+      <div>Armada<strong>${escapeHtml(crew?.plate ?? "—")}</strong></div>
     </div>
+    <p><strong>${escapeHtml(stop.outlet_name)}</strong><br />${escapeHtml(stop.outlet_address ?? "")}${
+      stop.outlet_district ? `, Kec. ${escapeHtml(stop.outlet_district)}` : ""
+    }<br />${escapeHtml(stop.outlet_owner)}</p>
     <table>
-      <thead><tr><th>Tujuan</th><th style="text-align:right">Target</th><th style="text-align:right">Realisasi</th></tr></thead>
+      <thead><tr><th>Produk</th><th style="text-align:right">Target</th><th style="text-align:right">Realisasi</th></tr></thead>
       <tbody>
-        <tr>
-          <td><strong>${stop.outlet_name}</strong><br />${stop.outlet_address ?? ""}${
-            stop.outlet_district ? `, Kec. ${stop.outlet_district}` : ""
-          }<br />${stop.outlet_owner}</td>
-          <td class="num">${fmt(target)}</td>
-          <td class="num">${fmt(realisasi)}</td>
-        </tr>
+        ${stop.deliveries
+          .map(
+            (d) => `<tr>
+          <td>${escapeHtml(d.product_name)}</td>
+          <td class="num">${fmt(d.dispatched_qty)}</td>
+          <td class="num">${fmt(d.delivered_qty)}</td>
+        </tr>`,
+          )
+          .join("")}
       </tbody>
     </table>
     ${
       stop.failure_reason || stop.notes
-        ? `<p style="margin-top:12px"><strong>Catatan:</strong> ${stop.failure_reason ?? stop.notes}</p>`
+        ? `<p style="margin-top:12px"><strong>Catatan:</strong> ${escapeHtml(stop.failure_reason ?? stop.notes ?? "")}</p>`
         : ""
     }
     <div class="sign">
       <div>Pengirim<span></span></div>
-      <div>Penerima<span>${stop.outlet_owner}</span></div>
+      <div>Penerima<span>${escapeHtml(stop.outlet_owner)}</span></div>
     </div>`,
   );
 }

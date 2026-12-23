@@ -394,7 +394,7 @@ function AllocationMonth({ summary, onUploadReference }: {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm bg-panel-sunk px-3.5 py-2.5">
         <p className="min-w-0 flex-1 text-2xs leading-relaxed text-ink-muted">
           Acuan SA {monthLabel(summary.periodMonth)} belum diunggah, jadi sisa di atas dihitung dari alokasi SIM3LON.
-          Setelah PDF dari SPBE diunggah, kartu ini mengukur penyaluran terhadap targetnya.
+          Setelah PDF dari SPBE diunggah, kartu ini membandingkan penyaluran dengan targetnya.
         </p>
         {onUploadReference && (
           <Button size="sm" variant="outline" onClick={onUploadReference}>

@@ -1,5 +1,5 @@
 /**
- * "Input banyak" (partner doc C8): many bill lines in one table, each with
+ * "Banyak sekaligus" (partner doc C8): many bill lines in one table, each with
  * its own Tanggal, Vendor and Keterangan. "+ Baris" copies Tanggal and Vendor
  * from the row above. "Simpan semua" sends every row at once; the server
  * checks them all first, writes one bill per date and vendor in a single
@@ -124,7 +124,7 @@ export function BulkPurchaseEntry({ vendors, products, accounts, onCancel, onSav
                   <td className="px-1.5 py-1.5">
                     <SelectInput aria-label={`Vendor baris ${n}`} value={row.supplierId} invalid={!!problems.supplier_id}
                       onChange={(e) => update(row.key, { supplierId: e.target.value })}>
-                      <option value="">— Pilih —</option>
+                      <option value="">Pilih</option>
                       {vendors.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
                     </SelectInput>
                   </td>
@@ -139,13 +139,13 @@ export function BulkPurchaseEntry({ vendors, products, accounts, onCancel, onSav
                     {row.kind === "product" ? (
                       <SelectInput aria-label={`Produk baris ${n}`} value={row.productId} invalid={!!problems.product_id}
                         onChange={(e) => update(row.key, { productId: e.target.value })}>
-                        <option value="">— Pilih produk —</option>
+                        <option value="">Pilih produk</option>
                         {products.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                       </SelectInput>
                     ) : (
                       <SelectInput aria-label={`Akun baris ${n}`} value={row.accountId} invalid={!!problems.account_id}
                         onChange={(e) => update(row.key, { accountId: e.target.value })}>
-                        <option value="">— Pilih akun —</option>
+                        <option value="">Pilih akun</option>
                         {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
                       </SelectInput>
                     )}

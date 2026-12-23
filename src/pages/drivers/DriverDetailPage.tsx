@@ -95,10 +95,10 @@ export function DriverDetailPage() {
         <EmptyState
           icon={Truck}
           title="Sopir tidak ditemukan"
-          description="Data mungkin sudah dihapus. Kembali ke daftar armada untuk memilih yang lain."
+          description="Data mungkin sudah dihapus. Kembali ke daftar sopir untuk memilih yang lain."
           action={
             <Button asChild size="sm">
-              <Link to="/drivers">Ke daftar armada</Link>
+              <Link to="/drivers">Ke daftar sopir</Link>
             </Button>
           }
         />
@@ -116,7 +116,7 @@ export function DriverDetailPage() {
       </Button>
 
       <PageHeader
-        eyebrow={`SIM ${d.nomorSim}`}
+        eyebrow={d.nomorSim ? `SIM ${d.nomorSim}` : "SIM belum dicatat"}
         title={d.nama}
         description={`Bergabung ${formatDateId(d.bergabungPada)}. Armada ditetapkan per rit di papan berangkat.`}
         meta={<StatusBadge variant={getStatusVariant(d.status)} label={d.status} />}
@@ -131,30 +131,32 @@ export function DriverDetailPage() {
         */}
         <Stat
           label="Muatan hari ini"
-          value={formatNumber(d.muatanHariIni)}
+          value={d.statistikTersedia ? formatNumber(d.muatanHariIni) : "—"}
           unit={unitLabel()}
           hint="Kapasitas mengikuti armada yang ditugaskan hari ini"
         />
         <Stat
-          label="Pemberhentian hari ini"
-          value={`${d.selesaiHariIni}/${d.tugasHariIni}`}
+          label="Surat jalan hari ini"
+          value={d.statistikTersedia ? `${d.selesaiHariIni}/${d.tugasHariIni}` : "—"}
           unit="selesai"
           hint={
-            d.tugasHariIni === 0
+            !d.statistikTersedia
+              ? "Belum bisa ditampilkan. Coba muat ulang halaman."
+              : d.tugasHariIni === 0
               ? "Tidak ada penugasan hari ini"
-              : "Diperbarui otomatis saat armada bergerak"
+              : "Yang sudah selesai dari semua surat jalan hari ini"
           }
         />
         <Stat
           label="Pengiriman 30 hari"
-          value={formatNumber(d.pengiriman30Hari)}
+          value={d.statistikTersedia ? formatNumber(d.pengiriman30Hari) : "—"}
           unit="surat jalan"
-          hint={`${formatNumber(d.unit30Hari)} ${unitLabel()} terkirim`}
+          hint={d.statistikTersedia ? `${formatNumber(d.unit30Hari)} ${unitLabel()} terkirim` : undefined}
         />
         <Stat
           label="Ketepatan penyelesaian"
-          value={formatPercentId(d.ketepatan * 100)}
-          hint="Surat jalan selesai dibanding yang ditutup"
+          value={d.ketepatan === null ? "—" : formatPercentId(d.ketepatan * 100)}
+          hint="Surat jalan yang terkirim paling lambat pada hari rencananya, dalam 30 hari terakhir"
         />
       </div>
 
@@ -206,7 +208,7 @@ export function DriverDetailPage() {
             spineFor={(row) => spineFor(row.status)}
             emptyIcon={Route}
             emptyMessage="Tidak ada penugasan hari ini"
-            emptyDescription="Tetapkan armada ini pada rencana distribusi untuk mengisi rutenya."
+            emptyDescription="Rute muncul setelah sopir ini ditugaskan di rencana distribusi."
             emptyAction={
               <Button asChild size="sm">
                 <Link to="/distribution">Buka perencanaan</Link>

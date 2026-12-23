@@ -99,7 +99,7 @@ export function CashBankPage() {
 
   const postMutation = useDeskMutation({
     mutationFn: (row: CashVoucher) => postCashVoucher(row.id, row.version),
-    success: (row) => ({ title: `${row.voucherNumber} diposting`, description: "Jurnal telah ditulis." }),
+    success: (row) => ({ title: `${row.voucherNumber} diposting`, description: "Jurnalnya sudah tercatat." }),
     errorTitle: "Posting gagal",
     onDone: () => { setViewing(null); refreshVouchers(); },
   });
@@ -295,7 +295,7 @@ export function CashBankPage() {
           <div className="flex flex-wrap items-end gap-4 border-b border-line p-4">
             <Field label="Akun kas/bank" htmlFor="recon-bank">
               <SelectInput id="recon-bank" value={reconBankAccountId} onChange={(e) => setReconBankAccountId(e.target.value)}>
-                <option value="">— Pilih —</option>
+                <option value="">Pilih</option>
                 {(bankAccounts.data ?? []).map((a) => (
                   <option key={a.id} value={a.id}>{a.kind === "cash" ? "Kas" : a.bank} {a.nomorRekening}</option>
                 ))}

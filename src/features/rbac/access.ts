@@ -47,5 +47,5 @@ export function describeAccess(permissions: readonly string[] = []): string {
   if (!canWrite) {
     return `Hanya membaca, pada ${permissions.length} izin. Tidak dapat mengubah data apa pun.`;
   }
-  return `${permissions.length} izin di perusahaan ini, termasuk hak ubah.`;
+  return `${permissions.length} izin di perusahaan ini, termasuk izin mengubah data.`;
 }
