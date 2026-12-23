@@ -11,9 +11,12 @@ vi.mock("@/features/products/api/productApi", () => ({
   getUnits: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/features/finance/api/financeApi", () => ({ getChartOfAccounts: vi.fn().mockResolvedValue([]) }));
-vi.mock("@/features/auth/store/authStore", () => ({
-  useAuthStore: (selector: (s: { hasPermission: () => boolean }) => unknown) => selector({ hasPermission: () => true }),
-}));
+vi.mock("@/features/auth/store/authStore", () => {
+  const store = { hasPermission: () => true };
+  return {
+    useAuthStore: Object.assign((selector: (s: typeof store) => unknown) => selector(store), { getState: () => store }),
+  };
+});
 
 import { ToastProvider } from "@/components/ui/toast";
 import { ProductFormPage } from "./ProductFormPage";

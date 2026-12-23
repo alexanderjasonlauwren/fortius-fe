@@ -23,6 +23,7 @@ import {
   type OutletWarningView,
 } from "@/features/outletwarnings/api/outletWarningApi";
 import { printSuratJalan } from "@/features/monitoring/api/monitoringApi";
+import { OutletTargetDialog } from "@/features/outlet/components/OutletTargetDialog";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
 import { PERMISSIONS } from "@/features/rbac/permissions";
@@ -65,6 +66,8 @@ export function OutletDetailPage() {
     queryKey: [...scopeKey(), "outlet-history", id],
     queryFn: () => getOutletHistory(id, 12),
   });
+
+  const [editingTarget, setEditingTarget] = useState(false);
 
   const printMutation = useDeskMutation({
     mutationFn: (deliveryId: string) => printSuratJalan(deliveryId),
@@ -199,7 +202,7 @@ export function OutletDetailPage() {
           description={`Data mungkin sudah dihapus. Kembali ke daftar untuk memilih ${outletLabel()} lain.`}
           action={
             <Button asChild size="sm">
-              <Link to="/outlet">Ke daftar outlet</Link>
+              <Link to="/outlet">Ke daftar {outletLabel()}</Link>
             </Button>
           }
         />
@@ -208,7 +211,7 @@ export function OutletDetailPage() {
   }
 
   const p = detail.data;
-  const kuotaPakai = p.kuotaBulanan === 0 ? 0 : (p.terpakaiBulanIni / p.kuotaBulanan) * 100;
+  const kuotaPakai = p.kuotaBulanan === 0 ? 0 : (p.kuotaTerpakai / p.kuotaBulanan) * 100;
 
   return (
     <div className="space-y-5">
@@ -234,15 +237,25 @@ export function OutletDetailPage() {
         }
       />
 
+      {editingTarget && (
+        <OutletTargetDialog outletId={p.id} outletName={p.nama} onClose={() => setEditingTarget(false)} />
+      )}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel className="lg:col-span-2">
-          <PanelHeader title="Kuota bulan berjalan" />
-          {/*
-            Without deliveries there is no "terpakai", so there is no "tersisa"
-            either -- only the obligation itself. Showing the meter at zero
-            would report that none of this month's quota has been used, which
-            is a claim about deliveries this build cannot see.
-          */}
+          <PanelHeader
+            title="Kuota bulan berjalan"
+            actions={
+              <CanAccess permission={PERMISSIONS.OUTLETS_EDIT}>
+                <Button size="sm" variant="outline" onClick={() => setEditingTarget(true)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  Atur target
+                </Button>
+              </CanAccess>
+            }
+          />
+          {/* Figures that could not be read are hidden, not shown as zero: a
+              meter at zero would claim none of the quota was used. */}
           {!p.statistikTersedia ? (
             <PanelBody className="space-y-2">
               <p className="data truncate text-figure font-semibold text-ink">
@@ -255,6 +268,16 @@ export function OutletDetailPage() {
                 Realisasi bulan ini belum bisa ditampilkan. Coba muat ulang halaman.
               </p>
             </PanelBody>
+          ) : p.kuotaBulanan === 0 ? (
+            <PanelBody className="space-y-2">
+              <p className="data truncate text-figure font-semibold text-ink">
+                {formatNumber(p.terpakaiBulanIni)}
+                <span className="ml-1.5 font-sans text-sm font-medium tracking-normal text-ink-muted">
+                  {unitLabel()} terkirim bulan ini
+                </span>
+              </p>
+              <p className="text-xs text-ink-muted">Belum ada target untuk bulan ini.</p>
+            </PanelBody>
           ) : (
           <PanelBody className="space-y-4">
             <div className="flex items-end justify-between gap-4">
@@ -266,14 +289,14 @@ export function OutletDetailPage() {
                   </span>
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  <span className="data">{formatNumber(p.terpakaiBulanIni)}</span> dari{" "}
+                  <span className="data">{formatNumber(p.kuotaTerpakai)}</span> dari{" "}
                   <span className="data">{formatNumber(p.kuotaBulanan)}</span> terpakai (
                   {formatPercentId(kuotaPakai)})
                 </p>
               </div>
             </div>
             <Meter
-              value={p.terpakaiBulanIni}
+              value={p.kuotaTerpakai}
               max={p.kuotaBulanan}
               tone={kuotaPakai > 95 ? "rust" : "signal"}
               label={`Kuota terpakai ${formatPercentId(kuotaPakai)}`}
@@ -285,12 +308,8 @@ export function OutletDetailPage() {
         <Panel spine={p.tagihanTertunda > 0 ? "text-signal" : undefined}>
           <PanelHeader title="Tagihan tertunda" />
           <PanelBody>
-            {/*
-              The invoice COUNT needs core.invoices counted per outlet; the
-              AMOUNT is credit_balance on the outlet itself. So the money is
-              always shown and the count only where it is real -- a "0 faktur" beside a non-zero
-              balance would be a contradiction the reader has to resolve.
-            */}
+            {/* The amount is a column on the outlet, so it stands even when the
+                count could not be read. */}
             {p.statistikTersedia && (
               <p className="data truncate text-figure font-semibold text-ink">
                 {formatNumber(p.tagihanTertunda)}
@@ -384,7 +403,7 @@ export function OutletDetailPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel>
-          <PanelHeader title="Kontrol kredit" />
+          <PanelHeader title="Batas kredit" />
           <PanelBody className="space-y-3 text-sm">
             <p className="flex items-center justify-between text-ink">
               <span className="text-ink-muted">Plafon kredit</span>

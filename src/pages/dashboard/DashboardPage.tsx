@@ -31,7 +31,6 @@ import {
   formatNumber,
   formatPercentId,
   formatRupiahShort,
-  minutesToClock,
   relativeTime,
 } from "@/lib/format";
 import type { RecentActivity } from "@/features/dashboard/types";
@@ -108,8 +107,6 @@ export function DashboardPage() {
 
   const delta = kpi ? formatDelta(kpi.dailyDistributed, kpi.previousDayDistributed) : null;
   const quotaUsed = kpi ? kpi.monthlyQuotaTotal - kpi.monthlyQuotaRemaining : 0;
-  const outsideHours =
-    !!rail && (rail.nowMinute < rail.dayStart || rail.nowMinute > rail.dayEnd);
 
   return (
     <div className="space-y-6">
@@ -117,20 +114,7 @@ export function DashboardPage() {
       <Panel>
         <PanelHeader
           title="Papan berangkat"
-          hint={
-            <>
-              {formatDateLong(new Date())}
-              {outsideHours && (
-                <>
-                  {" · "}
-                  <span className="text-signal-ink">
-                    Di luar jam operasional. Armada berangkat mulai pukul{" "}
-                    {minutesToClock(rail!.dayStart)}.
-                  </span>
-                </>
-              )}
-            </>
-          }
+          hint={formatDateLong(new Date())}
           actions={
             <>
               <RailLegend />
@@ -304,7 +288,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Panel className="lg:col-span-3">
           <PanelHeader
-            title="Realisasi terhadap target"
+            title="Realisasi dan target"
             hint="Per minggu, bulan berjalan"
           />
           <PanelBody>
@@ -348,7 +332,7 @@ export function DashboardPage() {
             rowKey={(row) => row.id}
             spineFor={(row) => spineFor(row.status)}
             emptyMessage="Belum ada surat jalan hari ini"
-            emptyDescription="Konfirmasi rencana distribusi untuk menerbitkan surat jalan."
+            emptyDescription="Surat jalan terbit saat rit berangkat."
             emptyAction={
               canPlan ? (
                 <Button asChild size="sm">
@@ -392,7 +376,7 @@ function RailLegend() {
   const items = [
     { label: "Selesai", className: "bg-pine" },
     { label: "Berjalan", className: "bg-signal" },
-    { label: "Antrian", className: "bg-panel-raised ring-1 ring-inset ring-line-strong" },
+    { label: "Antrean", className: "bg-panel-raised ring-1 ring-inset ring-line-strong" },
     { label: "Tertunda", className: "bg-rust" },
   ];
   return (

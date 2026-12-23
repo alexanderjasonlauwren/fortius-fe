@@ -93,6 +93,7 @@ function toDomain(row: UserResponse): UserEntity {
 
   return {
     id: row.id,
+    version: row.version,
     nama: row.full_name,
     email: row.email ?? "",
     role: primaryRole as UserRole as UserEntity["role"],
@@ -146,13 +147,12 @@ export async function createOrUpdateUser(
   };
 
   if (input.id) {
-    // Read first for the version. The server refuses a write whose version does
-    // not match the row, so a form opened five minutes ago cannot silently
-    // overwrite someone else's edit — it gets 409 STALE_VERSION instead.
-    const current = await getOne<UserResponse>(`/users/${input.id}`);
+    // The version the form opened with. The server refuses one that has moved
+    // on, so a form opened five minutes ago cannot silently overwrite someone
+    // else's edit. Reading it again here defeated that.
     const updated = await send<UserResponse>("put", `/users/${input.id}`, {
       ...body,
-      version: current.version,
+      version: input.version,
     });
     return toDomain(updated);
   }

@@ -48,6 +48,8 @@ export interface PlanLink {
 /** One open rit on the parent plan that may absorb susulan stops directly. */
 export interface AdjustableTrip {
   tripId: string;
+  /** The plan the rit belongs to: the day's own, or an extra plan of it. */
+  planNumber?: string;
   tripNo: number;
   tripStatus: "planned" | "dispatched";
   driverName: string;
@@ -62,7 +64,6 @@ export interface AdjustableTrip {
   fitsWithoutReload: boolean;
   fitsWithReload: boolean;
   eligibleForAllAdditions: boolean;
-  ineligibleOutletNames: string[];
   supplementalOutletNames?: string[];
   mergedOutletNames?: string[];
 }

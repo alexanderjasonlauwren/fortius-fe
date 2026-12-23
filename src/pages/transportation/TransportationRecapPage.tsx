@@ -76,7 +76,7 @@ const columns: Column<RecapRow>[] = [
   },
   {
     key: "avgDays",
-    header: "Rata-rata hari lunas",
+    header: "Rata-rata lama pelunasan",
     align: "right",
     render: (row) => (
       <span className="data text-xs text-ink-muted">
@@ -217,7 +217,7 @@ export function TransportationRecapPage() {
       <PageHeader
         eyebrow="Klaim Transportasi"
         title="Rekap Bulanan"
-        description="Nilai klaim, yang sudah lunas, dan yang masih tertagih ke prinsipal, per bulan."
+        description="Nilai klaim, yang sudah lunas, dan yang belum dibayar prinsipal, per bulan."
         actions={
           <div className="flex gap-2">
             <ActionTooltip label="Cetak rekap periode ini (atau simpan sebagai PDF dari dialog cetak)" disabled={!totals}>

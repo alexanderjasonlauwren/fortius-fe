@@ -5,19 +5,19 @@ import type { DispatchLane, StopStage } from "../types";
  * the road may, one waiting soon will, and a finished one needs nobody.
  * Beranda's board is read for "which truck needs me", so that is its order.
  */
-export const LANE_PRIORITY: readonly StopStage[] = ["Tertunda", "Proses", "Antrian", "Selesai"];
+export const LANE_PRIORITY: readonly StopStage[] = ["Tertunda", "Proses", "Antrean", "Selesai"];
 
 /** The board's legend words for each stage, lower-cased for a count. */
 export const STAGE_WORD: Record<StopStage, string> = {
   Tertunda: "tertunda",
   Proses: "berjalan",
-  Antrian: "antrian",
+  Antrean: "antrean",
   Selesai: "selesai",
 };
 
 /** A truck's state is its most urgent stop's. */
 export function laneStage(lane: DispatchLane): StopStage {
-  return LANE_PRIORITY.find((stage) => lane.stops.some((s) => s.stage === stage)) ?? "Antrian";
+  return LANE_PRIORITY.find((stage) => lane.stops.some((s) => s.stage === stage)) ?? "Antrean";
 }
 
 /** Lanes by urgency; trucks of equal urgency keep the server's order. */

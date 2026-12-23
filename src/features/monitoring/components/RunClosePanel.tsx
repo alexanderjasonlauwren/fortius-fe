@@ -314,7 +314,7 @@ function CloseRunDialog({
                 {run.dokumen.map((d) => {
                   const row = draft[d.id];
                   const changed = row.diterima !== d.diterima || row.kembali !== d.dimuat - d.diterima;
-                  const locked = d.status === "Antrian" || d.status === "Proses";
+                  const locked = d.status === "Antrean" || d.status === "Proses";
                   return (
                     <li
                       key={d.id}

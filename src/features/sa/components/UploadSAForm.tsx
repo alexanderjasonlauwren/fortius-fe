@@ -193,8 +193,7 @@ export function UploadSAForm({ onSubmit, isPending, supplierOptions }: UploadSAF
         {isPending ? "Mengunggah…" : "Unggah SA"}
       </Button>
       <p className="text-xs leading-relaxed text-ink-muted">
-        SA masuk sebagai draf. Kuota baru dapat ditarik rencana distribusi
-        setelah diaktifkan.
+        SA masuk sebagai draf. Kuotanya bisa ditarik rencana distribusi setelah SA diaktifkan.
       </p>
     </form>
   );

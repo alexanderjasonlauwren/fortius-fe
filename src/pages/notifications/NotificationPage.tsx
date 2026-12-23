@@ -500,7 +500,7 @@ export function NotificationPage() {
                     description={
                       form.email.tersedia
                         ? "Salinan peringatan ke alamat email penerimanya."
-                        : "Server email (SMTP) belum dikonfigurasi pada instalasi ini."
+                        : "Server email (SMTP) belum diatur."
                     }
                     checked={form.email.aktif}
                     disabled={!form.email.tersedia && !form.email.aktif}
@@ -545,7 +545,7 @@ export function NotificationPage() {
                   <Field
                     label="Nama pengirim email"
                     htmlFor="mail-from"
-                    hint="Tampil sebagai pengirim; alamatnya alamat instalasi ini."
+                    hint="Nama yang tampil sebagai pengirim. Alamat emailnya mengikuti pengaturan server."
                   >
                     <div className="flex gap-2">
                       <TextInput

@@ -35,6 +35,7 @@ const STATUSES: (VehicleStatusEntity | "Semua")[] = ["Semua", "Aktif", "Perawata
 
 interface FormState {
   id?: string;
+  version?: number;
   plat: string;
   armada: string;
   kapasitas: number;
@@ -174,8 +175,9 @@ export function VehiclePage() {
             onClick={() =>
               openEditor({
                 id: row.id,
+                version: row.version,
                 plat: row.plat,
-                armada: row.armada,
+                armada: row.merek ?? "",
                 kapasitas: row.kapasitas,
                 status: row.status,
               })

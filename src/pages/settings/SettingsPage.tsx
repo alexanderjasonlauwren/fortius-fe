@@ -30,6 +30,7 @@ import {
 import { RegistrationPackageSection } from "@/features/settings/components/RegistrationPackageSection";
 import { NumberingSection } from "@/features/settings/components/NumberingSection";
 import { SettlementSection } from "@/features/settings/components/SettlementSection";
+import { BranchSection } from "@/features/tenancy/components/BranchSection";
 import { OperationsSection } from "@/features/settings/components/OperationsSection";
 import { TransportFeeRateSection } from "@/features/settings/components/TransportFeeRateSection";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
@@ -127,7 +128,7 @@ export function SettingsPage() {
 
   const inheritMutation = useDeskMutation({
     mutationFn: (field: InheritableFieldKey) => clearSettingOverride(field),
-    errorTitle: "Gagal mengembalikan ke warisan",
+    errorTitle: "Gagal kembali ke pengaturan induk",
     success: "Kembali mengikuti pengaturan induk",
     refreshesShell: true,
   });
@@ -336,7 +337,7 @@ export function SettingsPage() {
         <Panel>
           <PanelHeader
             title="Identitas hukum"
-            hint="Tidak diwarisi. Setiap badan hukum punya datanya sendiri"
+            hint="Tidak mengikuti induk. Setiap badan hukum punya datanya sendiri"
           />
           <PanelBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field
@@ -412,7 +413,7 @@ export function SettingsPage() {
               />
             </div>
             {form.pkp && (
-              <Field label="Tarif PPN default (%)" htmlFor="ppn">
+              <Field label="Tarif PPN bawaan (%)" htmlFor="ppn">
                 <TextInput
                   id="ppn"
                   type="number"
@@ -474,42 +475,12 @@ export function SettingsPage() {
         <Panel>
           <PanelHeader
             title="Operasional"
-            hint="Menentukan rentang papan berangkat dan nilai tagihan"
+            hint="Target harian dipakai di Beranda"
           />
           <PanelBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {inheritable(
-              "jamOperasionalMulai",
-              "Jam buka",
-              "buka",
-              <TextInput
-                id="buka"
-                type="time"
-                mono
-                value={form.jamOperasionalMulai}
-                onChange={(e) => {
-                  takeOver("jamOperasionalMulai");
-                  set("jamOperasionalMulai", e.target.value);
-                }}
-              />,
-            )}
-            {inheritable(
-              "jamOperasionalSelesai",
-              "Jam tutup",
-              "tutup",
-              <TextInput
-                id="tutup"
-                type="time"
-                mono
-                value={form.jamOperasionalSelesai}
-                onChange={(e) => {
-                  takeOver("jamOperasionalSelesai");
-                  set("jamOperasionalSelesai", e.target.value);
-                }}
-              />,
-            )}
             {/* iam.tenant_settings.daily_target_qty: what Beranda measures a
-                day against when no plan exists for it. Inherited like the
-                hours above. */}
+                day against when no plan exists for it. Inherited per
+                column. */}
             {inheritable(
               "targetHarian",
               "Target harian",
@@ -635,6 +606,9 @@ export function SettingsPage() {
               dan penerbit SA di{" "}
               <Link to="/sa" className="font-semibold text-ink underline underline-offset-4">Schedule Agreement</Link>.
             </p>
+            <CanAccess permission={PERMISSIONS.BRANCHES_VIEW}>
+              <BranchSection />
+            </CanAccess>
             <RegistrationPackageSection />
             <NumberingSection />
           </div>

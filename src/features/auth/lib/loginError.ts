@@ -22,7 +22,7 @@ export function loginErrorMessage(error: unknown): string {
     const seconds = error.retryAfterSeconds;
     return seconds
       ? `Terlalu banyak percobaan masuk. Coba lagi dalam ${seconds} detik.`
-      : "Terlalu banyak percobaan masuk. Coba lagi sebentar lagi.";
+      : "Terlalu banyak percobaan masuk. Tunggu sebentar, lalu coba lagi.";
   }
   if (error.status === 401 || error.code === "INVALID_CREDENTIALS") {
     return "Email/username atau kata sandi salah.";
@@ -30,5 +30,5 @@ export function loginErrorMessage(error: unknown): string {
   if (error.code === "NETWORK") {
     return "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.";
   }
-  return "Tidak dapat masuk saat ini. Coba lagi sebentar lagi.";
+  return "Tidak dapat masuk saat ini. Tunggu sebentar, lalu coba lagi.";
 }

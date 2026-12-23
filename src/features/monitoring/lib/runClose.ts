@@ -6,7 +6,7 @@ import type { RunDocument } from "../types";
  * over them (RUN_HAS_OPEN_STOPS), so the dialog says so before it is asked.
  */
 export function openDocuments(dokumen: RunDocument[]): RunDocument[] {
-  return dokumen.filter((d) => d.status === "Antrian" || d.status === "Proses");
+  return dokumen.filter((d) => d.status === "Antrean" || d.status === "Proses");
 }
 
 /**

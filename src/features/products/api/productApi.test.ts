@@ -250,12 +250,13 @@ describe("writing", () => {
     expect(send.mock.calls[0][2].category).toBe("non_subsidi");
   });
 
-  it("reads the version before updating and sends it back", async () => {
+  it("sends the version the form opened with, not the one the row has now", async () => {
     getOne.mockResolvedValue(wire({ version: 4 }));
     send.mockResolvedValue(wire({ version: 5 }));
 
     await productApiHttp.createOrUpdateProduct({
       id: ID,
+      version: 3,
       kode: "LPG-003",
       nama: "LPG 3 Kg Subsidi",
       ukuran: "3 kg",
@@ -265,7 +266,7 @@ describe("writing", () => {
     const [method, path, body] = send.mock.calls[0];
     expect(method).toBe("put");
     expect(path).toBe(`/products/${ID}`);
-    expect(body.version).toBe(4);
+    expect(body.version).toBe(3);
   });
 
   // Regression 2026-11-02: the list said "Stok belum tersedia" for everyone

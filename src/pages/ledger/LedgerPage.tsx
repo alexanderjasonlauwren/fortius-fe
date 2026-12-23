@@ -61,7 +61,7 @@ export function LedgerPage() {
       <PageHeader
         eyebrow="Keuangan"
         title="Jurnal Umum"
-        description="Setiap tagihan, penerimaan, pembelian, biaya, dan voucher memposting jurnal berpasangan ke sini. Neraca saldo dihitung dari jurnal yang sama."
+        description="Setiap tagihan, penerimaan, pembelian, biaya, dan voucher dijurnal di sini, debit dan kredit. Neraca saldo dihitung dari jurnal yang sama."
         actions={
           (
             <div className="flex items-end gap-2">

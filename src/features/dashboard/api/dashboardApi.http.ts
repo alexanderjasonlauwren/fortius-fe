@@ -77,7 +77,7 @@ interface StopResponse {
 }
 
 /** Mirrors reportApi.http.ts's own toDeliveryStatus/DeliveryStatus mapping. */
-function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "Tertunda" {
+function toDeliveryStatus(status: string): "Antrean" | "Proses" | "Selesai" | "Tertunda" {
   switch (status) {
     case "delivered":
     case "partial":
@@ -87,7 +87,7 @@ function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "T
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 
@@ -176,7 +176,7 @@ function toRecentActivities(row: SummaryResponse): RecentActivity[] {
   const stageLabel: Record<string, RecentActivity["status"]> = {
     Selesai: "Selesai",
     Proses: "Dalam Pengiriman",
-    Antrian: "Pending",
+    Antrean: "Pending",
     Tertunda: "Pending",
   };
   return [...row.stops]

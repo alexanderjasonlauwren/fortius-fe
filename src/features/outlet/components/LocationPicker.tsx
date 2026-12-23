@@ -38,10 +38,13 @@ function FrameOnce({ lat, lng }: { lat: number; lng: number }) {
 export function LocationPicker({
   lat,
   lng,
+  subject = "pangkalan",
   onChange,
 }: {
   lat: number;
   lng: number;
+  /** What the pin stands for, in the hint. */
+  subject?: string;
   onChange: (lat: number, lng: number) => void;
 }) {
   const placed = !(lat === 0 && lng === 0);
@@ -80,7 +83,7 @@ export function LocationPicker({
       <p className="text-2xs text-ink-muted">
         {placed
           ? "Klik peta atau seret pin untuk mengubah posisi."
-          : "Klik peta untuk menandai posisi pangkalan."}
+          : `Klik peta untuk menandai posisi ${subject}.`}
       </p>
     </div>
   );

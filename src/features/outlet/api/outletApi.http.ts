@@ -92,9 +92,36 @@ function toWireStatus(status?: OutletStatus): string | undefined {
   return status ? STATUS_TO_WIRE[status] : undefined;
 }
 
-function toView(row: OutletResponse): OutletView {
+/** Mirrors the backend's outlet.StatisticsResponse. */
+interface StatisticsResponse {
+  outlet_id: string;
+  delivered_qty: number;
+  quota_used_qty: number;
+  open_invoices: number;
+  last_delivered_at?: string;
+}
+
+type Figures = Map<string, StatisticsResponse> | null;
+
+/**
+ * Every outlet's figures, or null when they cannot be read: the list must not
+ * fail because the numbers beside it did.
+ */
+async function fetchFigures(): Promise<Figures> {
+  try {
+    const rows = await getOne<StatisticsResponse[]>("/outlets/statistics");
+    return new Map(rows.map((row) => [row.outlet_id, row]));
+  } catch {
+    return null;
+  }
+}
+
+function toView(row: OutletResponse, figures: Figures = null): OutletView {
+  // Absent from a map that was read means nothing delivered, nothing owed.
+  const stats = figures?.get(row.id);
   return {
     id: row.id,
+    version: row.version,
     // Not on the wire: row-level security decides what this session can see,
     // on the server, and a client-side tenant filter would be a second
     // opinion that can only be wrong. Empty rather than invented; nothing
@@ -134,18 +161,13 @@ function toView(row: OutletResponse): OutletView {
     batasKredit: row.credit_limit,
     blokirOtomatis: row.auto_block_on_overdue,
 
-    // Counted from deliveries and invoices, which no endpoint aggregates per
-    // outlet yet; reading every delivery for every row is not an option.
-    // Reported as zero AND flagged: a zero with the flag down is a figure the
-    // screens hide rather than one they draw a meter from.
-    terpakaiBulanIni: 0,
-    sisaKuota: 0,
-    tagihanTertunda: 0,
-    // The exception. credit_balance is a column on the outlet, so what this
-    // outlet owes is known without counting its invoices.
+    terpakaiBulanIni: stats?.delivered_qty ?? 0,
+    kuotaTerpakai: stats?.quota_used_qty ?? 0,
+    sisaKuota: Math.max(0, row.current_month_target_qty - (stats?.quota_used_qty ?? 0)),
+    tagihanTertunda: stats?.open_invoices ?? 0,
     nilaiTertunda: row.credit_balance,
-    pengirimanTerakhir: undefined,
-    statistikTersedia: false,
+    pengirimanTerakhir: stats?.last_delivered_at,
+    statistikTersedia: figures !== null,
   } satisfies OutletView;
 }
 
@@ -236,11 +258,16 @@ async function getOutletList(filters?: OutletFilters): Promise<OutletView[]> {
   // Search, status and district are all sent to the server rather than filtered
   // here: a page is 100 rows, so filtering after the fact would search one page
   // of a longer list and quietly report that the rest do not match.
-  return (await fetchAll(filters)).map(toView);
+  const [rows, figures] = await Promise.all([fetchAll(filters), fetchFigures()]);
+  return rows.map((row) => toView(row, figures));
 }
 
 async function getOutletDetail(id: string): Promise<OutletView> {
-  return toView(await getOne<OutletResponse>(`/outlets/${id}`));
+  const [row, figures] = await Promise.all([
+    getOne<OutletResponse>(`/outlets/${id}`),
+    fetchFigures(),
+  ]);
+  return toView(row, figures);
 }
 
 async function createOrUpdateOutlet(
@@ -250,17 +277,11 @@ async function createOrUpdateOutlet(
     return toView(await send<OutletResponse>("post", "/outlets", toWire(input, false)));
   }
 
-  // The version the caller last read, fetched immediately before the write.
-  //
-  // Read-then-write rather than remembered, because the form holds a domain
-  // object that has no version field: adding one would put an
-  // optimistic-locking counter into the shape every screen passes around. The
-  // window this leaves is the round trip, and the server still refuses a write
-  // that loses it — the client just cannot narrate the conflict as well.
-  const current = await getOne<OutletResponse>(`/outlets/${input.id}`);
+  // The version the form opened with. Reading it again here would make every
+  // save look current, and the later of two editors would undo the earlier one.
   const updated = await send<OutletResponse>("put", `/outlets/${input.id}`, {
     ...toWire(input, true),
-    version: current.version,
+    version: input.version,
   });
   return toView(updated);
 }
@@ -290,7 +311,7 @@ interface HistoryDeliveryResponse {
  * `partial` read as done, `on_route` as under way, `failed` as stuck, and
  * `pending`/`cancelled` fall back to queued.
  */
-function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "Tertunda" {
+function toDeliveryStatus(status: string): "Antrean" | "Proses" | "Selesai" | "Tertunda" {
   switch (status) {
     case "delivered":
     case "partial":
@@ -300,7 +321,7 @@ function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "T
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 
@@ -333,8 +354,9 @@ export async function getOutletHistory(id: string, limit = 10) {
 
 async function exportOutlet(): Promise<number> {
   const rows = await getOutletList();
-  // Delivery-derived columns are left out rather than written as zeros: a spreadsheet outlives the screen that explains it, and a
-  // column of zeros headed "Terpakai Bulan Ini" is a number someone will add up.
+  // Left out rather than written as zeros when they could not be read: a
+  // spreadsheet outlives the screen that explains it.
+  const figures = rows.every((p) => p.statistikTersedia);
   exportCsv(
     `${outletLabel()}-${timestampSuffix()}`,
     [
@@ -350,6 +372,7 @@ async function exportOutlet(): Promise<number> {
       "Termin (hari)",
       "Batas Kredit",
       "Saldo Kredit",
+      ...(figures ? ["Terkirim Bulan Ini", "Faktur Belum Lunas"] : []),
     ],
     rows.map((p) => [
       p.kode,
@@ -364,6 +387,7 @@ async function exportOutlet(): Promise<number> {
       p.termin,
       p.batasKredit,
       p.nilaiTertunda,
+      ...(figures ? [p.terpakaiBulanIni, p.tagihanTertunda] : []),
     ]),
   );
   return rows.length;

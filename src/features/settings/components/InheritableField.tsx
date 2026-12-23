@@ -81,7 +81,7 @@ export function InheritableField({
           <>
             <span className="flex items-center gap-1 text-ink-muted">
               <Lock className="h-3 w-3 shrink-0" />
-              Diwarisi dari {inheritedFrom!.nama}
+              Mengikuti {inheritedFrom!.nama}
             </span>
             <button
               type="button"
@@ -111,7 +111,7 @@ export function InheritableField({
               className="flex items-center gap-1 font-semibold text-ink underline-offset-2 hover:underline"
             >
               <RotateCcw className="h-3 w-3 shrink-0" />
-              Kembali ke warisan
+              Ikuti pengaturan induk
             </button>
           </>
         )}

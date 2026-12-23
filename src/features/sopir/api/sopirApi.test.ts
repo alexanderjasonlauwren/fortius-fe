@@ -181,7 +181,7 @@ describe("reading the run", () => {
 
   it("reads the stage off the filings, not off a status set at dispatch", async () => {
     // Issued paperwork nobody has moved is queued, whatever the row says.
-    expect((await load()).stops[0].status).toBe("Antrian");
+    expect((await load()).stops[0].status).toBe("Antrean");
 
     const departed = run();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

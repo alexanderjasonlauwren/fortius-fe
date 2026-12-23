@@ -8,13 +8,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
+  deleteAccount,
   getChartOfAccounts,
   remapChart,
   upgradeChart,
   type ChartRemapResult,
   type ChartUpgradeResult,
 } from "@/features/finance/api/financeApi";
+import { AccountFormDialog } from "@/features/finance/components/AccountFormDialog";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import type { AccountEntity } from "@/types/domain";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { PERMISSIONS } from "@/features/rbac/permissions";
@@ -55,6 +60,17 @@ export function ChartOfAccountsPanel() {
   const canManageAccounts = useAuthStore((s) => s.hasPermission(PERMISSIONS.ACCOUNTS_CREATE));
   // Each account opens its own transactions, as Jurnal's Daftar Akun does.
   const canOpenLedger = useAuthStore((s) => s.hasPermission(PERMISSIONS.FINANCIAL_STATEMENTS_VIEW));
+  const canEdit = useAuthStore((s) => s.hasPermission(PERMISSIONS.ACCOUNTS_EDIT));
+  const canDelete = useAuthStore((s) => s.hasPermission(PERMISSIONS.ACCOUNTS_DELETE));
+  /** An account to edit, or "new". */
+  const [editing, setEditing] = useState<AccountEntity | "new" | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AccountEntity | null>(null);
+  const deleteMutation = useDeskMutation({
+    mutationFn: (account: AccountEntity) => deleteAccount(account.id),
+    errorTitle: "Akun tidak terhapus",
+    success: "Akun dihapus",
+    onDone: () => setPendingDelete(null),
+  });
   const [preview, setPreview] = useState<ChartUpgradeResult | null>(null);
 
   const previewMutation = useDeskMutation({
@@ -97,7 +113,7 @@ export function ChartOfAccountsPanel() {
       <Panel>
         <PanelHeader
           title="Bagan akun"
-          hint="Akun bertanda sistem dipakai aturan pemostingan dan tidak dapat dihapus"
+          hint="Akun bertanda sistem dipakai untuk posting otomatis dan tidak dapat dihapus"
           actions={
             canManageAccounts && (
               <div className="flex flex-wrap gap-2">
@@ -116,6 +132,10 @@ export function ChartOfAccountsPanel() {
                   disabled={previewMutation.isPending}
                 >
                   Perbarui bagan akun
+                </Button>
+                <Button size="sm" onClick={() => setEditing("new")}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Tambah akun
                 </Button>
               </div>
             )
@@ -140,6 +160,7 @@ export function ChartOfAccountsPanel() {
                 <th className="label px-5 py-2.5 text-right text-2xs text-ink-muted">
                   Saldo berjalan
                 </th>
+                {(canEdit || canDelete) && <th className="w-px px-5 py-2.5" aria-label="Tindakan" />}
               </tr>
             </thead>
             <tbody>
@@ -168,6 +189,11 @@ export function ChartOfAccountsPanel() {
                         sistem
                       </span>
                     )}
+                    {!r.akun.aktif && (
+                      <span className="ml-2 rounded-sm bg-panel-raised px-1.5 py-0.5 text-2xs text-ink-muted">
+                        nonaktif
+                      </span>
+                    )}
                   </td>
                   <td className="px-5 py-2.5 text-xs text-ink-muted">
                     {r.akun.tipe}
@@ -178,12 +204,48 @@ export function ChartOfAccountsPanel() {
                   <td className="data px-5 py-2.5 text-right text-sm text-ink">
                     {formatRupiah(r.saldo)}
                   </td>
+                  {(canEdit || canDelete) && (
+                    <td className="px-5 py-1.5">
+                      <div className="flex items-center justify-end gap-1">
+                        {canEdit && (
+                          <Button variant="ghost" size="icon-xs" aria-label={`Ubah ${r.akun.kode} ${r.akun.nama}`}
+                            onClick={() => setEditing(r.akun)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                        {canDelete && !r.akun.sistem && (
+                          <Button variant="ghost" size="icon-xs" aria-label={`Hapus ${r.akun.kode} ${r.akun.nama}`}
+                            onClick={() => setPendingDelete(r.akun)} className="hover:bg-rust-soft hover:text-rust-ink">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </Panel>
+
+      {editing && (
+        <AccountFormDialog
+          account={editing === "new" ? undefined : editing}
+          chart={chart.data ?? []}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      <ConfirmDialog
+        isOpen={!!pendingDelete}
+        title={`Hapus akun ${pendingDelete?.kode} ${pendingDelete?.nama}?`}
+        message="Akun hilang dari bagan akun dan semua pilihan."
+        details="Akun yang sudah punya transaksi atau dipakai pengaturan lain tidak bisa dihapus. Nonaktifkan saja."
+        confirmLabel="Hapus akun"
+        isPending={deleteMutation.isPending}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete)}
+      />
 
       <Dialog open={!!preview} onOpenChange={(o) => !o && setPreview(null)}>
         <DialogContent className="sm:max-w-lg">

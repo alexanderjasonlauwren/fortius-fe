@@ -98,7 +98,7 @@ export function ReportsPage() {
     errorTitle: "Unduh gagal",
     success: (count) => ({
       title: "Berkas CSV diunduh",
-      description: `${count} hari data diekspor.`,
+      description: `${count} hari diekspor.`,
     }),
   });
 
@@ -260,8 +260,7 @@ export function ReportsPage() {
 
       {s && !s.lengkap && (
         <p role="status" className="rounded-md border border-signal/40 bg-signal-soft px-4 py-3 text-xs text-signal-ink">
-          Data periode ini terlalu banyak untuk dimuat sekaligus, jadi angka di bawah adalah batas bawah,
-          bukan total. Pilih periode yang lebih pendek, atau gunakan Laporan untuk angka yang lengkap.
+          Data periode ini terlalu banyak untuk dimuat sekaligus, jadi angka di bawah belum lengkap dan jumlah sebenarnya lebih besar. Pilih periode yang lebih pendek, atau gunakan Laporan untuk angka yang lengkap.
         </p>
       )}
 
@@ -326,7 +325,7 @@ export function ReportsPage() {
       {/* Two measures, two charts — never two y-axes on one plot. */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel>
-          <PanelHeader title="Volume harian" hint={`Realisasi terhadap target, dalam ${unitLabel()}`} />
+          <PanelHeader title="Volume harian" hint={`Realisasi dan target, dalam ${unitLabel()}`} />
           <PanelBody>
             {series.isLoading ? (
               <Skeleton className="h-[240px] w-full" />

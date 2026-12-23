@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -23,14 +23,14 @@ const stop = (tripStatus: string) => ({
   driverId: "d1", tripNo: 1, tripId: "t1", tripStatus, lines: [],
 }) as unknown as PlanRow;
 
-function cancelButton(tripStatus: string) {
+function renderPanel(status: string, row: PlanRow) {
   render(
     <ToastProvider>
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
           <PlanDetailPanel
-            plan={plan} rows={[stop(tripStatus)]} isLoading={false} outletOptions={[]} productOptions={[]}
-            saProductOptions={[]} driverOptions={[]} vehicleOptions={[]} onSaveDraft={vi.fn()} onConfirm={vi.fn()}
+            plan={{ ...plan, status } as DistributionPlan} rows={[row]} isLoading={false} outletOptions={[]} productOptions={[]}
+            saProductOptions={[]} driverOptions={[{ id: "d1", label: "Slamet", sublabel: "DRV-1" }] as never} vehicleOptions={[]} onSaveDraft={vi.fn()} onConfirm={vi.fn()}
             onCancelPlan={vi.fn()} onPrint={vi.fn()} isSaving={false} isConfirming={false}
             onDispatchTrip={vi.fn()} dispatchingTripId={null}
           />
@@ -38,6 +38,10 @@ function cancelButton(tripStatus: string) {
       </QueryClientProvider>
     </ToastProvider>,
   );
+}
+
+function cancelButton(tripStatus: string) {
+  renderPanel("Terkonfirmasi", stop(tripStatus));
   return screen.getByRole("button", { name: "Batalkan" }) as HTMLButtonElement;
 }
 
@@ -51,5 +55,22 @@ describe("cancelling a confirmed plan", () => {
     expect(cancelButton("completed").disabled).toBe(false);
     cleanup();
     expect(cancelButton("planned").disabled).toBe(false);
+  });
+});
+
+// SIM3LON decides what must go out, so a heavy day needs a note, not a wall.
+describe("more rit than usual for one sopir", () => {
+  it("offers the next rit and notes the extra one", () => {
+    renderPanel("Draf", { ...stop("planned"), tripNo: 4 } as PlanRow);
+    expect(screen.getByText("Lebih dari 2 rit untuk sopir ini")).toBeTruthy();
+    const choices = screen.getByRole("combobox", { name: "Rit untuk Pangkalan" });
+    expect(choices.textContent).toContain("Rit 4");
+    fireEvent.click(choices);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Rit 1", "Rit 2", "Rit 3", "Rit 4", "Rit 5"]);
+  });
+
+  it("notes nothing on an ordinary day", () => {
+    renderPanel("Draf", { ...stop("planned"), tripNo: 2 } as PlanRow);
+    expect(screen.queryByText(/Lebih dari/)).toBeNull();
   });
 });

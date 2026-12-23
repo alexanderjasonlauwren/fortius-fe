@@ -30,7 +30,7 @@ export function ReverseJournalDialog({ journal, onClose, onReversed }: ReverseJo
         <DialogHeader>
           <DialogTitle>Balik {journal?.nomor}?</DialogTitle>
           <DialogDescription>
-            Memposting jurnal pembalik dari yang sudah diposting. Tidak dapat diurungkan.
+            Jurnal ini dibalik dengan jurnal pembalik. Tidak dapat dibatalkan.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

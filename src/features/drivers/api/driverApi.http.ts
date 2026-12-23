@@ -69,9 +69,39 @@ function toWireEmployment(status?: DriverStatusEntity): string | undefined {
   return status === "Cuti" ? "on_leave" : "active";
 }
 
-function toView(row: DriverResponse): DriverView {
+/** Mirrors the backend's driver.StatisticsResponse. */
+interface StatisticsResponse {
+  driver_id: string;
+  today_count: number;
+  today_done: number;
+  today_qty: number;
+  last_30_days_count: number;
+  last_30_days_qty: number;
+  on_time_ratio: number | null;
+}
+
+type Figures = Map<string, StatisticsResponse> | null;
+
+/**
+ * Every crew member's figures, or null when they cannot be read. The list is
+ * still useful without them, so a failure here must not take it down; the
+ * screens show a dash, never a zero.
+ */
+async function fetchFigures(): Promise<Figures> {
+  try {
+    const rows = await getOne<StatisticsResponse[]>("/drivers/statistics");
+    return new Map(rows.map((row) => [row.driver_id, row]));
+  } catch {
+    return null;
+  }
+}
+
+function toView(row: DriverResponse, figures: Figures = null): DriverView {
+  // Absent from a map that was read means nothing in 30 days: real zeros.
+  const stats = figures?.get(row.id);
   return {
     id: row.id,
+    version: row.version,
     // See the outlet adapter: row-level security decides what this session can
     // see, so a client-side tenant is a second opinion that can only be wrong.
     tenantId: "",
@@ -80,21 +110,19 @@ function toView(row: DriverResponse): DriverView {
     kode: row.code,
     nama: row.full_name,
     telepon: row.phone,
-    nomorSim: row.sim_number ?? "—",
+    // Saves made before 22 Dec 2026 stored the display dash as the number.
+    nomorSim: row.sim_number === "—" ? "" : (row.sim_number ?? ""),
     status: toStatus(row.employment_status),
     peran: row.crew_role === "kernet" ? "Kernet" : "Sopir",
     bergabungPada: row.created_at,
 
-    // Counted from core.deliveries, which has no service. Flagged rather than
-    // reported: "0 pengiriman, ketepatan 100%" describes a driver who has done
-    // nothing perfectly, which is a sentence with no true reading.
-    tugasHariIni: 0,
-    selesaiHariIni: 0,
-    muatanHariIni: 0,
-    pengiriman30Hari: 0,
-    unit30Hari: 0,
-    ketepatan: 0,
-    statistikTersedia: false,
+    tugasHariIni: stats?.today_count ?? 0,
+    selesaiHariIni: stats?.today_done ?? 0,
+    muatanHariIni: stats?.today_qty ?? 0,
+    pengiriman30Hari: stats?.last_30_days_count ?? 0,
+    unit30Hari: stats?.last_30_days_qty ?? 0,
+    ketepatan: stats?.on_time_ratio ?? null,
+    statistikTersedia: figures !== null,
   } satisfies DriverView;
 }
 
@@ -159,11 +187,16 @@ async function fetchAll(filters?: DriverFilters): Promise<DriverResponse[]> {
 }
 
 async function getDrivers(filters?: DriverFilters): Promise<DriverView[]> {
-  return (await fetchAll(filters)).map(toView);
+  const [rows, figures] = await Promise.all([fetchAll(filters), fetchFigures()]);
+  return rows.map((row) => toView(row, figures));
 }
 
 async function getDriverDetail(id: string): Promise<DriverView> {
-  return toView(await getOne<DriverResponse>(`/drivers/${id}`));
+  const [row, figures] = await Promise.all([
+    getOne<DriverResponse>(`/drivers/${id}`),
+    fetchFigures(),
+  ]);
+  return toView(row, figures);
 }
 
 async function createOrUpdateDriver(input: DriverWriteInput): Promise<DriverView> {
@@ -171,13 +204,10 @@ async function createOrUpdateDriver(input: DriverWriteInput): Promise<DriverView
     return toView(await send<DriverResponse>("post", "/drivers", toWire(input, false)));
   }
 
-  // The version the caller last read, fetched immediately before the write —
-  // the same trade the outlet adapter makes, and for the same reason: the form
-  // holds a domain object with no version field.
-  const current = await getOne<DriverResponse>(`/drivers/${input.id}`);
+  // The version the form opened with; see the outlet adapter.
   const updated = await send<DriverResponse>("put", `/drivers/${input.id}`, {
     ...toWire(input, true),
-    version: current.version,
+    version: input.version,
   });
   return toView(updated);
 }
@@ -203,7 +233,7 @@ interface ScheduleDeliveryResponse {
  * `pending`/`cancelled` fall back to queued rather than being forced into a
  * bucket that would misdescribe them.
  */
-function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "Tertunda" {
+function toDeliveryStatus(status: string): "Antrean" | "Proses" | "Selesai" | "Tertunda" {
   switch (status) {
     case "delivered":
     case "partial":
@@ -213,7 +243,7 @@ function toDeliveryStatus(status: string): "Antrian" | "Proses" | "Selesai" | "T
     case "failed":
       return "Tertunda";
     default:
-      return "Antrian";
+      return "Antrean";
   }
 }
 
@@ -240,7 +270,7 @@ export async function getDriverSchedule(id: string) {
     pageSize: PAGE_SIZE,
     sort: [{ field: "created_at" }],
     filters: [
-      { field: "driver_id", operator: "eq" as const, value: id },
+      { field: "crew_id", operator: "eq" as const, value: id },
       { field: "date", operator: "gte" as const, value: today },
       { field: "date", operator: "lt" as const, value: tomorrow },
     ],
@@ -259,13 +289,21 @@ export async function getDriverSchedule(id: string) {
 
 async function exportDrivers(): Promise<number> {
   const rows = await getDrivers();
-  // The delivery-derived columns are dropped rather than exported as zeros: a
-  // spreadsheet outlives the screen that explains it, and a column of zeros
-  // headed "Pengiriman 30 Hari" is a number someone will add up.
+  // Left out rather than exported as zeros when they could not be read: a
+  // spreadsheet outlives the screen that explains it.
+  const figures = rows.every((d) => d.statistikTersedia);
   exportCsv(
     `armada-driver-${timestampSuffix()}`,
-    ["Kode", "Nama", "Telepon", "No. SIM", "Status"],
-    rows.map((d) => [d.kode, d.nama, d.telepon, d.nomorSim, d.status]),
+    [
+      "Kode", "Nama", "Telepon", "No. SIM", "Status",
+      ...(figures ? ["Surat Jalan 30 Hari", "Unit Terkirim 30 Hari", "Tepat Waktu (%)"] : []),
+    ],
+    rows.map((d) => [
+      d.kode, d.nama, d.telepon, d.nomorSim, d.status,
+      ...(figures
+        ? [d.pengiriman30Hari, d.unit30Hari, d.ketepatan === null ? "" : Math.round(d.ketepatan * 100)]
+        : []),
+    ]),
   );
   return rows.length;
 }

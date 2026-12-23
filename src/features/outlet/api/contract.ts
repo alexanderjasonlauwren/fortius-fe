@@ -9,37 +9,23 @@
 import type { OutletEntity, OutletStatus } from "@/types/domain";
 
 /**
- * An outlet with the figures the screens put beside it.
- *
- * # Why `statistikTersedia` exists
- *
- * Five of these are counted from deliveries and invoices, which no endpoint
- * aggregates per outlet yet. The alternative to a flag was reporting them as zero,
- * which is not a smaller lie: "0 tagihan tertunda" says this outlet owes
- * nothing, and "sisa kuota 0" says it may take no more cylinders. Both are
- * claims the console cannot make, and both are exactly the sort a planner
- * acts on.
- *
- * A flag rather than five nullable numbers because the answer is the same for
- * all five and the screens show them together: the panel that cannot be filled
- * is hidden whole, which reads as "not available here" rather than as a row of
- * dashes that look like missing data.
- *
- * `nilaiTertunda` is the exception and is always populated: `credit_balance`
- * is a column on the outlet, so what the outlet owes is known without
- * counting its invoices.
+ * An outlet with the figures the screens put beside it, from
+ * `GET /outlets/statistics`.
  */
 export interface OutletView extends OutletEntity {
   /** Cylinders delivered to this outlet in the current month. */
   terpakaiBulanIni: number;
+  /** The part of those that counts against a target: products that have one. */
+  kuotaTerpakai: number;
   sisaKuota: number;
-  /** Invoices still awaiting verification. */
+  /** Invoices still owed on. */
   tagihanTertunda: number;
+  /** What the outlet owes, from the outlet itself: known without the above. */
   nilaiTertunda: number;
   pengirimanTerakhir?: string;
   /**
-   * Whether the four delivery-derived figures above mean anything. False
-   * until an endpoint aggregates them per outlet.
+   * False when the figures could not be read. The screens then hide them: a
+   * zero would say this outlet owes nothing, which a planner acts on.
    */
   statistikTersedia: boolean;
 }

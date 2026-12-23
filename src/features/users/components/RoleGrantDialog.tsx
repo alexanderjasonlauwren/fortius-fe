@@ -71,7 +71,7 @@ export function RoleGrantDialog({ user, onClose }: { user: UserEntity | null; on
         <DialogHeader>
           <DialogTitle>Peran {user?.nama}</DialogTitle>
           <DialogDescription>
-            Perubahan berlaku pada permintaan berikutnya dari pengguna ini. Peran yang memuat izin di luar izin Anda
+            Perubahan langsung berlaku tanpa pengguna ini perlu masuk ulang. Peran yang memuat izin di luar izin Anda
             sendiri tidak dapat diberikan.
           </DialogDescription>
         </DialogHeader>

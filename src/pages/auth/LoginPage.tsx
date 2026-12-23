@@ -208,7 +208,7 @@ export function LoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Kata sandi Anda"
                   value={password}
                   invalid={!!error}
                   onChange={(e) => setPassword(e.target.value)}

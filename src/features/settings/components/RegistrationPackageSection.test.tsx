@@ -22,10 +22,12 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/scope", () => ({ scopeKey: () => ["tenant", "branch"] }));
 vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock("@/features/auth/store/authStore", () => ({
-  useAuthStore: (selector: (store: { hasPermission: () => boolean }) => unknown) =>
-    selector({ hasPermission: () => true }),
-}));
+vi.mock("@/features/auth/store/authStore", () => {
+  const store = { hasPermission: () => true };
+  return {
+    useAuthStore: Object.assign((selector: (s: typeof store) => unknown) => selector(store), { getState: () => store }),
+  };
+});
 vi.mock("@/features/registrationpackages/api/registrationPackageApi", () => ({
   listPackages: state.listPackages,
   getPackage: state.getPackage,

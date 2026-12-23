@@ -27,7 +27,7 @@ import { GeofenceAlertPanel } from "@/features/geofence/components/AlertPanel";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
 import { PERMISSIONS } from "@/features/rbac/permissions";
 
-const STATUS_TABS = ["Semua", "Antrian", "Proses", "Selesai", "Tertunda"] as const;
+const STATUS_TABS = ["Semua", "Antrean", "Proses", "Selesai", "Tertunda"] as const;
 
 export function MonitoringPage() {
   const {
@@ -228,7 +228,7 @@ export function MonitoringPage() {
           // Only while the mutation is actually in flight -- react-query
           // keeps `variables` set to whatever was last sent even after it
           // settles, so without `isPending` a row whose status change keeps
-          // it in the same action branch (Antrian -> Proses both still show
+          // it in the same action branch (Antrean -> Proses both still show
           // "Selesai") ends up permanently disabled after its first filing.
           pendingId={statusMutation.isPending ? statusMutation.variables?.deliveryId : undefined}
           onStart={(row) =>

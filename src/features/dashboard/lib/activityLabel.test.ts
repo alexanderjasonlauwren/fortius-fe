@@ -15,6 +15,7 @@ describe("activityLabel", () => {
 
   it("falls back to a plain subject and verb rather than nothing", () => {
     expect(activityLabel("outlets", "outlets", "update")).toBe("Data pangkalan diubah");
-    expect(activityLabel("geofence-rules", "geofence-rules", "delete")).toBe("Geofence rules dihapus");
+    expect(activityLabel("branches", "branches", "create")).toBe("Cabang ditambah");
+    expect(activityLabel("geofence-rules", "geofence-rules", "delete")).toBe("Aturan pagar dihapus");
   });
 });

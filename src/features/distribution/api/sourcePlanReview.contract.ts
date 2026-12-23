@@ -26,7 +26,7 @@ export function sourcePlanMessage(review: SourcePlanReview): string {
         ? `${review.rows.length} pangkalan memiliki alokasi Fakultatif SIM3LON untuk tanggal ini.`
         : `${review.rows.length} pangkalan memiliki alokasi SIM3LON untuk tanggal ini.`;
     case "no_source":
-      return "SA ini belum memiliki sumber SIM3LON. Sinkronkan atau unggah sumber terlebih dahulu.";
+      return "SA ini belum punya data SIM3LON. Sinkronkan atau unggah dulu.";
     // Each says what to do next (Round 1 G1: the dispatcher met a refusal
     // with no way forward).
     case "uncovered_date":
@@ -44,6 +44,6 @@ export function sourcePlanMessage(review: SourcePlanReview): string {
         ? "Tidak ada alokasi Fakultatif SIM3LON untuk tanggal ini. Tarik ulang setelah SIM3LON mengisi jadwal Fakultatif, atau pilih tanggal lain."
         : "SIM3LON belum mencatat penebusan untuk tanggal ini. Tarik ulang data setelah pangkalan menebus, atau pilih tanggal lain.";
     case "incomplete":
-      return "Alokasi belum lengkap atau pemetaan pangkalan tidak cocok. Perbaiki sumber sebelum mengisi rencana.";
+      return "Alokasi belum lengkap atau pemetaan pangkalan tidak cocok. Perbaiki datanya sebelum mengisi rencana.";
   }
 }

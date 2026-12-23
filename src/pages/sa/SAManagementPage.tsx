@@ -164,8 +164,8 @@ export function SAManagementPage() {
             <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
               {[
                 `${supplierLabel()} menerbitkan SA. Unggah dokumennya, dan sistem mencatatnya sebagai draf.`,
-                "Aktifkan SA setelah dokumennya diverifikasi. Kuota baru dapat ditarik setelah langkah ini.",
-                "Rencana distribusi yang dikonfirmasi menarik kuota dan menerbitkan surat jalan.",
+                "Aktifkan SA setelah dokumennya diverifikasi. Setelah itu, kuotanya bisa ditarik.",
+                "Rencana distribusi menarik kuota dari SA. Surat jalan terbit saat ritnya berangkat.",
                 "SA berstatus Limit saat sisanya di bawah 5%, dan Selesai saat habis atau periodenya lewat.",
               ].map((text, i) => (
                 <li key={i} className="flex gap-3">
@@ -257,7 +257,7 @@ export function SAManagementPage() {
       <ConfirmDialog
         isOpen={!!pendingActivate}
         title={`Aktifkan ${pendingActivate?.nomorSA}?`}
-        message="Kuota SA ini mulai bisa ditarik rencana distribusi. Periksa angkanya terhadap dokumen SA."
+        message="Kuota SA ini mulai bisa ditarik rencana distribusi. Cocokkan angkanya dengan dokumen SA."
         details={
           pendingActivate && (
             <dl className="space-y-1">

@@ -11,6 +11,7 @@ import type { BranchEntity, ID, TenantEntity } from "@/types/domain";
 import type {
   CreateTenantInput,
   CreateTenantResult,
+  SaveBranchInput,
   TenantDetail,
   UpdateTenantInput,
 } from "./contract";
@@ -176,6 +177,7 @@ interface BranchResponse {
   longitude?: number;
   is_default: boolean;
   status: string;
+  version: number;
 }
 
 export async function getBranches(actingTenantId: ID): Promise<BranchEntity[]> {
@@ -194,5 +196,39 @@ export async function getBranches(actingTenantId: ID): Promise<BranchEntity[]> {
     lng: row.longitude ?? 0,
     utama: row.is_default,
     aktif: row.status === "atv",
+    versi: row.version,
   }));
+}
+
+export async function saveBranch(input: SaveBranchInput): Promise<void> {
+  // Blank is left out on create and sent on an edit, which is how a field is
+  // cleared. The phone is the exception: the service validates its format, so
+  // a blank one is never sent.
+  const text = (value: string) => (input.id ? value.trim() : value.trim() || undefined);
+  const placed = !(input.lat === 0 && input.lng === 0);
+  const body = {
+    code: input.kode.trim(),
+    name: input.nama.trim(),
+    address: text(input.alamat),
+    city: text(input.kota),
+    province: text(input.provinsi),
+    manager_name: text(input.penanggungJawab),
+    phone: input.telepon.trim() || undefined,
+    ...(placed && { latitude: input.lat, longitude: input.lng }),
+  };
+  if (!input.id) {
+    await send("post", "/branches", { ...body, is_default: input.utama });
+    return;
+  }
+  await send("put", `/branches/${input.id}`, {
+    ...body,
+    version: input.versi,
+    status: input.aktif ? "atv" : "ina",
+    // Only ever claimed: the default moves by another branch taking it.
+    ...(input.utama && { is_default: true }),
+  });
+}
+
+export async function deleteBranch(id: ID): Promise<void> {
+  await send<null>("delete", `/branches/${id}`);
 }

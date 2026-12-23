@@ -285,7 +285,7 @@ describe("finding the next stop", () => {
     api.getMyRun.mockResolvedValue(runWith([
       stop({ id: "done-1", outlet: "BA'DRU", status: "Selesai", rit: 1 }),
       stop({ id: "done-2", outlet: "SITI", status: "Tertunda", rit: 1 }),
-      stop({ id: "open-1", outlet: "ELIYA", status: "Antrian", tibaPada: undefined, rit: 2 }),
+      stop({ id: "open-1", outlet: "ELIYA", status: "Antrean", tibaPada: undefined, rit: 2 }),
     ]));
     setup();
     await screen.findByText("ELIYA");
@@ -310,7 +310,7 @@ describe("finding the next stop", () => {
   // A refusal usually means the kernet or the office filed first; the card
   // must stop offering the same tap.
   it("reads the run again after a filing is refused", async () => {
-    api.getMyRun.mockResolvedValue(runWith([stop({ status: "Antrian", tibaPada: undefined })]));
+    api.getMyRun.mockResolvedValue(runWith([stop({ status: "Antrean", tibaPada: undefined })]));
     api.departStop.mockRejectedValue(new Error("Keberangkatan ke lokasi ini sudah tercatat."));
     setup();
     fireEvent.click(await screen.findByRole("button", { name: /Berangkat ke/ }));

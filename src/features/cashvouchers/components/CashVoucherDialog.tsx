@@ -201,7 +201,7 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
             </Field>
             <Field label={voucherType === "transfer" ? "Dari akun" : "Akun kas/bank"} htmlFor="cv-bank" required>
               <SelectInput id="cv-bank" value={bankAccountId} onChange={(e) => setBankAccountId(e.target.value)}>
-                <option value="">— Pilih —</option>
+                <option value="">Pilih</option>
                 {(bankAccounts.data ?? []).map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.kind === "cash" ? "Kas" : a.bank} {a.nomorRekening}
@@ -215,7 +215,7 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
             <div className="grid grid-cols-2 gap-4">
               <Field label="Ke akun" htmlFor="cv-counter" required>
                 <SelectInput id="cv-counter" value={counterBankAccountId} onChange={(e) => setCounterBankAccountId(e.target.value)}>
-                  <option value="">— Pilih —</option>
+                  <option value="">Pilih</option>
                   {(bankAccounts.data ?? []).filter((a) => a.id !== bankAccountId).map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.kind === "cash" ? "Kas" : a.bank} {a.nomorRekening}
@@ -239,7 +239,7 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
                       value={line.accountId}
                       onChange={(e) => setLines(lines.map((l) => (l.key === line.key ? { ...l, accountId: e.target.value } : l)))}
                     >
-                      <option value="">— Pilih —</option>
+                      <option value="">Pilih</option>
                       {postableAccounts.map((a) => (
                         <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
                       ))}
@@ -286,7 +286,7 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
           <div className="grid grid-cols-2 gap-4">
             <Field label="Kontak" htmlFor="cv-contact" hint="Vendor atau pangkalan, bila ada.">
               <SelectInput id="cv-contact" value={contact} onChange={(e) => setContact(e.target.value)}>
-                <option value="">— Tidak ada —</option>
+                <option value="">Tidak ada</option>
                 <optgroup label="Vendor">
                   {(vendors.data ?? []).filter((v) => v.status === "atv" || contact === `s:${v.id}`).map((v) => (
                     <option key={v.id} value={`s:${v.id}`}>{v.name}</option>

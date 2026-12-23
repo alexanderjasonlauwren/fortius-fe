@@ -422,7 +422,7 @@ export function SopirPage() {
               <EmptyState
                 icon={Route}
                 title="Tidak ada penugasan hari ini"
-                description="Rute muncul di sini setelah kantor mengonfirmasi rencana distribusi dan menerbitkan surat jalan."
+                description="Rute muncul di sini setelah kantor memberangkatkan rit Anda."
               />
             </Panel>
           ) : (
@@ -879,7 +879,7 @@ function StopCard({
               its own tap rather than folded into the completion — the wait
               between the two is the only thing a delay report is made of, and
               a single button makes it zero on every stop. */}
-          {stop.status === "Antrian" ? (
+          {stop.status === "Antrean" ? (
             <Button
               size="lg"
               className="min-h-12 w-full"
@@ -904,7 +904,7 @@ function StopCard({
           {/* Once arrived, closing is the expected next tap but not the only
               one — a driver who arrived and then could not deliver still needs
               the kendala button below. */}
-          {!!stop.tibaPada && stop.status !== "Antrian" && (
+          {!!stop.tibaPada && stop.status !== "Antrean" && (
             <p className="w-full text-2xs text-ink-muted">
               Tiba {formatTime(stop.tibaPada)}
             </p>

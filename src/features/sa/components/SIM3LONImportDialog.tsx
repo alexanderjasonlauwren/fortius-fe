@@ -91,7 +91,7 @@ export function SIM3LONImportDialog({ open, onClose, supplierOptions = [] }: {
           <DialogTitle>Impor Penyaluran Harian SIM3LON</DialogTitle>
           <DialogDescription>
             Unggah berkas Excel bulanan dari SIM3LON. Periksa perubahan dan pangkalan yang belum terdaftar,
-            lalu terapkan sebagai sumber kebenaran bulan tersebut.
+            lalu terapkan sebagai acuan bulan tersebut.
           </DialogDescription>
         </DialogHeader>
 
@@ -125,7 +125,7 @@ export function SIM3LONImportDialog({ open, onClose, supplierOptions = [] }: {
                 {supplierOptions.map((name) => <option key={name} value={name} />)}
               </datalist>
             </Field>
-            <Field label="Produk" required hint="Pilih LPG 3 kg untuk contoh Penyaluran Harian ini.">
+            <Field label="Produk" required hint="Pilih produk yang ada di berkas Penyaluran Harian, yaitu LPG 3 kg.">
               <SelectInput value={productId} onChange={(event) => setProductId(event.target.value)}>
                 <option value="">Pilih produk</option>
                 {/* Sorted lightest-first so LPG 3 Kg lands on top rather than
@@ -197,7 +197,7 @@ function Review({
       </div>
 
       <div className="rounded-sm border border-line p-3 text-xs text-ink-muted">
-        <p><span className="data text-ink">{preview.matchedCount}/{preview.outletCount}</span> pangkalan cocok dengan master.</p>
+        <p><span className="data text-ink">{preview.matchedCount}/{preview.outletCount}</span> pangkalan cocok dengan daftar pangkalan.</p>
         <p>{formatNumber(preview.changes.dailyChanged)} nilai harian dan {formatNumber(preview.changes.allocationChanged)} alokasi berubah dari impor yang terakhir diterapkan.</p>
         <p>Fakultatif disimpan sebagai SA terpisah tanpa tanggal; berkas tidak menyatakan tanggal penyalurannya.</p>
       </div>
@@ -220,7 +220,7 @@ function Review({
 
       <p className="text-xs leading-relaxed text-ink-muted">
         Penerapan memperbarui target alokasi pangkalan, SA Base, SA Fakultatif, dan target harian Base.
-        Rencana draf yang masih aman dapat diselaraskan; rencana berjalan tidak pernah ditulis ulang diam-diam.
+        Rencana yang masih draf ikut disesuaikan bila aman. Rencana yang sudah berjalan tidak diubah.
       </p>
 
       {reviewNotice && (
@@ -246,7 +246,7 @@ function Review({
         ) : (
           <Button className="flex-1" onClick={onApply} disabled={blocked || pending}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            {pending ? "Menerapkan…" : `Terima & terapkan ${formatNumber(preview.outletCount)} pangkalan`}
+            {pending ? "Menerapkan…" : `Terapkan untuk ${formatNumber(preview.outletCount)} pangkalan`}
           </Button>
         )}
       </div>
@@ -258,9 +258,9 @@ const classificationLabel: Record<SIM3LONChangeClassification, string> = {
   increase: "Naik",
   decrease: "Turun",
   zero: "Menjadi nol",
-  removed: "Dihapus sumber",
+  removed: "Dihapus di SIM3LON",
   unchanged: "Tetap",
-  local_conflict: "Konflik lokal",
+  local_conflict: "Bentrok dengan rencana",
   pre_cutover: "Saldo awal",
 };
 
@@ -272,7 +272,7 @@ function ReconciliationLedger({ review }: { review: SIM3LONReconciliationPreview
     <section aria-label="Rekonsiliasi rencana SIM3LON" className="space-y-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="label text-xs text-ink">Rekonsiliasi sumber</p>
+          <p className="label text-xs text-ink">Rekonsiliasi SIM3LON</p>
           <p className="mt-1 text-2xs text-ink-muted">
             Sumber dibuat {new Date(review.sourceCreatedAt).toLocaleString("id-ID")}
           </p>
@@ -309,7 +309,7 @@ function ReconciliationLedger({ review }: { review: SIM3LONReconciliationPreview
       {review.blockers.length > 0 && (
         <aside className="border-l-2 border-rust bg-rust-soft px-3 py-2.5">
           <p className="flex items-center gap-2 text-xs font-semibold text-rust-ink">
-            <ShieldAlert className="h-3.5 w-3.5" /> Penghambat penerapan
+            <ShieldAlert className="h-3.5 w-3.5" /> Yang harus diselesaikan dulu
           </p>
           <ul className="mt-2 space-y-1 text-2xs text-ink">
             {review.blockers.map((blocker, index) => (
@@ -341,7 +341,7 @@ function ReconciliationLedger({ review }: { review: SIM3LONReconciliationPreview
                 </span>
               </div>
               <div className="mt-2 grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-2 text-center">
-                <LedgerValue label="Sumber sebelumnya" value={change.baselineQty} />
+                <LedgerValue label="SIM3LON sebelumnya" value={change.baselineQty} />
                 <ArrowRight className="h-3.5 w-3.5 text-ink-faint" />
                 <LedgerValue
                   label={change.classification === "pre_cutover" ? "Di luar sistem" : "Draf saat ini"}
@@ -353,7 +353,7 @@ function ReconciliationLedger({ review }: { review: SIM3LONReconciliationPreview
               {(change.nonDraftDiscrepancy || change.crewAssignmentAffected) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {change.nonDraftDiscrepancy && (
-                    <span className="rounded-sm bg-rust-soft px-1.5 py-0.5 text-2xs text-rust-ink">Rencana bukan draf berbeda</span>
+                    <span className="rounded-sm bg-rust-soft px-1.5 py-0.5 text-2xs text-rust-ink">Berbeda dari rencana yang sudah dikonfirmasi</span>
                   )}
                   {change.crewAssignmentAffected && (
                     <span className="rounded-sm bg-signal-soft px-1.5 py-0.5 text-2xs text-signal-ink">Penugasan terdampak</span>

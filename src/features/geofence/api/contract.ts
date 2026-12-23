@@ -65,6 +65,8 @@ export interface GeofenceRuleView {
  */
 export interface GeofenceRuleInput {
   id?: string;
+  /** The version the form opened with; required to update. */
+  version?: number;
   kode: string;
   nama: string;
   keterangan?: string;

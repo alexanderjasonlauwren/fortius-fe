@@ -45,6 +45,7 @@ const STATUSES: (DriverStatusEntity | "Semua")[] = [
 
 interface FormState {
   id?: string;
+  version?: number;
   kode: string;
   nama: string;
   telepon: string;
@@ -212,7 +213,7 @@ export function DriverPage() {
           <>
             <span className="data block text-ink">{formatNumber(row.unit30Hari)}</span>
             <span className="data block text-2xs text-ink-muted">
-              {formatPercentId(row.ketepatan * 100)} tepat
+              {row.ketepatan === null ? "belum ada yang ditutup" : `${formatPercentId(row.ketepatan * 100)} tepat`}
             </span>
           </>
         ) : (
@@ -243,6 +244,7 @@ export function DriverPage() {
             onClick={() =>
               openEditor({
                 id: row.id,
+                version: row.version,
                 kode: row.kode,
                 nama: row.nama,
                 telepon: row.telepon,
@@ -524,7 +526,7 @@ export function DriverPage() {
       <ConfirmDialog
         isOpen={!!pendingDelete}
         title={`Hapus ${pendingDelete?.nama}?`}
-        message="Armada hilang dari daftar penugasan pada rencana distribusi berikutnya."
+        message="Sopir ini tidak bisa dipilih lagi di rencana distribusi berikutnya."
         details={
           pendingDelete && (
             <p className={cn(pendingDelete.tugasHariIni > 0 && "text-rust-ink")}>
@@ -534,7 +536,7 @@ export function DriverPage() {
             </p>
           )
         }
-        confirmLabel="Hapus armada"
+        confirmLabel="Hapus sopir"
         isPending={deleteMutation.isPending}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}

@@ -38,6 +38,7 @@ const ROLES: Role[] = ["admin", "manager", "finance", "staff", "viewer", "driver
 
 interface FormState {
   id?: string;
+  version?: number;
   nama: string;
   email: string;
   role: Role;
@@ -205,6 +206,7 @@ export function UserListPage() {
             onClick={() =>
               openEditor({
                 id: row.id,
+                version: row.version,
                 nama: row.nama,
                 email: row.email,
                 role: row.role,
@@ -291,7 +293,7 @@ export function UserListPage() {
 
       <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="sm:max-w-lg">
-          <form onSubmit={submit}>
+          <form onSubmit={submit} noValidate>
             <DialogHeader>
               <DialogTitle>
                 {editing?.id ? `Ubah akses ${editing.nama}` : "Tambah pengguna"}
@@ -377,8 +379,8 @@ export function UserListPage() {
       <ConfirmDialog
         isOpen={!!pendingDelete}
         title={`Hapus akun ${pendingDelete?.nama}?`}
-        message="Pengguna kehilangan akses ke konsol seketika."
-        details="Jejak aktivitas yang sudah tercatat atas nama mereka tetap tersimpan."
+        message="Akses pengguna ini ke konsol langsung dicabut."
+        details="Jejak aktivitas yang sudah tercatat atas namanya tetap tersimpan."
         confirmLabel="Hapus akun"
         isPending={deleteMutation.isPending}
         onCancel={() => setPendingDelete(null)}

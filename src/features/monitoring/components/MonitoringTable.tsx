@@ -140,7 +140,7 @@ export function MonitoringTable({
       width: "1%",
       render: (row) => (
         <div className="flex items-center justify-end gap-1">
-          {row.status === "Antrian" && (
+          {row.status === "Antrean" && (
             <Button
               size="xs"
               variant="outline"
@@ -151,7 +151,7 @@ export function MonitoringTable({
               Berangkat
             </Button>
           )}
-          {(row.status === "Proses" || row.status === "Antrian") && (
+          {(row.status === "Proses" || row.status === "Antrean") && (
             <>
               <Button
                 size="xs"
@@ -200,7 +200,7 @@ export function MonitoringTable({
       defaultSortKey="kode"
       emptyIcon={Route}
       emptyMessage="Tidak ada surat jalan"
-      emptyDescription="Ubah rentang tanggal, atau konfirmasi rencana distribusi untuk menerbitkan surat jalan."
+      emptyDescription="Ubah rentang tanggal. Surat jalan terbit saat rit berangkat."
       dense
     />
   );

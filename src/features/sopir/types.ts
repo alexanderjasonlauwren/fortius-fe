@@ -9,7 +9,7 @@
 
 import type { GeoStamp, GeoVerdict } from "@/lib/geo";
 
-export type StopStage = "Antrian" | "Proses" | "Selesai" | "Tertunda";
+export type StopStage = "Antrean" | "Proses" | "Selesai" | "Tertunda";
 
 /** Where a filing came from, as the driver's own card shows it back to them. */
 export interface StopFiling {

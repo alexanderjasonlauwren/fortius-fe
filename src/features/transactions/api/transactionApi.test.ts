@@ -127,12 +127,12 @@ describe("getTransactions", () => {
   });
 
   it.each([
-    ["pending", "Antrian"],
+    ["pending", "Antrean"],
     ["on_route", "Proses"],
     ["delivered", "Selesai"],
     ["partial", "Selesai"],
     ["failed", "Tertunda"],
-    ["cancelled", "Antrian"],
+    ["cancelled", "Antrean"],
   ])("maps delivery_status %s to statusKirim %s", async (wire, expected) => {
     getList.mockResolvedValue({ items: [row({ delivery_status: wire })] });
     const { items: [tx] } = await transactionApiHttp.getTransactions();

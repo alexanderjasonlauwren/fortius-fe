@@ -9,3 +9,5 @@ export const createTenant = api.createTenant;
 export const updateTenant = api.updateTenant;
 export const deactivateTenant = api.deactivateTenant;
 export const getBranches = api.getBranches;
+export const saveBranch = api.saveBranch;
+export const deleteBranch = api.deleteBranch;
