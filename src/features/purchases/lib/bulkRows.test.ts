@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ExpenseCategoryView } from "@/features/expensecategories/api/contract";
 import { billCount, lineAmount, nextBulkRow, rowProblems, violationsByRow } from "./bulkRows";
 
 describe("the bulk purchase table", () => {
@@ -17,8 +18,15 @@ describe("the bulk purchase table", () => {
 
   it("names what a row still lacks", () => {
     const row = { ...nextBulkRow(undefined, "2026-11-26"), kind: "account" as const };
-    expect(Object.keys(rowProblems(row)).sort()).toEqual(["account_id", "description", "quantity", "supplier_id", "unit_cost"]);
-    expect(rowProblems({ ...row, supplierId: "v", accountId: "a", description: "BBM", quantity: 1, unitCost: 5000 })).toEqual({});
+    expect(Object.keys(rowProblems(row, [])).sort()).toEqual(["account_id", "description", "quantity", "supplier_id", "unit_cost"]);
+    expect(rowProblems({ ...row, supplierId: "v", accountId: "a", description: "BBM", quantity: 1, unitCost: 5000 }, [])).toEqual({});
+  });
+
+  it("asks a BBM row for its truck, and a product row for none", () => {
+    const fuel = { code: "fuel", accountId: "a", status: "atv", vehicleRule: "required" } as ExpenseCategoryView;
+    const row = { ...nextBulkRow(undefined, "2026-12-24"), supplierId: "v", description: "Solar", quantity: 1, unitCost: 5000 };
+    expect(rowProblems({ ...row, kind: "account", accountId: "a" }, [fuel])).toEqual({ vehicle_id: "Pilih truk" });
+    expect(rowProblems({ ...row, kind: "product", productId: "p", accountId: "a" }, [fuel])).toEqual({});
   });
 
   it("puts the server's rows[i].field refusals back on their rows", () => {

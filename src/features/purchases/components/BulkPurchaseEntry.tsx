@@ -5,12 +5,15 @@
  * checks them all first, writes one bill per date and vendor in a single
  * transaction, and names each bad row, which is marked red here.
  */
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { recordBulkPurchases } from "@/features/purchases/api/purchaseApi";
 import {
-  billCount, lineAmount, nextBulkRow, rowProblems, violationsByRow, type BulkRow,
+  billCount, lineAmount, nextBulkRow, rowProblems, rowQuestion, violationsByRow, type BulkRow,
 } from "@/features/purchases/lib/bulkRows";
+import type { ExpenseCategoryView } from "@/features/expensecategories/api/contract";
+import { VehicleCostFields } from "@/features/vehiclecosts/components/VehicleCostFields";
+import { answersTo, type Truck } from "@/features/vehiclecosts/lib/vehicleCost";
 import { useScope } from "@/features/tenancy/useScope";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { SelectInput, TextInput } from "@/components/common/Field";
@@ -34,11 +37,13 @@ interface BulkPurchaseEntryProps {
   vendors: BulkOption[];
   products: BulkOption[];
   accounts: BulkOption[];
+  categories: ExpenseCategoryView[];
+  trucks: Truck[];
   onCancel: () => void;
   onSaved: () => void;
 }
 
-export function BulkPurchaseEntry({ vendors, products, accounts, onCancel, onSaved }: BulkPurchaseEntryProps) {
+export function BulkPurchaseEntry({ vendors, products, accounts, categories, trucks, onCancel, onSaved }: BulkPurchaseEntryProps) {
   const { branchId } = useScope();
   const [rows, setRows] = useState<BulkRow[]>(() => [nextBulkRow(undefined, todayIso())]);
   const [attempted, setAttempted] = useState(false);
@@ -72,6 +77,7 @@ export function BulkPurchaseEntry({ vendors, products, accounts, onCancel, onSav
           description: r.description,
           quantity: r.quantity,
           unitCost: r.unitCost,
+          ...answersTo(rowQuestion(r, categories), r.vehicle),
         })),
       }),
     success: (bills) => ({
@@ -84,11 +90,11 @@ export function BulkPurchaseEntry({ vendors, products, accounts, onCancel, onSav
   });
 
   const problemsOf = (row: BulkRow, index: number) => ({
-    ...(attempted ? rowProblems(row) : {}),
+    ...(attempted ? rowProblems(row, categories) : {}),
     ...serverErrors.get(index),
   });
   const total = rows.reduce((sum, r) => sum + lineAmount(r.quantity, r.unitCost), 0);
-  const allValid = rows.every((r) => Object.keys(rowProblems(r)).length === 0);
+  const allValid = rows.every((r) => Object.keys(rowProblems(r, categories)).length === 0);
   const submit = () => {
     setAttempted(true);
     if (allValid) save.mutate(undefined as never);
@@ -115,8 +121,11 @@ export function BulkPurchaseEntry({ vendors, products, accounts, onCancel, onSav
               const problems = problemsOf(row, index);
               const bad = Object.keys(problems).length > 0;
               const n = index + 1;
+              const question = rowQuestion(row, categories);
+              const asksTruck = question.choices.length > 0 || question.rule !== "none";
               return (
-                <tr key={row.key} className={cn("border-b border-line align-top", bad && "bg-rust/5")}>
+                <Fragment key={row.key}>
+                <tr className={cn("align-top", !asksTruck && "border-b border-line", bad && "bg-rust/5")}>
                   <td className="px-1.5 py-1.5">
                     <TextInput type="date" aria-label={`Tanggal baris ${n}`} value={row.date} invalid={!!problems.date}
                       onChange={(e) => update(row.key, { date: e.target.value })} />
@@ -174,6 +183,17 @@ export function BulkPurchaseEntry({ vendors, products, accounts, onCancel, onSav
                     </Button>
                   </td>
                 </tr>
+                {asksTruck && (
+                  <tr className={cn("border-b border-line", bad && "bg-rust/5")}>
+                    {/* Under Produk / Akun, which is what asked for it. */}
+                    <td colSpan={3} />
+                    <td colSpan={6} className="px-1.5 pb-3">
+                      <VehicleCostFields id={`bulk-vehicle-${row.key}`} question={question} trucks={trucks} value={row.vehicle}
+                        problems={problems} onChange={(patch) => update(row.key, { vehicle: { ...row.vehicle, ...patch } })} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
           </tbody>

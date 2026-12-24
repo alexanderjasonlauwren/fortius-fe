@@ -3,6 +3,10 @@
  * with its own date, vendor and Keterangan. Rows sharing date, vendor and
  * vendor invoice number become one bill on the server.
  */
+import type { ExpenseCategoryView } from "@/features/expensecategories/api/contract";
+import {
+  NO_VEHICLE_COST, questionForAccount, vehicleCostProblems, type VehicleCost,
+} from "@/features/vehiclecosts/lib/vehicleCost";
 import type { Violation } from "@/lib/api";
 
 export interface BulkRow {
@@ -16,6 +20,7 @@ export interface BulkRow {
   quantity: number;
   unitCost: number;
   description: string;
+  vehicle: VehicleCost;
 }
 
 let keySeq = 0;
@@ -34,6 +39,7 @@ export function nextBulkRow(above: BulkRow | undefined, today: string): BulkRow 
     quantity: 0,
     unitCost: 0,
     description: "",
+    vehicle: NO_VEHICLE_COST,
   };
 }
 
@@ -42,8 +48,13 @@ export function lineAmount(quantity: number, unitCost: number): number {
   return Math.round(quantity * unitCost * 100) / 100;
 }
 
+/** What a row still says about its truck; a product row, nothing. */
+export function rowQuestion(row: BulkRow, categories: ExpenseCategoryView[]) {
+  return questionForAccount(categories, row.kind === "account" ? row.accountId : "", row.vehicle.expenseCategory);
+}
+
 /** What is still missing on a row, by field; empty means it can be sent. */
-export function rowProblems(row: BulkRow): Record<string, string> {
+export function rowProblems(row: BulkRow, categories: ExpenseCategoryView[]): Record<string, string> {
   const problems: Record<string, string> = {};
   if (!row.date) problems.date = "Isi tanggal";
   if (!row.supplierId) problems.supplier_id = "Pilih vendor";
@@ -52,7 +63,7 @@ export function rowProblems(row: BulkRow): Record<string, string> {
   if (row.kind === "account" && !row.description.trim()) problems.description = "Baris akun perlu keterangan";
   if (!(row.quantity > 0)) problems.quantity = "Qty harus lebih dari 0";
   if (!(row.unitCost > 0)) problems.unit_cost = "Harga harus lebih dari 0";
-  return problems;
+  return { ...problems, ...vehicleCostProblems(rowQuestion(row, categories), row.vehicle) };
 }
 
 /** The server's `rows[i].field` violations, grouped by row index. */

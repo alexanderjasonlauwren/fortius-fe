@@ -7,6 +7,9 @@
  * read the tenant's real category set instead of a hardcoded enum.
  */
 
+/** Whether a cost in this category names its truck. */
+export type VehicleRule = "none" | "optional" | "required";
+
 export interface ExpenseCategoryView {
   id: string;
   code: string;
@@ -17,6 +20,7 @@ export interface ExpenseCategoryView {
   groupLabel: string;
   sortOrder: number;
   status: "atv" | "ina";
+  vehicleRule: VehicleRule;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -28,6 +32,7 @@ export interface CreateExpenseCategoryInput {
   accountId: string;
   groupLabel: string;
   sortOrder?: number;
+  vehicleRule?: VehicleRule;
 }
 
 export interface UpdateExpenseCategoryInput {
@@ -38,6 +43,7 @@ export interface UpdateExpenseCategoryInput {
   groupLabel?: string;
   sortOrder?: number;
   status?: "atv" | "ina";
+  vehicleRule?: VehicleRule;
 }
 
 export interface ExpenseCategoryApi {

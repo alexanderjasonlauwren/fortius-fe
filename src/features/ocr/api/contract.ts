@@ -1,3 +1,4 @@
+import type { VehicleCost } from "@/features/vehiclecosts/lib/vehicleCost";
 import type { ExpenseCategory, PaymentMode } from "@/features/expenses/api/contract";
 
 /** Where a receipt stands: its latest review, or pending before any. */
@@ -118,7 +119,7 @@ export interface ReviewReceiptInput {
     bankAccountId?: string;
     incurredAt: string;
     description?: string;
-  };
+  } & Partial<Omit<VehicleCost, "expenseCategory">>;
   /** How long the review form was open (review_seconds). */
   reviewSeconds?: number;
 }

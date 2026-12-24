@@ -5,6 +5,7 @@
  * Every field is a straight snake_case-to-camelCase rename of
  * fortius-backend's internal/entities/bankstatement response shapes.
  */
+import { vehicleCostWire } from "@/features/vehiclecosts/lib/vehicleCost";
 import { getAllPages, getOne, send, upload } from "@/lib/api";
 import type {
   AutoMatchResult,
@@ -152,6 +153,7 @@ async function autoMatch(id: string): Promise<AutoMatchResult> {
     still_unmatched: number;
     deposits?: number;
     ambiguous?: number;
+    needs_truck?: number;
   }>("post", `/bank-statements/${id}/auto-match`);
   return {
     matched: row.matched,
@@ -159,6 +161,7 @@ async function autoMatch(id: string): Promise<AutoMatchResult> {
     stillUnmatched: row.still_unmatched,
     deposits: row.deposits ?? 0,
     ambiguous: row.ambiguous ?? 0,
+    needsTruck: row.needs_truck ?? 0,
   };
 }
 
@@ -169,6 +172,7 @@ async function classifyLine(input: ClassifyLineInput): Promise<BankStatementLine
     match_source_id: input.matchSourceId,
     ignore: input.ignore,
     outlet_id: input.outletId,
+    ...vehicleCostWire(input),
   });
   return toLine(row);
 }

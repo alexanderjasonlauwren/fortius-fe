@@ -1,4 +1,5 @@
 import type { Paged } from "@/lib/api";
+import type { VehicleCost, VehicleCostView } from "@/features/vehiclecosts/lib/vehicleCost";
 /**
  * What every cash voucher adapter must provide.
  *
@@ -12,7 +13,7 @@ export type CashVoucherType = "receipt" | "disbursement" | "transfer";
 export type CashVoucherStatus = "draft" | "posted" | "void";
 
 /** One classified leg of a receipt/disbursement voucher. */
-export interface CashVoucherLine {
+export interface CashVoucherLine extends VehicleCostView {
   accountId: string;
   accountCode: string;
   accountName: string;
@@ -51,7 +52,7 @@ export interface CashVoucher {
 
 /** One classified leg on a create/update payload. Ignored (and must be
  *  empty) for voucher_type "transfer". */
-export interface CashVoucherLineInput {
+export interface CashVoucherLineInput extends Partial<VehicleCost> {
   accountId: string;
   amount: number;
   memo?: string;

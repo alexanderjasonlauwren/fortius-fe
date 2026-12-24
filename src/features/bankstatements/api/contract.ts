@@ -6,6 +6,7 @@
  * reconciliation (financial-statements plan P4.2). Financial-statements
  * plan's gap-closing phase, Phase B.
  */
+import type { VehicleCost } from "@/features/vehiclecosts/lib/vehicleCost";
 
 export type BankStatementLineStatus = "unmatched" | "matched" | "posted" | "ignored";
 
@@ -74,6 +75,9 @@ export interface AutoMatchResult {
   /** Lines whose amount fits more than one document: left for a person
    *  instead of paired with the earliest. */
   ambiguous: number;
+  /** Lines a rule matched to a truck's cost: a rule cannot know which truck,
+   *  so a person books them. Counted in stillUnmatched too. */
+  needsTruck: number;
 }
 
 /** Resolves one unmatched line by hand, exactly one of three ways:
@@ -81,7 +85,7 @@ export interface AutoMatchResult {
  *  matchSourceType+matchSourceId links an existing document that already
  *  posted its own journal; ignore marks the line as not the tenant's own
  *  money movement to post at all. */
-export interface ClassifyLineInput {
+export interface ClassifyLineInput extends Partial<VehicleCost> {
   lineId: string;
   accountId?: string;
   matchSourceType?: string;

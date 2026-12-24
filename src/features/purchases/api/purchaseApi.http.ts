@@ -6,6 +6,7 @@
  * unlike manual journal's own `journal_date` (a Go `time.Time`) -- no
  * RFC 3339 conversion needed here.
  */
+import { vehicleCostView, vehicleCostWire, type VehicleCostWire } from "@/features/vehiclecosts/lib/vehicleCost";
 import { type Paged, getAllPages, getOne, getPage, send } from "@/lib/api";
 import type {
   PayPurchaseInput,
@@ -29,7 +30,7 @@ async function defaultBranchID(): Promise<string> {
   return preferred.id;
 }
 
-interface LineResponse {
+interface LineResponse extends VehicleCostWire {
   product_id?: string;
   product_name?: string;
   account_id?: string;
@@ -107,6 +108,7 @@ function toView(row: PurchaseResponse): PurchaseView {
       quantity: l.quantity,
       unitCost: l.unit_cost,
       subtotal: l.subtotal,
+      ...vehicleCostView(l),
     })),
     redeemedAt: row.redeemed_at,
     dueDate: (row.due_date ?? row.redeemed_at).slice(0, 10),
@@ -205,6 +207,7 @@ function lineWire(l: GeneralPurchaseLineInput) {
     description: l.description?.trim() || undefined,
     quantity: l.quantity,
     unit_cost: l.unitCost,
+    ...vehicleCostWire(l),
   };
 }
 

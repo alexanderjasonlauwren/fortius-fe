@@ -4,6 +4,7 @@
  * Every field is a straight snake_case-to-camelCase rename of
  * fortius-backend's internal/entities/cashvoucher response shapes.
  */
+import { vehicleCostView, vehicleCostWire, type VehicleCostWire } from "@/features/vehiclecosts/lib/vehicleCost";
 import { type Paged, getOne, getPage, send } from "@/lib/api";
 import type {
   CashVoucher,
@@ -15,7 +16,7 @@ import type {
   UpdateCashVoucherInput,
 } from "./contract";
 
-interface LineResponse {
+interface LineResponse extends VehicleCostWire {
   account_id: string;
   account_code: string;
   account_name: string;
@@ -57,6 +58,7 @@ function toLine(row: LineResponse): CashVoucherLine {
     accountName: row.account_name,
     amount: row.amount,
     memo: row.memo,
+    ...vehicleCostView(row),
   };
 }
 
@@ -90,7 +92,7 @@ function toVoucher(row: CashVoucherResponse): CashVoucher {
 }
 
 function toLineRequest(line: CashVoucherLineInput) {
-  return { account_id: line.accountId, amount: line.amount, memo: line.memo?.trim() || undefined };
+  return { account_id: line.accountId, amount: line.amount, memo: line.memo?.trim() || undefined, ...vehicleCostWire(line) };
 }
 
 /** The fields create and update share. A blank reference is no reference;

@@ -17,6 +17,11 @@ import { getBankAccounts } from "@/features/bankaccounts/api/bankAccountApi";
 import { getChartOfAccounts } from "@/features/finance/api/financeApi";
 import { getVendors } from "@/features/suppliers/api/vendorApi";
 import { getOutletOptions } from "@/features/distribution/api/distributionApi";
+import { VehicleCostFields } from "@/features/vehiclecosts/components/VehicleCostFields";
+import {
+  answersTo, NO_VEHICLE_COST, questionForAccount, vehicleCostOf, vehicleCostProblems, type VehicleCost,
+} from "@/features/vehiclecosts/lib/vehicleCost";
+import { useCostChoices } from "@/features/vehiclecosts/useCostChoices";
 import { useScope } from "@/features/tenancy/useScope";
 import { contactValue, parseContact } from "@/features/cashvouchers/lib/contact";
 import { todayIso } from "@/lib/date";
@@ -52,14 +57,15 @@ const QUICK_TEMPLATES: {
   { label: "Pengisian kas kecil", voucherType: "transfer", counterparty: "Pengisian kas kecil" },
 ];
 
-interface LineRow extends CashVoucherLineInput {
+interface LineRow extends Omit<CashVoucherLineInput, keyof VehicleCost> {
   key: number;
+  vehicle: VehicleCost;
 }
 
 let lineKeySeq = 0;
 function emptyLine(accountId = ""): LineRow {
   lineKeySeq += 1;
-  return { key: lineKeySeq, accountId, amount: 0, memo: undefined };
+  return { key: lineKeySeq, accountId, amount: 0, memo: undefined, vehicle: NO_VEHICLE_COST };
 }
 
 interface CashVoucherDialogProps {
@@ -94,7 +100,10 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
   const [amount, setAmount] = useState(source?.totalAmount ?? 0);
   const [lines, setLines] = useState<LineRow[]>(() =>
     source?.lines.length
-      ? source.lines.map((l) => ({ key: (lineKeySeq += 1), accountId: l.accountId, amount: l.amount, memo: l.memo }))
+      ? source.lines.map((l) => ({ key: (lineKeySeq += 1), accountId: l.accountId, amount: l.amount, memo: l.memo,
+        // A duplicate is a new trip to the pump: same truck, its own litres and odometer.
+        vehicle: voucher ? vehicleCostOf(l) : { ...vehicleCostOf(l), litres: 0, odometerKm: 0 },
+      }))
       : [emptyLine()],
   );
 
@@ -110,6 +119,11 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
   // refused on a voucher line by the backend; do not offer it.
   const postableAccounts = leafAccounts(accounts.data ?? []).filter((a) => !a.akun.kontrol);
 
+  const { categories, trucks } = useCostChoices(open);
+  const questionOf = (l: LineRow) => questionForAccount(categories, l.accountId, l.vehicle.expenseCategory);
+  // Money coming back on a cost account may name its truck, but need not.
+  const refund = voucherType === "receipt";
+
   const save = useDeskMutation({
     mutationFn: () => {
       const payload = {
@@ -122,7 +136,9 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
         counterparty: counterparty || undefined,
         description: description || undefined,
         amount: voucherType === "transfer" ? amount : undefined,
-        lines: voucherType === "transfer" ? undefined : lines.map(({ accountId, amount: a, memo }) => ({ accountId, amount: a, memo })),
+        lines: voucherType === "transfer" ? undefined : lines.map((l) => ({
+          accountId: l.accountId, amount: l.amount, memo: l.memo, ...answersTo(questionOf(l), l.vehicle),
+        })),
       };
       return voucher
         ? updateCashVoucher({ id: voucher.id, version: voucher.version, ...payload })
@@ -149,7 +165,8 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
     !!voucherDate && !!bankAccountId &&
     (voucherType === "transfer"
       ? !!counterBankAccountId && counterBankAccountId !== bankAccountId && amount > 0
-      : lines.length > 0 && lines.every((l) => l.accountId && l.amount > 0));
+      : lines.length > 0 && lines.every((l) =>
+        l.accountId && l.amount > 0 && Object.keys(vehicleCostProblems(questionOf(l), l.vehicle, refund)).length === 0));
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -261,6 +278,9 @@ export function CashVoucherDialog({ open, onClose, voucher, template, onSaved }:
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
+                <VehicleCostFields id={`cv-vehicle-${line.key}`} className="py-1 pl-3" question={questionOf(line)} trucks={trucks} refund={refund}
+                  value={line.vehicle}
+                  onChange={(patch) => setLines(lines.map((l) => (l.key === line.key ? { ...l, vehicle: { ...l.vehicle, ...patch } } : l)))} />
                 <TextInput
                   aria-label={`Keterangan baris ${i + 1}`}
                   placeholder="Keterangan baris (opsional)"

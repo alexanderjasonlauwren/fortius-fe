@@ -16,6 +16,7 @@ import {
   getExpenseCategories,
   updateExpenseCategory,
   type ExpenseCategoryView,
+  type VehicleRule,
 } from "@/features/expensecategories/api/expenseCategoryApi";
 import { getChartOfAccounts } from "@/features/finance/api/financeApi";
 import { leafAccounts } from "@/features/finance/lib/accounts";
@@ -37,9 +38,16 @@ interface CategoryForm {
   groupLabel: string;
   sortOrder: number;
   status: "atv" | "ina";
+  vehicleRule: VehicleRule;
 }
 
-const EMPTY: CategoryForm = { code: "", name: "", accountId: "", groupLabel: "", sortOrder: 0, status: "atv" };
+const EMPTY: CategoryForm = { code: "", name: "", accountId: "", groupLabel: "", sortOrder: 0, status: "atv", vehicleRule: "none" };
+
+const VEHICLE_RULE_LABEL: Record<VehicleRule, string> = {
+  required: "Wajib",
+  optional: "Boleh diisi",
+  none: "Tidak ditanyakan",
+};
 
 export function ExpenseCategorySection() {
   const list = useQuery({ queryKey: [...scopeKey(), "expense-categories"], queryFn: getExpenseCategories });
@@ -65,6 +73,7 @@ export function ExpenseCategorySection() {
             groupLabel: values.groupLabel,
             sortOrder: values.sortOrder,
             status: values.status,
+            vehicleRule: values.vehicleRule,
           })
         : createExpenseCategory({
             code: values.code,
@@ -72,6 +81,7 @@ export function ExpenseCategorySection() {
             accountId: values.accountId,
             groupLabel: values.groupLabel,
             sortOrder: values.sortOrder,
+            vehicleRule: values.vehicleRule,
           }),
     errorTitle: "Kategori tidak tersimpan",
     success: (row) => ({ title: `${row.name} tersimpan` }),
@@ -97,6 +107,7 @@ export function ExpenseCategorySection() {
             groupLabel: row.groupLabel,
             sortOrder: row.sortOrder,
             status: row.status,
+            vehicleRule: row.vehicleRule,
           }
         : { ...EMPTY, sortOrder: (list.data?.length ?? 0) + 1 },
     );
@@ -116,6 +127,7 @@ export function ExpenseCategorySection() {
     },
     { key: "group", header: "Kelompok", render: (row) => <span className="text-xs text-ink-muted">{row.groupLabel}</span> },
     { key: "account", header: "Akun", render: (row) => <span className="data text-xs text-ink-muted">{accountLabel(row.accountCode)}</span> },
+    { key: "truck", header: "Truk", width: "8rem", render: (row) => <span className="text-xs text-ink-muted">{VEHICLE_RULE_LABEL[row.vehicleRule]}</span> },
     {
       key: "status",
       header: "Status",
@@ -230,6 +242,18 @@ export function ExpenseCategorySection() {
                     <option value="">Pilih</option>
                     {postableAccounts.map((a) => (
                       <option key={a.akun.id} value={a.akun.id}>{a.akun.kode} · {a.akun.nama}</option>
+                    ))}
+                  </SelectInput>
+                </Field>
+                <Field label="Truk" htmlFor="cat-vehicle" required className="sm:col-span-2"
+                  hint="Biaya yang menyebut truknya masuk ke laporan Biaya per Truk.">
+                  <SelectInput
+                    id="cat-vehicle"
+                    value={editing.vehicleRule}
+                    onChange={(e) => setEditing({ ...editing, vehicleRule: e.target.value as VehicleRule })}
+                  >
+                    {(["none", "optional", "required"] as const).map((rule) => (
+                      <option key={rule} value={rule}>{VEHICLE_RULE_LABEL[rule]}</option>
                     ))}
                   </SelectInput>
                 </Field>
