@@ -56,6 +56,8 @@ function settingsWire(overrides: Record<string, unknown> = {}) {
     order_pending_threshold: 10,
     cylinder_loan_enabled: true,
     cylinder_loan_hour: 17,
+    vehicle_document_enabled: true,
+    vehicle_document_days_before: 30,
     routes: [
       { rule: "sa_expiry", role_codes: [], channels: [] },
       { rule: "payment_pending", role_codes: ["finance_officer"], channels: ["email"] },
@@ -121,10 +123,12 @@ describe("getNotifications", () => {
         wire({ type: "reminder", subject_table: "distribution_orders" }),
         wire({ type: "approval", subject_table: "orders" }),
         wire({ type: "alert", subject_table: "suppliers" }),
+        wire({ type: "reminder", subject_table: "vehicles.stnk_expires_at" }),
+        wire({ type: "reminder", subject_table: "vehicles.kir_expires_at" }),
       ],
     });
     const { items } = await notificationApiHttp.getNotifications();
-    expect(items.map((n) => n.rule)).toEqual(["stockLow", "quotaLow", "planUnconfirmed", "orderPending", "cylinderLoan"]);
+    expect(items.map((n) => n.rule)).toEqual(["stockLow", "quotaLow", "planUnconfirmed", "orderPending", "cylinderLoan", "vehicleDocument", "vehicleDocument"]);
   });
 
   it("links Buka to the reminder's console path, and to nothing outside the console", async () => {
@@ -244,11 +248,14 @@ describe("reminder settings", () => {
     expect(body.version).toBe(6);
     expect(body.sa_expiry_days_before).toBe(14);
     expect(body.order_pending_enabled).toBe(true);
-    expect(body.routes).toHaveLength(8);
+    expect(body.routes).toHaveLength(9);
     // The rule's hour travels as its threshold, and its route under the backend's own key.
     expect(body.cylinder_loan_enabled).toBe(true);
     expect(body.cylinder_loan_hour).toBe(17);
     expect(body.routes).toContainEqual({ rule: "cylinder_loan_overdue", role_codes: [], channels: [] });
+    expect(body.vehicle_document_enabled).toBe(true);
+    expect(body.vehicle_document_days_before).toBe(30);
+    expect(body.routes).toContainEqual({ rule: "vehicle_document", role_codes: [], channels: [] });
     expect(body.routes).toContainEqual({ rule: "stock_low", role_codes: ["warehouse_staff"], channels: ["email"] });
     expect(saved.versi).toEqual({ aturan: 7, kanal: 5 });
   });

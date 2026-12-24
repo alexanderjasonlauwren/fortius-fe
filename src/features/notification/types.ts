@@ -118,6 +118,17 @@ export const RULE_META: RuleMeta[] = [
     ambangMax: 23,
     penerimaBawaan: "Admin, manajer operasional, dan dispatcher. Sopir tidak diberi tahu kecuali perannya dipilih.",
   },
+  {
+    key: "vehicleDocument",
+    label: "STNK dan KIR truk akan berakhir",
+    description:
+      "Diingatkan sesuai tenggat di bawah, sekali lagi 7 hari sebelumnya, dan saat sudah berakhir. Isi tanggalnya di Armada.",
+    ambangLabel: "Ingatkan pertama kali",
+    ambangSatuan: "hari sebelum berakhir",
+    ambangMin: 1,
+    ambangMax: 90,
+    penerimaBawaan: "Admin, manajer operasional, dan dispatcher.",
+  },
 ];
 
 export const CHANNEL_LABEL: Record<NotifChannel, string> = {

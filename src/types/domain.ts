@@ -793,7 +793,8 @@ export type ReminderRuleKey =
   | "deliveryDelay"
   | "planUnconfirmed"
   | "orderPending"
-  | "cylinderLoan";
+  | "cylinderLoan"
+  | "vehicleDocument";
 
 export type NotifChannel = "app" | "whatsapp" | "email";
 
