@@ -3,13 +3,16 @@ import { holds } from "@/features/rbac/holds";
 import { scopeKey } from "@/lib/scope";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, Pencil, Plus, Trash2, Truck } from "lucide-react";
+import { AlertTriangle, MapPin, Pencil, Plus, Trash2, Truck } from "lucide-react";
 import {
   createOrUpdateVehicle,
   getVehicles,
   removeVehicle,
   type VehicleView,
 } from "@/features/vehicles/api/vehicleApi";
+import { getTrackers } from "@/features/vehicles/api/trackerApi";
+import { TrackerDialog } from "@/features/vehicles/components/TrackerDialog";
+import { isQuiet } from "@/features/vehicles/lib/trackerSetup";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Panel, PanelHeader } from "@/components/common/Panel";
@@ -27,7 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { formatDateId, formatNumber } from "@/lib/format";
+import { formatDateId, formatNumber, relativeTime } from "@/lib/format";
 import { unitLabel } from "@/lib/lexicon";
 import type { VehicleStatusEntity } from "@/types/domain";
 
@@ -63,11 +66,20 @@ export function VehiclePage() {
   const [status, setStatus] = useState<VehicleStatusEntity | "Semua">("Semua");
   const [editing, setEditing] = useState<FormState | null>(null);
   const [pendingDelete, setPendingDelete] = useState<VehicleView | null>(null);
+  const [tracking, setTracking] = useState<VehicleView | null>(null);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
 
   const list = useQuery({
     queryKey: [...scopeKey(), "vehicles", search, status],
     queryFn: () => getVehicles({ search, status }),
+  });
+
+  // Refreshed while a dialog is open: that is when somebody is watching for a
+  // phone they have just set up to report in.
+  const trackers = useQuery({
+    queryKey: [...scopeKey(), "vehicle-trackers"],
+    queryFn: getTrackers,
+    refetchInterval: tracking ? 10_000 : false,
   });
 
   const saveMutation = useDeskMutation({
@@ -149,6 +161,20 @@ export function VehiclePage() {
       ),
     },
     {
+      key: "pelacak",
+      header: "Pelacak",
+      render: (row) => {
+        const own = trackers.data?.filter((t) => t.vehicle_id === row.id) ?? [];
+        const latest = own.map((t) => t.last_seen_at ?? "").sort().pop();
+        if (own.length === 0) return <span className="text-2xs text-ink-muted">—</span>;
+        return (
+          <span className={isQuiet(latest) ? "text-2xs text-signal-ink" : "text-2xs text-ink-muted"}>
+            {latest ? relativeTime(latest) : "Belum mengirim"}
+          </span>
+        );
+      },
+    },
+    {
       key: "status",
       header: "Status",
       render: (row) => (
@@ -168,6 +194,14 @@ export function VehiclePage() {
       header: "",
       render: (row) => (
         <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`Pelacak lokasi ${row.plat}`}
+            onClick={() => setTracking(row)}
+          >
+            <MapPin className="h-3.5 w-3.5" />
+          </Button>
           {canEdit && <Button
             variant="ghost"
             size="icon-xs"
@@ -359,6 +393,14 @@ export function VehiclePage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <TrackerDialog
+        truck={tracking}
+        trackers={trackers.data?.filter((t) => t.vehicle_id === tracking?.id)}
+        failed={trackers.isError}
+        canEdit={canEdit}
+        onClose={() => setTracking(null)}
+      />
 
       <ConfirmDialog
         isOpen={!!pendingDelete}

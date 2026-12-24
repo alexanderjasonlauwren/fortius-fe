@@ -109,8 +109,8 @@ export function OperationsSection() {
 
         <div className="border-t border-line">
           <Toggle
-            label="Rekam lokasi saat sopir mencatat pengiriman"
-            description="Titik koordinat diambil hanya pada saat tombol ditekan, bukan sepanjang hari. Pengiriman tetap dapat dicatat bila GPS tidak aktif."
+            label="Rekam lokasi sopir"
+            description="Titik koordinat diambil saat sopir mencatat pengiriman, selama ia menyalakan Rekam perjalanan, dan dari pelacak di truk selama rit berjalan. Di luar rit tidak ada posisi yang dicatat. Pengiriman tetap dapat dicatat bila GPS tidak aktif."
             checked={form.rekamLokasi}
             onChange={(rekamLokasi) => setForm({ ...form, rekamLokasi })}
           />
