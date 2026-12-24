@@ -3,6 +3,7 @@
  * evidence and its journals -- with pay, void a payment and void the bill
  * in one place (accounting parity P3).
  */
+import { describeVehicleCost } from "@/features/vehiclecosts/lib/vehicleCost";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -121,6 +122,11 @@ export function PurchaseDetailPage() {
                             <>
                               {l.description}
                               <span className="data block text-2xs text-ink-muted">{l.accountCode} {l.accountName}</span>
+                              {(l.expenseCategoryName || l.vehiclePlate) && (
+                                <span className="block text-2xs text-ink-muted">
+                                  {[l.expenseCategoryName, describeVehicleCost(l)].filter(Boolean).join(" · ")}
+                                </span>
+                              )}
                             </>
                           ) : (
                             <>

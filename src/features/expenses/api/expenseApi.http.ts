@@ -1,3 +1,4 @@
+import { vehicleCostView, vehicleCostWire, type VehicleCostWire } from "@/features/vehiclecosts/lib/vehicleCost";
 import { type Paged, getAllPages, getOne, getPage, send } from "@/lib/api";
 import type {
   CreateExpenseInput,
@@ -13,7 +14,7 @@ interface ExpenseResponse {
   expense_number: string;
   category: ExpenseView["category"];
   amount: number;
-  lines?: { category: string; category_name?: string; description?: string; amount: number }[];
+  lines?: ({ category: string; category_name?: string; description?: string; amount: number } & VehicleCostWire)[];
   payment_mode: ExpenseView["paymentMode"];
   incurred_by: string;
   incurred_at: string;
@@ -42,6 +43,7 @@ function toView(row: ExpenseResponse): ExpenseView {
     amount: row.amount,
     lines: (row.lines ?? []).map((l) => ({
       category: l.category, categoryName: l.category_name, description: l.description, amount: l.amount,
+      ...vehicleCostView(l),
     })),
     paymentMode: row.payment_mode,
     incurredBy: row.incurred_by,
@@ -100,6 +102,7 @@ function toWire(input: CreateExpenseInput) {
   return {
     lines: input.lines.map((l) => ({
       category: l.category, description: l.description?.trim() || undefined, amount: l.amount,
+      ...vehicleCostWire(l),
     })),
     payment_mode: input.paymentMode,
     bank_account_id: input.bankAccountId || undefined,

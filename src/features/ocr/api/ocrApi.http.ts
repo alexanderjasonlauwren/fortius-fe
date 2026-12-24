@@ -1,3 +1,4 @@
+import { vehicleCostWire } from "@/features/vehiclecosts/lib/vehicleCost";
 import { absoluteApiLink, getAllPages, getOne, send, upload } from "@/lib/api";
 import type { ExpenseCategory } from "@/features/expenses/api/contract";
 import type {
@@ -175,6 +176,7 @@ async function reviewReceipt(input: ReviewReceiptInput): Promise<ReviewReceiptRe
       bank_account_id: input.expense.bankAccountId || undefined,
       incurred_at: input.expense.incurredAt,
       description: input.expense.description || undefined,
+      ...vehicleCostWire(input.expense),
     } : undefined,
     review_seconds: input.reviewSeconds,
   });

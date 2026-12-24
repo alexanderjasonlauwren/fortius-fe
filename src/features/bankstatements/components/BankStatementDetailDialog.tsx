@@ -15,6 +15,11 @@ import {
   getImport,
   type BankStatementLine,
 } from "@/features/bankstatements/api/bankStatementApi";
+import { VehicleCostFields } from "@/features/vehiclecosts/components/VehicleCostFields";
+import {
+  answersTo, NO_VEHICLE_COST, questionForAccount, vehicleCostProblems, type VehicleCost,
+} from "@/features/vehiclecosts/lib/vehicleCost";
+import { useCostChoices } from "@/features/vehiclecosts/useCostChoices";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -53,8 +58,13 @@ function ClassifyRow({ line }: { line: BankStatementLine }) {
   const moneyIn = line.credit > 0;
   const outlets = useQuery({ queryKey: [...scopeKey(), "outlet-options"], queryFn: getOutletOptions, enabled: moneyIn });
 
+  const { categories, trucks } = useCostChoices(true);
+  const [vehicle, setVehicle] = useState<VehicleCost>(NO_VEHICLE_COST);
+  const question = questionForAccount(categories, accountId, vehicle.expenseCategory);
+  const missing = vehicleCostProblems(question, vehicle, moneyIn);
+
   const classify = useDeskMutation({
-    mutationFn: (input: { accountId?: string; outletId?: string; ignore?: boolean }) =>
+    mutationFn: (input: { accountId?: string; outletId?: string; ignore?: boolean } & Partial<VehicleCost>) =>
       classifyLine({ lineId: line.id, ...input }),
     success: (_line, input) =>
       input.outletId
@@ -93,8 +103,8 @@ function ClassifyRow({ line }: { line: BankStatementLine }) {
       </SelectInput>
       <Button
         size="sm" variant="outline"
-        disabled={!accountId || classify.isPending}
-        onClick={() => classify.mutate({ accountId })}
+        disabled={!accountId || Object.keys(missing).length > 0 || classify.isPending}
+        onClick={() => classify.mutate({ accountId, ...answersTo(question, vehicle) })}
       >
         Posting
       </Button>
@@ -106,6 +116,8 @@ function ClassifyRow({ line }: { line: BankStatementLine }) {
         Abaikan
       </Button>
     </div>
+      <VehicleCostFields id={`bank-vehicle-${line.id}`} question={question} trucks={trucks} refund={moneyIn}
+        value={vehicle} onChange={(patch) => setVehicle({ ...vehicle, ...patch })} />
     </div>
   );
 }
@@ -128,6 +140,7 @@ export function BankStatementDetailDialog({ importId, onClose }: BankStatementDe
           `${result.posted} diposting`,
           `${result.stillUnmatched} masih perlu klasifikasi manual`,
           result.ambiguous > 0 ? `${result.ambiguous} nominalnya cocok dengan lebih dari satu dokumen, pilih sendiri` : "",
+          result.needsTruck > 0 ? `${result.needsTruck} biaya truk, pilih truknya` : "",
         ]
           .filter(Boolean)
           .join(", ") + ".",

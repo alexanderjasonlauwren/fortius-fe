@@ -1,4 +1,5 @@
 import type { Paged } from "@/lib/api";
+import type { VehicleCost, VehicleCostView } from "@/features/vehiclecosts/lib/vehicleCost";
 /**
  * A category's `core.expenses.category` value -- a composite FK into the
  * tenant's own `core.expense_categories.code`, not a fixed CHECK list, so
@@ -17,7 +18,7 @@ export const EXPENSE_STATUS_LABEL: Record<ExpenseStatus, string> = {
 };
 
 /** One cost on the nota (accounting parity P3). */
-export interface ExpenseLineView {
+export interface ExpenseLineView extends VehicleCostView {
   category: ExpenseCategory;
   categoryName?: string;
   description?: string;
@@ -59,7 +60,7 @@ export interface ExpenseFilters {
   to?: string;
 }
 
-export interface ExpenseLineInput {
+export interface ExpenseLineInput extends Partial<Omit<VehicleCost, "expenseCategory">> {
   category: ExpenseCategory;
   description?: string;
   amount: number;

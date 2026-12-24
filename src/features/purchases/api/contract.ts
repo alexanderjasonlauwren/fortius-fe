@@ -1,3 +1,4 @@
+import type { VehicleCost, VehicleCostView } from "@/features/vehiclecosts/lib/vehicleCost";
 import type { Paged } from "@/lib/api";
 /**
  * What every purchase adapter must provide.
@@ -12,7 +13,7 @@ import type { Paged } from "@/lib/api";
 
 /** A line is stock (product) or an account line (an expense or asset
  *  account with a description -- a repair, a uniform order). */
-export interface PurchaseLineView {
+export interface PurchaseLineView extends VehicleCostView {
   kind: "product" | "account";
   productId?: string;
   productName?: string;
@@ -79,7 +80,7 @@ export interface PurchaseFilters {
   to?: string;
 }
 
-export interface GeneralPurchaseLineInput {
+export interface GeneralPurchaseLineInput extends Partial<VehicleCost> {
   /** Exactly one of productId and accountId. */
   productId?: string;
   accountId?: string;

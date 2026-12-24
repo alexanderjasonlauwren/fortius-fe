@@ -4,6 +4,7 @@
  * bookkeeper does -- edit or withdraw while pending, void once approved
  * (accounting parity P3).
  */
+import { describeVehicleCost } from "@/features/vehiclecosts/lib/vehicleCost";
 import { ExpenseCategorySection } from "@/features/settings/components/ExpenseCategorySection";
 import { SegmentedControl } from "@/components/common/Field";
 import { useState } from "react";
@@ -301,6 +302,7 @@ function ExpenseDetailDialog({ expense, onClose }: { expense: ExpenseView | null
                     <span>
                       {l.categoryName ?? l.category}
                       {l.description && <span className="block text-2xs text-ink-muted">{l.description}</span>}
+                      {l.vehiclePlate && <span className="data block text-2xs text-ink-muted">{describeVehicleCost(l)}</span>}
                     </span>
                     <span className="data whitespace-nowrap">{formatRupiah(l.amount)}</span>
                   </li>

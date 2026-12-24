@@ -23,9 +23,13 @@ import { useOpenReceipt } from "@/features/ocr/hooks/useOpenReceipt";
 import { CONFIDENCE_LABEL, CONFIDENCE_VARIANT, isPangkalanPayment } from "@/features/ocr/lib/status";
 import { correctionsOf } from "@/features/ocr/lib/corrections";
 import type { PaymentMode } from "@/features/expenses/api/contract";
-import { getExpenseCategories } from "@/features/expensecategories/api/expenseCategoryApi";
 import type { ExpenseCategoryView } from "@/features/expensecategories/api/contract";
 import { getBankAccounts } from "@/features/bankaccounts/api/bankAccountApi";
+import { VehicleCostFields } from "@/features/vehiclecosts/components/VehicleCostFields";
+import {
+  answersTo, NO_VEHICLE_COST, questionForCategory, vehicleCostProblems, type VehicleCost,
+} from "@/features/vehiclecosts/lib/vehicleCost";
+import { useCostChoices } from "@/features/vehiclecosts/useCostChoices";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
 import { PERMISSIONS } from "@/features/rbac/permissions";
@@ -51,6 +55,7 @@ interface FormState {
   bankAccountId: string;
   incurredAt: string;
   description: string;
+  vehicle: VehicleCost;
 }
 
 // The engine's payment methods that leave a bank account; cash is the till.
@@ -70,6 +75,7 @@ const initial = (row: ReceiptExtraction): FormState => ({
   bankAccountId: "",
   incurredAt: row.txnDate ?? todayIso(),
   description: row.merchantName ?? "",
+  vehicle: NO_VEHICLE_COST,
 });
 
 /** The engine's printed line and confidence for one value, under its input. */
@@ -100,9 +106,9 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
   }
   const { open: openFile, opening, dialog: previewDialog } = useOpenReceipt();
 
-  const categories = useQuery({ queryKey: [...scopeKey(), "expense-categories"], queryFn: getExpenseCategories, enabled: !!receipt });
+  const { categories, trucks } = useCostChoices(!!receipt);
   const accounts = useQuery({ queryKey: [...scopeKey(), "bank-accounts"], queryFn: getBankAccounts, enabled: !!receipt });
-  const active = useMemo(() => (categories.data ?? []).filter((c) => c.status === "atv"), [categories.data]);
+  const active = useMemo(() => categories.filter((c) => c.status === "atv"), [categories]);
   const groups = useMemo(() => {
     const byGroup = new Map<string, ExpenseCategoryView[]>();
     for (const c of active) {
@@ -125,6 +131,9 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
         bankAccountId: f.bankAccountId || undefined,
         incurredAt: f.incurredAt,
         description: f.description,
+        vehicleId: f.vehicle.vehicleId,
+        litres: f.vehicle.litres,
+        odometerKm: f.vehicle.odometerKm,
       } : undefined,
       reviewSeconds: reviewSecondsSince(openedAt),
     }),
@@ -147,10 +156,12 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
   const category = active.some((c) => c.code === form.category) ? form.category : "";
   // An expense needs an amount, and is never filed from money received.
   const filing = approving && form.fileExpense && form.totalAmount > 0 && !pangkalanPayment;
+  const question = questionForCategory(active.find((c) => c.code === category));
   const payAccounts = (accounts.data ?? []).filter((a) => a.aktif && a.kind === form.paymentMode);
   const defaultAccount = payAccounts.find((a) => a.utama) ?? payAccounts[0];
   const canSubmit = approving
-    ? !!category && (!filing || (!!form.incurredAt && (!!form.bankAccountId || !!defaultAccount)))
+    ? !!category && (!filing || (!!form.incurredAt && (!!form.bankAccountId || !!defaultAccount) &&
+      Object.keys(vehicleCostProblems(question, form.vehicle)).length === 0))
     : !!form.note.trim();
   const readByEngine = receipt.engine === "receipt-engine" && receipt.processStatus === "ready";
 
@@ -159,7 +170,7 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
       <DialogContent className="sm:max-w-xl">
         <form onSubmit={(e) => {
           e.preventDefault();
-          if (canSubmit) save.mutate({ ...form, category, fileExpense: filing, bankAccountId: form.bankAccountId || defaultAccount?.id || "" });
+          if (canSubmit) save.mutate({ ...form, category, fileExpense: filing, bankAccountId: form.bankAccountId || defaultAccount?.id || "", vehicle: answersTo(question, form.vehicle) });
         }}>
           <DialogHeader>
             <DialogTitle>Periksa bukti</DialogTitle>
@@ -285,6 +296,8 @@ export function ReviewReceiptDialog({ receipt, onClose, onReviewed }: Props) {
                 <Field label="Uraian" htmlFor="ocr-desc">
                   <TextInput id="ocr-desc" maxLength={500} value={form.description} onChange={(e) => set({ description: e.target.value })} />
                 </Field>
+                <VehicleCostFields id="ocr-vehicle" className="col-span-2" question={question} trucks={trucks} value={form.vehicle}
+                  onChange={(patch) => set({ vehicle: { ...form.vehicle, ...patch } })} />
               </>
             )}
             <Field className="col-span-2" label="Catatan pemeriksaan" htmlFor="ocr-note" required={!approving}

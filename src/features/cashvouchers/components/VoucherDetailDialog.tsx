@@ -9,6 +9,7 @@ import { getCashVoucher, type CashVoucher } from "@/features/cashvouchers/api/ca
 import { Skeleton } from "@/components/common/Panel";
 import { scopeKey } from "@/lib/scope";
 import { VOUCHER_STATUS_LABEL, VOUCHER_TYPE_LABEL, voucherParty } from "@/features/cashvouchers/lib/labels";
+import { describeVehicleCost } from "@/features/vehiclecosts/lib/vehicleCost";
 import { AttachmentsPanel } from "@/features/attachments/components/AttachmentsPanel";
 import { CanAccess } from "@/features/rbac/components/CanAccess";
 import { PERMISSIONS } from "@/features/rbac/permissions";
@@ -75,7 +76,13 @@ export function VoucherDetailDialog({ voucher: summary, onClose, onEdit, onPost,
               <tbody>
                 {v.lines.map((l, i) => (
                   <tr key={i} className="border-b border-line">
-                    <td className="py-2 text-sm text-ink"><span className="data text-xs">{l.accountCode}</span> {l.accountName}</td>
+                    <td className="py-2 text-sm text-ink"><span className="data text-xs">{l.accountCode}</span> {l.accountName}
+                      {(l.expenseCategoryName || l.vehiclePlate) && (
+                        <span className="block text-2xs text-ink-muted">
+                          {[l.expenseCategoryName, describeVehicleCost(l)].filter(Boolean).join(" · ")}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-2 text-xs text-ink-muted">{l.memo ?? "—"}</td>
                     <td className="data py-2 text-right text-sm text-ink">{formatRupiah(l.amount)}</td>
                   </tr>

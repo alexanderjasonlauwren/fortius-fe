@@ -1,4 +1,5 @@
 import type { ExpenseCategoryView } from "@/features/expensecategories/api/contract";
+import { answersTo, questionForAccount, questionForCategory, type VehicleCost } from "@/features/vehiclecosts/lib/vehicleCost";
 import type { RecordGeneralPurchaseInput } from "@/features/purchases/api/contract";
 
 export type PayMode = "cash" | "bank" | "later";
@@ -8,6 +9,7 @@ export interface ExpenseLineRow {
   category: string;
   description: string;
   amount: number;
+  vehicle: VehicleCost;
 }
 
 export interface ExpenseFormState {
@@ -36,11 +38,18 @@ export function laterAsBill(
     vendorInvoiceNumber: form.receiptNumber,
     branchId,
     notes: form.description || undefined,
-    lines: form.lines.map((l) => ({
-      accountId: byCode.get(l.category)?.accountId,
-      description: l.description.trim() || byCode.get(l.category)?.name || l.category,
-      quantity: 1,
-      unitCost: l.amount,
-    })),
+    lines: form.lines.map((l) => {
+      const category = byCode.get(l.category);
+      return {
+        accountId: category?.accountId,
+        description: l.description.trim() || category?.name || l.category,
+        quantity: 1,
+        unitCost: l.amount,
+        ...answersTo(questionForCategory(category), l.vehicle),
+        // The bill knows only the account; where several categories share it,
+        // say which this was.
+        expenseCategory: questionForAccount(categories, category?.accountId ?? "", l.category).choices.length > 0 ? l.category : "",
+      };
+    }),
   };
 }

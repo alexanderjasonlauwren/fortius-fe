@@ -1,7 +1,7 @@
 import type { ExpenseApi } from "./contract";
 import { expenseApiHttp } from "./expenseApi.http";
 
-export type { CreateExpenseInput, ExpenseLineInput, ExpenseView } from "./contract";
+export type { CreateExpenseInput, ExpenseLineInput, ExpenseLineView, ExpenseView } from "./contract";
 export { EXPENSE_STATUS_LABEL } from "./contract";
 
 const api: ExpenseApi = expenseApiHttp;

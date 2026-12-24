@@ -10,6 +10,7 @@ import type {
   ExpenseCategoryApi,
   ExpenseCategoryView,
   UpdateExpenseCategoryInput,
+  VehicleRule,
 } from "./contract";
 
 interface ExpenseCategoryResponse {
@@ -21,6 +22,7 @@ interface ExpenseCategoryResponse {
   group_label: string;
   sort_order: number;
   status: string;
+  vehicle_rule: VehicleRule;
   version: number;
   created_at: string;
   updated_at: string;
@@ -41,6 +43,7 @@ function toView(row: ExpenseCategoryResponse): ExpenseCategoryView {
     groupLabel: row.group_label,
     sortOrder: row.sort_order,
     status: row.status === "ina" ? "ina" : "atv",
+    vehicleRule: row.vehicle_rule,
     version: row.version,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -62,6 +65,7 @@ async function createExpenseCategory(input: CreateExpenseCategoryInput): Promise
     account_id: input.accountId,
     group_label: input.groupLabel,
     sort_order: input.sortOrder ?? 0,
+    vehicle_rule: input.vehicleRule,
   });
   return toView(row);
 }
@@ -74,6 +78,7 @@ async function updateExpenseCategory(input: UpdateExpenseCategoryInput): Promise
     group_label: input.groupLabel,
     sort_order: input.sortOrder,
     status: input.status,
+    vehicle_rule: input.vehicleRule,
   });
   return toView(row);
 }

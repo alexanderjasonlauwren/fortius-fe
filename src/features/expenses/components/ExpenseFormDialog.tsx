@@ -12,14 +12,19 @@ import {
   createExpense,
   updateExpense,
   type CreateExpenseInput,
+  type ExpenseLineView,
   type ExpenseView,
 } from "@/features/expenses/api/expenseApi";
-import { getExpenseCategories } from "@/features/expensecategories/api/expenseCategoryApi";
 import type { ExpenseCategoryView } from "@/features/expensecategories/api/contract";
 import { getBankAccounts } from "@/features/bankaccounts/api/bankAccountApi";
 import { getVendors } from "@/features/suppliers/api/vendorApi";
 import { recordGeneralPurchase } from "@/features/purchases/api/purchaseApi";
 import { laterAsBill, type ExpenseFormState as FormState, type ExpenseLineRow as LineRow } from "@/features/expenses/lib/laterAsBill";
+import { VehicleCostFields } from "@/features/vehiclecosts/components/VehicleCostFields";
+import {
+  answersTo, NO_VEHICLE_COST, questionForCategory, vehicleCostOf, vehicleCostProblems,
+} from "@/features/vehiclecosts/lib/vehicleCost";
+import { useCostChoices } from "@/features/vehiclecosts/useCostChoices";
 import { useScope } from "@/features/tenancy/useScope";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { Field, SegmentedControl, SelectInput, TextareaInput, TextInput } from "@/components/common/Field";
@@ -35,7 +40,7 @@ import { PERMISSIONS } from "@/features/rbac/permissions";
 import { scopeKey } from "@/lib/scope";
 
 let keySeq = 0;
-const newLine = (l?: Partial<LineRow>): LineRow => ({ key: ++keySeq, category: "", description: "", amount: 0, ...l });
+const newLine = (l?: Partial<LineRow>): LineRow => ({ key: ++keySeq, category: "", description: "", amount: 0, vehicle: NO_VEHICLE_COST, ...l });
 
 function initial(editing?: ExpenseView | null): FormState {
   if (editing) {
@@ -50,8 +55,8 @@ function initial(editing?: ExpenseView | null): FormState {
       dueDate: editing.incurredAt,
       lines: (editing.lines.length
         ? editing.lines
-        : [{ category: editing.category, amount: editing.amount }]
-      ).map((l) => newLine({ category: l.category, description: l.description ?? "", amount: l.amount })),
+        : [{ category: editing.category, amount: editing.amount } as ExpenseLineView]
+      ).map((l) => newLine({ category: l.category, description: l.description ?? "", amount: l.amount, vehicle: vehicleCostOf(l) })),
     };
   }
   return {
@@ -77,18 +82,19 @@ export function ExpenseFormDialog({ open, editing, onClose }: ExpenseFormDialogP
   }
   const { branchId } = useScope();
 
-  const categories = useQuery({ queryKey: [...scopeKey(), "expense-categories"], queryFn: getExpenseCategories, enabled: open });
+  const { categories, trucks } = useCostChoices(open);
   const accounts = useQuery({ queryKey: [...scopeKey(), "bank-accounts"], queryFn: getBankAccounts, enabled: open });
   const vendors = useQuery({ queryKey: [...scopeKey(), "vendors"], queryFn: getVendors, enabled: open && holds(PERMISSIONS.SUPPLIERS_VIEW) });
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, ExpenseCategoryView[]>();
-    for (const c of (categories.data ?? []).filter((c) => c.status === "atv")) {
+    for (const c of categories.filter((c) => c.status === "atv")) {
       if (!byGroup.has(c.groupLabel)) byGroup.set(c.groupLabel, []);
       byGroup.get(c.groupLabel)!.push(c);
     }
     return [...byGroup.entries()];
-  }, [categories.data]);
+  }, [categories]);
+  const questionOf = (l: LineRow) => questionForCategory(categories.find((c) => c.code === l.category));
   const payAccounts = (accounts.data ?? []).filter((a) => a.aktif && a.kind === (form.payMode === "bank" ? "bank" : "cash"));
   const defaultAccount = payAccounts.find((a) => a.utama) ?? payAccounts[0];
 
@@ -100,11 +106,14 @@ export function ExpenseFormDialog({ open, editing, onClose }: ExpenseFormDialogP
   const save = useDeskMutation({
     mutationFn: async () => {
       if (form.payMode === "later") {
-        const bill = await recordGeneralPurchase(laterAsBill(form, categories.data ?? [], branchId ?? undefined));
+        const bill = await recordGeneralPurchase(laterAsBill(form, categories, branchId ?? undefined));
         return `${bill.purchaseNumber} dicatat sebagai tagihan vendor`;
       }
       const input: CreateExpenseInput = {
-        lines: form.lines.map((l) => ({ category: l.category, description: l.description, amount: l.amount })),
+        lines: form.lines.map((l) => {
+          const { vehicleId, litres, odometerKm } = answersTo(questionOf(l), l.vehicle);
+          return { category: l.category, description: l.description, amount: l.amount, vehicleId, litres, odometerKm };
+        }),
         paymentMode: form.payMode,
         bankAccountId: form.bankAccountId || defaultAccount?.id,
         incurredAt: form.incurredAt,
@@ -122,7 +131,8 @@ export function ExpenseFormDialog({ open, editing, onClose }: ExpenseFormDialogP
     onDone: () => { setSeenFor(undefined); onClose(); },
   });
 
-  const linesOk = form.lines.length > 0 && form.lines.every((l) => l.category && l.amount > 0);
+  const linesOk = form.lines.length > 0 && form.lines.every((l) =>
+    l.category && l.amount > 0 && Object.keys(vehicleCostProblems(questionOf(l), l.vehicle)).length === 0);
   const canSubmit =
     linesOk && !!form.incurredAt &&
     (form.payMode === "later" ? !!form.supplierId && form.dueDate >= form.incurredAt : !!defaultAccount || !!form.bankAccountId);
@@ -220,6 +230,8 @@ export function ExpenseFormDialog({ open, editing, onClose }: ExpenseFormDialogP
                   onClick={() => set({ lines: form.lines.filter((l) => l.key !== line.key) })}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
+                <VehicleCostFields id={`exp-vehicle-${line.key}`} className="w-full pl-3" question={questionOf(line)} trucks={trucks}
+                  value={line.vehicle} onChange={(patch) => setLine(line.key, { vehicle: { ...line.vehicle, ...patch } })} />
               </div>
             ))}
             <div className="flex items-center justify-between">

@@ -6,6 +6,7 @@ export type {
   ExpenseCategoryApi,
   ExpenseCategoryView,
   UpdateExpenseCategoryInput,
+  VehicleRule,
 } from "./contract";
 
 const api: ExpenseCategoryApi = expenseCategoryApiHttp;

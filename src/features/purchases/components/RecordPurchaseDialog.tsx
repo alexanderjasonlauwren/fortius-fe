@@ -15,6 +15,11 @@ import { getProducts } from "@/features/products/api/productApi";
 import { getChartOfAccounts } from "@/features/finance/api/financeApi";
 import { leafAccounts } from "@/features/finance/lib/accounts";
 import { recordGeneralPurchase } from "@/features/purchases/api/purchaseApi";
+import { VehicleCostFields } from "@/features/vehiclecosts/components/VehicleCostFields";
+import {
+  answersTo, NO_VEHICLE_COST, questionForAccount, vehicleCostProblems, type VehicleCost,
+} from "@/features/vehiclecosts/lib/vehicleCost";
+import { useCostChoices } from "@/features/vehiclecosts/useCostChoices";
 import { useScope } from "@/features/tenancy/useScope";
 import { useDeskMutation } from "@/hooks/useDeskMutation";
 import { Field, SegmentedControl, SelectInput, TextareaInput, TextInput } from "@/components/common/Field";
@@ -37,12 +42,13 @@ interface LineRow {
   description: string;
   quantity: number;
   unitCost: number;
+  vehicle: VehicleCost;
 }
 
 let lineKeySeq = 0;
 function emptyLine(kind: LineRow["kind"] = "product"): LineRow {
   lineKeySeq += 1;
-  return { key: lineKeySeq, kind, productId: "", accountId: "", description: "", quantity: 0, unitCost: 0 };
+  return { key: lineKeySeq, kind, productId: "", accountId: "", description: "", quantity: 0, unitCost: 0, vehicle: NO_VEHICLE_COST };
 }
 
 const TERMS = [0, 7, 14, 30] as const;
@@ -84,6 +90,9 @@ export function RecordPurchaseDialog({ open, onClose, onSaved }: RecordPurchaseD
   const update = (key: number, patch: Partial<LineRow>) =>
     setLines(lines.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
+  const { categories, trucks } = useCostChoices(open);
+  const questionOf = (l: LineRow) => questionForAccount(categories, l.kind === "account" ? l.accountId : "", l.vehicle.expenseCategory);
+
   const save = useDeskMutation({
     mutationFn: () =>
       recordGeneralPurchase({
@@ -95,7 +104,7 @@ export function RecordPurchaseDialog({ open, onClose, onSaved }: RecordPurchaseD
         lines: lines.map((l) =>
           l.kind === "product"
             ? { productId: l.productId, description: l.description.trim() || undefined, quantity: l.quantity, unitCost: l.unitCost }
-            : { accountId: l.accountId, description: l.description.trim(), quantity: l.quantity, unitCost: l.unitCost },
+            : { accountId: l.accountId, description: l.description.trim(), quantity: l.quantity, unitCost: l.unitCost, ...answersTo(questionOf(l), l.vehicle) },
         ),
         notes: notes || undefined,
       }),
@@ -107,7 +116,8 @@ export function RecordPurchaseDialog({ open, onClose, onSaved }: RecordPurchaseD
   const total = lines.reduce((sum, l) => sum + lineAmount(l.quantity, l.unitCost), 0);
   const lineOk = (l: LineRow) =>
     l.quantity > 0 && l.unitCost > 0 &&
-    (l.kind === "product" ? !!l.productId : !!l.accountId && l.description.trim().length > 0);
+    (l.kind === "product" ? !!l.productId : !!l.accountId && l.description.trim().length > 0) &&
+    Object.keys(vehicleCostProblems(questionOf(l), l.vehicle)).length === 0;
   const canSubmit = !!supplierId && !!date && dueDate >= date && lines.length > 0 && lines.every(lineOk);
 
   return (
@@ -135,6 +145,8 @@ export function RecordPurchaseDialog({ open, onClose, onSaved }: RecordPurchaseD
             vendors={(vendors.data ?? []).filter((v) => v.status === "atv").map((v) => ({ id: v.id, label: `${v.code} · ${v.name}` }))}
             products={(products.data ?? []).map((p) => ({ id: p.id, label: `${p.kode} · ${p.nama}` }))}
             accounts={billable.map((a) => ({ id: a.akun.id, label: `${a.akun.kode} · ${a.akun.nama}` }))}
+            categories={categories}
+            trucks={trucks}
             onCancel={() => { reset(); onClose(); }}
             onSaved={() => { onSaved(); reset(); onClose(); }}
           />
@@ -232,6 +244,8 @@ export function RecordPurchaseDialog({ open, onClose, onSaved }: RecordPurchaseD
                       placeholder={line.kind === "product" ? "Contoh: Terima 560 LPG SA 3107050 DN 23448709" : "Contoh: servis truk B 1234 XY"} />
                   </Field>
                 </div>
+                <VehicleCostFields id={`pur-vehicle-${line.key}`} question={questionOf(line)} trucks={trucks} value={line.vehicle}
+                  onChange={(patch) => update(line.key, { vehicle: { ...line.vehicle, ...patch } })} />
                 <div className="flex items-end gap-2">
                   <Field label="Qty" htmlFor={`pur-line-qty-${line.key}`} className="w-28">
                     <NumberInput id={`pur-line-qty-${line.key}`} decimals={0} placeholder="0" value={line.quantity}
