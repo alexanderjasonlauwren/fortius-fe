@@ -125,10 +125,12 @@ describe("getNotifications", () => {
         wire({ type: "alert", subject_table: "suppliers" }),
         wire({ type: "reminder", subject_table: "vehicles.stnk_expires_at" }),
         wire({ type: "reminder", subject_table: "vehicles.kir_expires_at" }),
+        wire({ type: "delivery", subject_table: "dispatch_trips.late_departure" }),
+        wire({ type: "delivery", subject_table: "dispatch_trips.late_arrival" }),
       ],
     });
     const { items } = await notificationApiHttp.getNotifications();
-    expect(items.map((n) => n.rule)).toEqual(["stockLow", "quotaLow", "planUnconfirmed", "orderPending", "cylinderLoan", "vehicleDocument", "vehicleDocument"]);
+    expect(items.map((n) => n.rule)).toEqual(["stockLow", "quotaLow", "planUnconfirmed", "orderPending", "cylinderLoan", "vehicleDocument", "vehicleDocument", "deliveryDelay", "deliveryDelay"]);
   });
 
   it("links Buka to the reminder's console path, and to nothing outside the console", async () => {

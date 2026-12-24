@@ -83,11 +83,13 @@ export const RULE_META: RuleMeta[] = [
   {
     key: "deliveryDelay",
     label: "Keterlambatan pengiriman",
-    description: "Pengiriman sudah berangkat tetapi belum selesai melewati toleransi.",
+    description:
+      "Rit belum berangkat sesuai jadwal, atau pemberhentian yang selesai masih kurang dari perkiraan.",
     ambangLabel: "Toleransi keterlambatan",
     ambangSatuan: "menit",
     ambangMin: 15,
     ambangMax: 240,
+    penerimaBawaan: "Admin, manajer operasional, dan dispatcher. Sopir tidak diberi tahu kecuali perannya dipilih.",
   },
   {
     key: "planUnconfirmed",
