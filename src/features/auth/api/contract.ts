@@ -71,6 +71,12 @@ export interface AuthApi {
    */
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
 
+  /** Mails the account a reset link. Answers the same whether or not it exists. */
+  forgotPassword(identifier: string): Promise<void>;
+
+  /** Sets a new password with an emailed link, ending every session of the account. */
+  resetPassword(token: string, newPassword: string): Promise<void>;
+
   /** Ends every session of the user's, on every device; answers how many. */
   logoutAll(): Promise<number>;
 

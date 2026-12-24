@@ -125,6 +125,14 @@ export const authApiHttp: AuthApi = {
     });
   },
 
+  async forgotPassword(identifier: string): Promise<void> {
+    await send<null>("post", "/auth/forgot-password", { username: identifier.trim() });
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    await send<null>("post", "/auth/reset-password", { token, new_password: newPassword });
+  },
+
   async logoutAll(): Promise<number> {
     const { sessions_revoked } = await send<{ sessions_revoked: number }>("post", "/auth/logout-all");
     return sessions_revoked;
