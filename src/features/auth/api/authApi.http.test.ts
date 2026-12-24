@@ -26,6 +26,14 @@ describe("account security", () => {
     });
   });
 
+  it("asks for a reset link by username or email, and spends one", async () => {
+    send.mockResolvedValue(null);
+    await authApiHttp.forgotPassword(" ani@contoh.id ");
+    expect(send).toHaveBeenLastCalledWith("post", "/auth/forgot-password", { username: "ani@contoh.id" });
+    await authApiHttp.resetPassword("id.secret", "new-secret-1");
+    expect(send).toHaveBeenLastCalledWith("post", "/auth/reset-password", { token: "id.secret", new_password: "new-secret-1" });
+  });
+
   it("ends every session and answers how many", async () => {
     send.mockResolvedValue({ sessions_revoked: 3 });
     expect(await authApiHttp.logoutAll()).toBe(3);

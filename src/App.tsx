@@ -8,6 +8,8 @@ import { setSessionExpiredHandler } from "./lib/api";
 import { landingPathFor, MONITORING_PERMISSIONS, PLANNING_PERMISSIONS } from "./layouts/nav";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { LoginPage } from "./pages/auth/LoginPage";
+import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "./pages/auth/ResetPasswordPage";
 import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { OrderListPage } from "./pages/orders/OrderListPage";
 import { SAManagementPage } from "./pages/sa/SAManagementPage";
@@ -71,6 +73,8 @@ const router = createBrowserRouter([
     element: <LoginPage />,
     errorElement: <ErrorBoundary />,
   },
+  { path: "/forgot-password", element: <ForgotPasswordPage />, errorElement: <ErrorBoundary /> },
+  { path: "/reset-password", element: <ResetPasswordPage />, errorElement: <ErrorBoundary /> },
   {
     path: "/",
     element: (
