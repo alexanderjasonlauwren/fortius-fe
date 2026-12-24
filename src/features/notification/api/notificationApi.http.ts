@@ -134,6 +134,8 @@ const SUBJECT_RULE: Record<string, ReminderRuleKey> = {
   "alert:products": "stockLow",
   "payment:payments": "paymentPending",
   "delivery:deliveries": "deliveryDelay",
+  "delivery:dispatch_trips.late_departure": "deliveryDelay",
+  "delivery:dispatch_trips.late_arrival": "deliveryDelay",
   "reminder:distribution_orders": "planUnconfirmed",
   "approval:orders": "orderPending",
   "alert:suppliers": "cylinderLoan",
