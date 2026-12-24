@@ -60,6 +60,8 @@ interface ReminderSettingsResponse {
   order_pending_threshold: number;
   cylinder_loan_enabled: boolean;
   cylinder_loan_hour: number;
+  vehicle_document_enabled: boolean;
+  vehicle_document_days_before: number;
   routes: RouteWire[];
   version: number;
 }
@@ -116,6 +118,11 @@ const RULE_WIRE: Record<
     enabled: "cylinder_loan_enabled",
     threshold: "cylinder_loan_hour",
   },
+  vehicleDocument: {
+    rule: "vehicle_document",
+    enabled: "vehicle_document_enabled",
+    threshold: "vehicle_document_days_before",
+  },
 };
 
 const RULE_KEYS = Object.keys(RULE_WIRE) as ReminderRuleKey[];
@@ -130,6 +137,8 @@ const SUBJECT_RULE: Record<string, ReminderRuleKey> = {
   "reminder:distribution_orders": "planUnconfirmed",
   "approval:orders": "orderPending",
   "alert:suppliers": "cylinderLoan",
+  "reminder:vehicles.stnk_expires_at": "vehicleDocument",
+  "reminder:vehicles.kir_expires_at": "vehicleDocument",
 };
 
 function toNotification(row: NotificationResponse): Notification {
