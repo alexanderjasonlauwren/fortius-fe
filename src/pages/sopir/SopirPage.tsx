@@ -38,6 +38,7 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { getStatusVariant, spineFor } from "@/lib/status";
 import { Field, TextInput, TextareaInput, Toggle } from "@/components/common/Field";
 import { useGpsStream } from "@/features/sopir/hooks/useGpsStream";
+import { useScreenAwake } from "@/hooks/useScreenAwake";
 import {
   Dialog,
   DialogContent,
@@ -115,6 +116,7 @@ export function SopirPage() {
     ? `${run.data.driver.id}:${run.data.tanggal}`
     : null;
   const gpsStream = useGpsStream({ enabled: trackingOffered, tripKey });
+  const screenAwake = useScreenAwake(gpsStream.active);
   const outbox = useOutbox();
   const [confirmDiscard, setConfirmDiscard] = useState<string | null>(null);
 
@@ -325,9 +327,14 @@ export function SopirPage() {
                       }
                     />
                     {gpsStream.active && (
-                      <p className="flex items-center gap-1.5 text-2xs text-ink-muted">
-                        <span className="now-pulse h-1.5 w-1.5 rounded-full bg-signal" aria-hidden />
-                        Merekam
+                      <p className="flex items-start gap-1.5 text-xs text-ink-muted">
+                        <span className="now-pulse mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" aria-hidden />
+                        <span>
+                          Merekam selama halaman ini terbuka dan layar menyala.{" "}
+                          {screenAwake
+                            ? "Layar dijaga tetap menyala, jadi jangan tekan tombol daya."
+                            : "Ponsel ini bisa mematikan layar sendiri. Perpanjang waktu layar di pengaturan ponsel."}
+                        </span>
                       </p>
                     )}
                   </div>
